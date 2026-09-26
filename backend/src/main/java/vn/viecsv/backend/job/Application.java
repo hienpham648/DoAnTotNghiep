@@ -1,0 +1,92 @@
+package vn.viecsv.backend.job;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import vn.viecsv.backend.job.JobEnums.ApplicationStatus;
+import vn.viecsv.backend.user.StudentProfile;
+
+/**
+ * Đơn ứng tuyển của sinh viên vào một tin tuyển dụng.
+ */
+@Entity
+@Table(name = "applications")
+public class Application {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "job_id")
+    private Job job;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "student_id")
+    private StudentProfile student;
+
+    private String message;
+
+    /** Bản chụp CV lúc ứng tuyển (không đổi khi sinh viên đổi CV sau này) */
+    @Column(name = "cv_file_key")
+    private String cvFileKey;
+
+    @Column(name = "cv_file_name")
+    private String cvFileName;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(nullable = false)
+    private ApplicationStatus status = ApplicationStatus.pending;
+
+    private String feedback;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    protected Application() {
+    }
+
+    public Application(Job job, StudentProfile student, String message, Instant createdAt) {
+        this.job = job;
+        this.student = student;
+        this.message = message;
+        this.cvFileKey = student.getCvKey();
+        this.cvFileName = student.getCvFileName();
+        this.createdAt = createdAt;
+    }
+
+    public void cancel() {
+        status = ApplicationStatus.cancelled;
+    }
+
+    public void review(ApplicationStatus decision, String feedback, Instant now) {
+        this.status = decision;
+        this.feedback = feedback;
+        this.reviewedAt = now;
+    }
+
+    public Long getId() { return id; }
+    public Job getJob() { return job; }
+    public StudentProfile getStudent() { return student; }
+    public String getMessage() { return message; }
+    public String getCvFileKey() { return cvFileKey; }
+    public String getCvFileName() { return cvFileName; }
+    public ApplicationStatus getStatus() { return status; }
+    public String getFeedback() { return feedback; }
+    public Instant getCreatedAt() { return createdAt; }
+}

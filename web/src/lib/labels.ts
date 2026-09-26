@@ -1,0 +1,63 @@
+import type { ApplicationStatus, CompanySize, JobStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
+
+export type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue'
+
+export const SHIFTS: Shift[] = ['morning', 'afternoon', 'evening', 'night']
+
+export const SHIFT_LABEL: Record<Shift, string> = {
+  morning: 'Sáng',
+  afternoon: 'Chiều',
+  evening: 'Tối',
+  night: 'Đêm',
+}
+
+export const SALARY_UNIT_LABEL: Record<SalaryUnit, string> = {
+  hour: 'giờ',
+  shift: 'ca',
+  month: 'tháng',
+}
+
+export const JOB_STATUS: Record<JobStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Chờ duyệt', tone: 'amber' },
+  approved: { label: 'Đang tuyển', tone: 'green' },
+  rejected: { label: 'Bị từ chối', tone: 'red' },
+  closed: { label: 'Đã đóng', tone: 'slate' },
+}
+
+// Tin tìm việc của sinh viên dùng chung trạng thái với tin tuyển dụng, chỉ khác chữ "Đang tuyển"
+export const POST_STATUS: Record<JobStatus, { label: string; tone: Tone }> = {
+  ...JOB_STATUS,
+  approved: { label: 'Đang hiển thị', tone: 'green' },
+}
+
+export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Đang chờ duyệt', tone: 'amber' },
+  accepted: { label: 'Được nhận', tone: 'green' },
+  rejected: { label: 'Không phù hợp', tone: 'red' },
+  cancelled: { label: 'Đã hủy', tone: 'slate' },
+}
+
+export const USER_STATUS: Record<UserStatus, { label: string; tone: Tone }> = {
+  active: { label: 'Hoạt động', tone: 'green' },
+  unverified: { label: 'Chưa xác thực email', tone: 'amber' },
+  locked: { label: 'Đã khóa', tone: 'red' },
+}
+
+export const ROLE_LABEL: Record<Role, string> = {
+  student: 'Sinh viên',
+  employer: 'Nhà tuyển dụng',
+  admin: 'Quản trị viên',
+}
+
+export const ROLE_HOME: Record<Role, string> = {
+  student: '/student/recommended',
+  employer: '/employer',
+  admin: '/admin',
+}
+
+export const COMPANY_SIZES: { value: CompanySize; label: string }[] = [
+  { value: '1-9', label: '1–9 nhân viên' },
+  { value: '10-49', label: '10–49 nhân viên' },
+  { value: '50-199', label: '50–199 nhân viên' },
+  { value: '200+', label: 'Trên 200 nhân viên' },
+]

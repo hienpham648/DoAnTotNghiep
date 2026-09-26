@@ -1,0 +1,178 @@
+import type {
+  AdminDashboard, AppNotification, Applicant, CandidatePick, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, Job, JobDetail, JobStatus,
+  MyApplication, MyJob, Recommendations, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, TalentContact, TalentPost, UserRow,
+} from '../types'
+import { api } from './api'
+
+// Các API dữ liệu (ngoài phần đăng nhập / đăng ký ở api.ts). Mỗi hàm trả thẳng dữ liệu.
+const get = <T>(url: string, params?: object) => api.get<T>(url, { params }).then(r => r.data)
+const post = <T>(url: string, body?: unknown) => api.post<T>(url, body).then(r => r.data)
+const put = <T>(url: string, body?: unknown) => api.put<T>(url, body).then(r => r.data)
+const del = (url: string) => api.delete(url).then(() => undefined)
+
+export interface JobQuery {
+  q?: string
+  city?: string
+  category?: string
+  minHourly?: number
+  shifts?: Shift[]
+  sort?: 'new' | 'deadline'
+  limit?: number
+  // Việc gần tôi: vị trí người tìm và bán kính (km)
+  lat?: number
+  lng?: number
+  radiusKm?: number
+}
+
+export const publicApi = {
+  categories: () => get<Category[]>('/categories'),
+  cities: () => get<string[]>('/cities'),
+  // shifts gửi dạng ?shifts=morning,evening để Spring đọc thành danh sách
+  jobs: ({ shifts, ...rest }: JobQuery = {}) =>
+    get<Job[]>('/jobs', { ...rest, shifts: shifts?.length ? shifts.join(',') : undefined }),
+  job: (id: number | string) => get<JobDetail>(`/jobs/${id}`),
+  company: (id: number | string) => get<{ company: Company; openJobs: Job[] }>(`/companies/${id}`),
+}
+
+export interface TalentQuery {
+  q?: string
+  city?: string
+  category?: string
+  shifts?: Shift[]
+  limit?: number
+}
+
+// Tin tìm việc của sinh viên: xem công khai; liên hệ và CV chỉ nhà tuyển dụng / quản trị viên
+export const talentApi = {
+  search: ({ shifts, ...rest }: TalentQuery = {}) =>
+    get<TalentPost[]>('/talent-posts', { ...rest, shifts: shifts?.length ? shifts.join(',') : undefined }),
+  get: (id: number | string) => get<TalentPost>(`/talent-posts/${id}`),
+  contact: (id: number) => get<TalentContact>(`/talent-posts/${id}/contact`),
+  cvBlob: (id: number) => api.get<Blob>(`/talent-posts/${id}/cv`, { responseType: 'blob' }).then(r => r.data),
+}
+
+export interface PostCreateBody {
+  title: string
+  categoryId: number
+  city: string
+  shifts: Shift[]
+  expectedSalary: number | null
+  salaryUnit: SalaryUnit | ''
+  description: string
+}
+
+export const studentApi = {
+  myPosts: () => get<TalentPost[]>('/student/posts'),
+  createPost: (body: PostCreateBody) => post<TalentPost>('/student/posts', body),
+  closePost: (id: number) => post<TalentPost>(`/student/posts/${id}/close`),
+  profile: () => get<StudentProfile>('/student/profile'),
+  updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt'>) =>
+    put<StudentProfile>('/student/profile', body),
+  // CV (PDF): tải lên / xóa trả về hồ sơ mới; xem thì tải file về dạng blob (cần gửi kèm token)
+  uploadCv: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post<StudentProfile>('/student/cv', form).then(r => r.data)
+  },
+  deleteCv: () => api.delete<StudentProfile>('/student/cv').then(r => r.data),
+  cvBlob: () => api.get<Blob>('/student/cv', { responseType: 'blob' }).then(r => r.data),
+  recommendations: () => get<Recommendations>('/student/recommendations'),
+  applications: () => get<MyApplication[]>('/student/applications'),
+  apply: (jobId: number, message?: string) => post<MyApplication>('/student/applications', { jobId, message }),
+  cancel: (id: number) => post<MyApplication>(`/student/applications/${id}/cancel`),
+  savedJobs: () => get<Job[]>('/student/saved-jobs'),
+  save: (jobId: number) => put<void>(`/student/saved-jobs/${jobId}`),
+  unsave: (jobId: number) => del(`/student/saved-jobs/${jobId}`),
+}
+
+export interface JobCreateBody {
+  title: string
+  categoryId: number
+  city: string
+  address: string
+  salaryMin: number
+  salaryMax: number
+  salaryUnit: SalaryUnit
+  shifts: Shift[]
+  slots: number
+  deadline: string
+  description: string
+  requirements: string
+  benefits: string
+  latitude: number | null
+  longitude: number | null
+}
+
+export const employerApi = {
+  profile: () => get<CompanyProfile>('/employer/profile'),
+  updateProfile: (body: Omit<CompanyProfile, 'accountEmail' | 'verificationStatus' | 'rejectReason'>) =>
+    put<CompanyProfile>('/employer/profile', body),
+  dashboard: () => get<EmployerDashboard>('/employer/dashboard'),
+  jobs: () => get<MyJob[]>('/employer/jobs'),
+  createJob: (body: JobCreateBody) => post<Job>('/employer/jobs', body),
+  closeJob: (id: number) => post<Job>(`/employer/jobs/${id}/close`),
+  applicants: (jobId: number | string) =>
+    get<{ job: Job; accepted: number; applicants: Applicant[] }>(`/employer/jobs/${jobId}/applications`),
+  applicantCvBlob: (applicationId: number) =>
+    api.get<Blob>(`/employer/applications/${applicationId}/cv`, { responseType: 'blob' }).then(r => r.data),
+  // Chốt ứng viên từ tin tìm việc: chốt xong mở luôn cuộc trò chuyện
+  picks: () => get<CandidatePick[]>('/employer/picks'),
+  pick: (postId: number) => post<CandidatePick>('/employer/picks', { postId }),
+  pickStatus: (postId: number) => get<{ picked: boolean; conversationId: number | null; companyVerified: boolean }>(`/employer/picks/by-post/${postId}`),
+  review: (applicationId: number, decision: Extract<ApplicationStatus, 'accepted' | 'rejected'>, feedback?: string) =>
+    post<Applicant>(`/employer/applications/${applicationId}/review`, { decision, feedback }),
+}
+
+// Nhắn tin: sinh viên đã ứng tuyển, hoặc nhà tuyển dụng đã chốt ứng viên, mới mở được cuộc trò chuyện
+export const chatApi = {
+  conversations: () => get<Conversation[]>('/chat/conversations'),
+  conversation: (id: number | string) => get<Conversation>(`/chat/conversations/${id}`),
+  open: (applicationId: number) => post<Conversation>('/chat/conversations', { applicationId }),
+  // after = id tin cuối đã có: chỉ lấy tin mới hơn (hỏi định kỳ vài giây một lần)
+  messages: (id: number | string, after = 0) => get<ChatMessage[]>(`/chat/conversations/${id}/messages`, { after }),
+  send: (id: number | string, content: string) => post<ChatMessage>(`/chat/conversations/${id}/messages`, { content }),
+  unread: () => get<{ count: number }>('/chat/unread').then(r => r.count),
+}
+
+// Thông báo của người đang đăng nhập (mọi vai trò)
+export const notificationApi = {
+  list: (limit = 30) => get<AppNotification[]>('/notifications', { limit }),
+  unread: () => get<{ count: number }>('/notifications/unread').then(r => r.count),
+  // Mở chuông = đã xem hết
+  readAll: () => post<void>('/notifications/read-all'),
+}
+
+// Liên hệ quản trị viên (sinh viên, nhà tuyển dụng; dùng được cả khi tài khoản bị khóa)
+export const supportApi = {
+  messages: (after = 0) => get<SupportMessage[]>('/support/messages', { after }),
+  send: (content: string) => post<SupportMessage>('/support/messages', { content }),
+  unread: () => get<{ count: number }>('/support/unread').then(r => r.count),
+}
+
+// Hộp thư hỗ trợ của quản trị viên
+export const adminSupportApi = {
+  threads: () => get<SupportThread[]>('/admin/support/threads'),
+  thread: (id: number | string) => get<SupportThread>(`/admin/support/threads/${id}`),
+  openForUser: (userId: number) => post<SupportThread>(`/admin/support/users/${userId}`),
+  messages: (id: number | string, after = 0) => get<SupportMessage[]>(`/admin/support/threads/${id}/messages`, { after }),
+  send: (id: number | string, content: string) => post<SupportMessage>(`/admin/support/threads/${id}/messages`, { content }),
+  unread: () => get<{ count: number }>('/admin/support/unread').then(r => r.count),
+}
+
+export const adminApi = {
+  posts: (status: JobStatus) => get<TalentPost[]>('/admin/posts', { status }),
+  approvePost: (id: number) => post<TalentPost>(`/admin/posts/${id}/approve`),
+  rejectPost: (id: number, reason: string) => post<TalentPost>(`/admin/posts/${id}/reject`, { reason }),
+  dashboard: () => get<AdminDashboard>('/admin/dashboard'),
+  jobs: (status: JobStatus) => get<{ job: Job; description: string }[]>('/admin/jobs', { status }),
+  approveJob: (id: number) => post<Job>(`/admin/jobs/${id}/approve`),
+  rejectJob: (id: number, reason: string) => post<Job>(`/admin/jobs/${id}/reject`, { reason }),
+  verifyCompany: (id: number) => post<Company>(`/admin/companies/${id}/verify`),
+  rejectCompany: (id: number, reason: string) => post<Company>(`/admin/companies/${id}/reject`, { reason }),
+  users: (role?: Role, q?: string) => get<UserRow[]>('/admin/users', { role: role || undefined, q: q || undefined }),
+  lockUser: (id: number, reason?: string) => post(`/admin/users/${id}/lock`, { reason }),
+  unlockUser: (id: number) => post(`/admin/users/${id}/unlock`),
+  // Khóa tin nhắn (riêng với khóa tài khoản)
+  lockChat: (id: number, reason?: string) => post(`/admin/users/${id}/chat-lock`, { reason }),
+  unlockChat: (id: number) => post(`/admin/users/${id}/chat-unlock`),
+}

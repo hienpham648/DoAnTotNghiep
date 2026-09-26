@@ -1,0 +1,7 @@
+# Cài đặt riêng của trình soạn thảo trên từng máy
+.vscode/
+.idea/
+
+# Rác hệ điều hành
+.DS_Store
+Thumbs.db
