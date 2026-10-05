@@ -1,0 +1,126 @@
+package vn.viecsv.identity.user;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "users")
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(nullable = false)
+    private UserRole role;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(nullable = false)
+    private UserStatus status = UserStatus.unverified;
+
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    @Column(name = "locked_at")
+    private Instant lockedAt;
+
+    @Column(name = "locked_by")
+    private Long lockedBy;
+
+    @Column(name = "lock_reason")
+    private String lockReason;
+
+    // Khóa tin nhắn (riêng với khóa tài khoản): không nhắn được cho quản trị viên (chống spam / quấy rối)
+    @Column(name = "chat_locked_at")
+    private Instant chatLockedAt;
+
+    @Column(name = "chat_locked_by")
+    private Long chatLockedBy;
+
+    @Column(name = "chat_lock_reason")
+    private String chatLockReason;
+
+    // Database tự đặt khi thêm dòng
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private Instant createdAt;
+
+    protected User() {
+    }
+
+    public User(String email, String passwordHash, UserRole role) {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.role = role;
+    }
+
+    public void markEmailVerified(Instant at) {
+        this.status = UserStatus.active;
+        this.emailVerifiedAt = at;
+    }
+
+    public void recordLogin(Instant at) {
+        this.lastLoginAt = at;
+    }
+
+    public void lock(Long adminId, String reason, Instant now) {
+        this.status = UserStatus.locked;
+        this.lockedAt = now;
+        this.lockedBy = adminId;
+        this.lockReason = reason;
+    }
+
+    /** Mở khóa: về trạng thái hoạt động nếu đã xác thực email, ngược lại về chưa xác thực. */
+    public void unlock() {
+        this.status = emailVerifiedAt != null ? UserStatus.active : UserStatus.unverified;
+        this.lockedAt = null;
+        this.lockedBy = null;
+        this.lockReason = null;
+    }
+
+    public void lockChat(Long adminId, String reason, Instant now) {
+        this.chatLockedAt = now;
+        this.chatLockedBy = adminId;
+        this.chatLockReason = reason;
+    }
+
+    public void unlockChat() {
+        this.chatLockedAt = null;
+        this.chatLockedBy = null;
+        this.chatLockReason = null;
+    }
+
+    public boolean isChatLocked() { return chatLockedAt != null; }
+    public String getChatLockReason() { return chatLockReason; }
+
+    public Long getId() { return id; }
+    public String getEmail() { return email; }
+    public String getPasswordHash() { return passwordHash; }
+    public UserRole getRole() { return role; }
+    public UserStatus getStatus() { return status; }
+    public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
+    public String getLockReason() { return lockReason; }
+    public Instant getCreatedAt() { return createdAt; }
+
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+}

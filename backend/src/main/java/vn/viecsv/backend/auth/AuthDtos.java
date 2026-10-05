@@ -27,6 +27,11 @@ public final class AuthDtos {
             @Size(max = 255, message = "Email quá dài.")
             String email,
 
+            // Cùng quy tắc với số điện thoại trong hồ sơ sinh viên và hồ sơ doanh nghiệp
+            @NotBlank(message = "Vui lòng nhập số điện thoại.")
+            @Pattern(regexp = "^[0-9 +().-]{8,20}$", message = "Số điện thoại không hợp lệ.")
+            String phone,
+
             @NotBlank(message = "Vui lòng nhập mật khẩu.")
             // BCrypt chỉ dùng tối đa 72 byte đầu của mật khẩu
             @Size(min = 8, max = 72, message = "Mật khẩu cần từ 8 đến 72 ký tự.")

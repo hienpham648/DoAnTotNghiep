@@ -1,5 +1,6 @@
-import { LogOut, MessageCircle } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { BriefcaseBusiness, ChevronDown, LogOut, MessageCircle, Search } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import { useAuth } from '../context/AuthContext'
 import { useMessagesPath, useUnreadMessages } from '../lib/chat'
@@ -22,6 +23,74 @@ export function Logo() {
 const navCls = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'text-brand-700' : 'text-slate-600 hover:text-slate-900'}`
 
+// Mục con của "Quản lý việc làm": các trang của sinh viên (khách bấm vào sẽ được đưa sang đăng nhập)
+const JOB_MANAGE_LINKS = [
+  { to: '/student/recommended', label: 'Việc làm dành riêng cho bạn' },
+  { to: '/student/applications', label: 'Việc làm đã ứng tuyển' },
+  { to: '/student/saved', label: 'Việc làm đã lưu' },
+  { to: '/student/posts', label: 'Tin tìm việc của tôi' },
+]
+
+/** Menu "Việc làm" cạnh logo: bấm để mở, bấm ra ngoài / nhấn Esc / chuyển trang thì đóng. */
+function JobsMenu() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const showManage = !user || user.role === 'student'
+  const itemCls = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700'
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen(o => !o)}
+        className={`inline-flex items-center gap-1 ${navCls({ isActive: open || pathname.startsWith('/jobs') })}`}
+      >
+        Việc làm
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="card absolute top-full left-0 z-30 mt-2 w-72 p-2 shadow-lg">
+          <Link to="/jobs" className={itemCls}>
+            <Search className="h-5 w-5 shrink-0 text-brand-600" />Tìm việc làm
+          </Link>
+          {showManage && (
+            <>
+              <div className="flex items-center gap-3 px-3 pt-2.5 pb-1 text-sm font-semibold text-slate-900">
+                <BriefcaseBusiness className="h-5 w-5 shrink-0 text-brand-600" />Quản lý việc làm
+              </div>
+              <ul>
+                {JOB_MANAGE_LINKS.map(l => (
+                  <li key={l.to}>
+                    <Link to={l.to} className={`${itemCls} pl-11`}>{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Header() {
   const { user, logout } = useAuth()
   const unread = useUnreadMessages()
@@ -34,7 +103,7 @@ export default function Header() {
         {/* Tài khoản bị khóa chỉ ở trang liên hệ quản trị viên: ẩn các mục điều hướng */}
         {!user?.locked && (
           <nav className="ml-4 hidden items-center gap-1 md:flex">
-            <NavLink to="/jobs" className={navCls}>Danh sách việc làm</NavLink>
+            <JobsMenu />
             <NavLink to="/candidates" className={navCls}>Danh sách ứng viên</NavLink>
           </nav>
         )}

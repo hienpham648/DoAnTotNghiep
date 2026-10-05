@@ -5,9 +5,10 @@ import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { employerApi, publicApi } from '../../lib/endpoints'
 import type { LatLng } from '../../lib/geo'
-import { SHIFT_LABEL, SHIFTS } from '../../lib/labels'
+import { formatMoney } from '../../lib/format'
+import { JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
-import type { SalaryUnit, Shift } from '../../types'
+import type { EmploymentType, JobTier, SalaryUnit, Shift } from '../../types'
 
 // Bản đồ chỉ tải khi mở trang này (thư viện bản đồ khá nặng)
 const LocationPicker = lazy(() => import('../../components/map/LocationPicker'))
@@ -54,6 +55,8 @@ export default function JobFormPage() {
 function JobForm() {
   const navigate = useNavigate()
   const categories = useApi(() => publicApi.categories(), [])
+  const pricing = useApi(() => employerApi.pricing(), [])
+  const [tier, setTier] = useState<JobTier>('standard')
   const [shifts, setShifts] = useState<Shift[]>([])
   const [city, setCity] = useState('')
   const [address, setAddress] = useState('')
@@ -81,6 +84,8 @@ function JobForm() {
         salaryMin,
         salaryMax,
         salaryUnit: f.get('salaryUnit') as SalaryUnit,
+        employmentType: f.get('employmentType') as EmploymentType,
+        tier,
         shifts,
         slots: Number(f.get('slots')),
         deadline: String(f.get('deadline')),
@@ -97,7 +102,7 @@ function JobForm() {
 
   return (
     <>
-      <PageHeader title="Đăng tin tuyển dụng" description="Tin sẽ được quản trị viên kiểm duyệt trước khi hiển thị." />
+      <PageHeader title="Đăng tin tuyển dụng" description="Tin được quản trị viên kiểm duyệt, sau đó bạn thanh toán phí đăng tin để tin hiển thị." />
       <form onSubmit={onSubmit} className="card space-y-5 p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -108,6 +113,13 @@ function JobForm() {
             <label htmlFor="jf-cat" className="label">Ngành nghề</label>
             <select id="jf-cat" name="categoryId" required className="input">
               {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="jf-type" className="label">Hình thức làm việc</label>
+            <select id="jf-type" name="employmentType" required className="input" defaultValue="part_time">
+              <option value="part_time">Bán thời gian (làm lâu dài theo ca)</option>
+              <option value="seasonal">Thời vụ (làm ngắn hạn theo đợt)</option>
             </select>
           </div>
           <div>
@@ -178,13 +190,51 @@ function JobForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="jf-req" className="label">Yêu cầu (mỗi dòng một ý)</label>
-            <textarea id="jf-req" name="requirements" rows={4} maxLength={3000} className="input" />
+            <textarea id="jf-req" name="requirements" rows={4} maxLength={3000} className="input" placeholder={"Rảnh ít nhất 3 buổi tối mỗi tuần\nGiao tiếp tốt, đúng giờ"} />
           </div>
           <div>
             <label htmlFor="jf-ben" className="label">Quyền lợi (mỗi dòng một ý)</label>
             <textarea id="jf-ben" name="benefits" rows={4} maxLength={3000} className="input" />
           </div>
         </div>
+
+        <fieldset>
+          <legend className="label">Loại tin</legend>
+          {pricing.error ? (
+            <ErrorBox message={pricing.error} onRetry={pricing.reload} />
+          ) : !pricing.data ? (
+            <Loading />
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {pricing.data.tiers.map(t => {
+                  const on = tier === t.tier
+                  const free = t.tier === 'standard' && pricing.data!.freePostAvailable
+                  return (
+                    <label
+                      key={t.tier}
+                      className={`flex cursor-pointer flex-col rounded-lg border p-4 ${on ? 'border-brand-500 bg-brand-50' : 'border-slate-300 hover:bg-slate-50'}`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <input type="radio" name="tier" value={t.tier} checked={on} onChange={() => setTier(t.tier)} />
+                        <span className="font-semibold text-slate-900">{JOB_TIER[t.tier].label}</span>
+                      </span>
+                      <span className="mt-2 text-lg font-bold tabular-nums text-brand-700">
+                        {free ? 'Miễn phí' : `${formatMoney(t.price)} đ`}
+                        {free && <span className="ml-2 text-sm font-normal text-slate-500 line-through">{formatMoney(t.price)} đ</span>}
+                      </span>
+                      <span className="mt-1 text-sm text-slate-600">{JOB_TIER[t.tier].description}</span>
+                    </label>
+                  )
+                })}
+              </div>
+              <p className="mt-2 text-sm text-slate-500">
+                Phí chỉ thu sau khi quản trị viên duyệt tin, thanh toán bằng chuyển khoản qua mã QR; tin bị từ chối không mất phí.
+                {pricing.data.freePostAvailable && ' Mỗi tài khoản được đăng miễn phí một tin thường.'}
+              </p>
+            </>
+          )}
+        </fieldset>
 
         {error && <ErrorBox message={error} />}
         <div className="flex gap-2">

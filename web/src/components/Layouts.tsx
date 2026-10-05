@@ -1,4 +1,4 @@
-import { LogOut, type LucideIcon } from 'lucide-react'
+import { Lock, LogOut, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -38,7 +38,16 @@ export interface NavItem {
   badge?: 'messages' | 'support' | 'adminSupport' // hiện số tin chưa đọc loại này
 }
 
-export function DashboardLayout({ items }: { items: NavItem[] }) {
+/**
+ * banner: dải thông báo hiện trên mọi trang; lockedPaths: mục menu bị khóa (hiện mờ kèm ổ khóa);
+ * replaceContent: nội dung thay cho trang đang mở (khi trang đó đang bị khóa).
+ */
+export function DashboardLayout({ items, banner, lockedPaths = [], replaceContent }: {
+  items: NavItem[]
+  banner?: ReactNode
+  lockedPaths?: string[]
+  replaceContent?: ReactNode
+}) {
   const { logout } = useAuth()
   // Gọi đủ 3 loại (hook không gọi có điều kiện được); loại không dùng với vai trò này luôn là 0, không hỏi server
   const unread = { messages: useUnread('messages'), support: useUnread('support'), adminSupport: useUnread('adminSupport') }
@@ -60,7 +69,8 @@ export function DashboardLayout({ items }: { items: NavItem[] }) {
                 }
               >
                 <Icon className="h-4.5 w-4.5" />
-                {label}
+                <span className={lockedPaths.includes(to) ? 'opacity-50' : undefined}>{label}</span>
+                {lockedPaths.includes(to) && <Lock className="ml-auto h-3.5 w-3.5 text-slate-400" aria-label="Chưa dùng được" />}
                 {badge && unread[badge] > 0 && (
                   <span className="ml-auto rounded-full bg-red-500 px-1.5 text-xs font-semibold text-white tabular-nums">{unread[badge]}</span>
                 )}
@@ -78,7 +88,8 @@ export function DashboardLayout({ items }: { items: NavItem[] }) {
           </nav>
         </aside>
         <main className="min-w-0 flex-1">
-          <Outlet />
+          {banner}
+          {replaceContent ?? <Outlet />}
         </main>
       </div>
     </div>

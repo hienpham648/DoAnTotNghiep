@@ -1,15 +1,17 @@
-import { CalendarClock, FileText, MapPin, Users, Wallet } from 'lucide-react'
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { Building2, CalendarClock, Clock3, FileText, Heart, Link2, MapPin, Send, Users, Wallet } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
 import FlashNotice from '../../components/FlashNotice'
-import { SaveButton } from '../../components/JobCard'
-import { Avatar, Badge, Chip, EmptyState, Loading, Notice } from '../../components/ui'
+import { CompactJobCard, TierTag } from '../../components/JobCard'
+import ReportJobButton from '../../components/ReportJobButton'
+import { Avatar, Badge, EmptyState, Loading, Notice } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
+import { useSavedJobs } from '../../context/SavedJobsContext'
 import { errorMessage } from '../../lib/api'
 import { publicApi, studentApi } from '../../lib/endpoints'
 import { daysLeft, deadlineText, formatDate, formatSalary } from '../../lib/format'
-import { APPLICATION_STATUS, SHIFT_LABEL } from '../../lib/labels'
+import { APPLICATION_STATUS, EMPLOYMENT_TYPE_LABEL, SALARY_UNIT_LABEL, SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { missingProfileFields } from '../../lib/profile'
 import { useApi } from '../../lib/useApi'
@@ -17,6 +19,8 @@ import type { Job } from '../../types'
 
 // Bản đồ chỉ tải khi tin có vị trí (thư viện bản đồ khá nặng)
 const JobLocationMap = lazy(() => import('../../components/map/JobLocationMap'))
+
+const applyBtn = 'btn btn-primary w-full py-3 text-base'
 
 function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   // Đơn đang có (chưa hủy) của sinh viên cho tin này, và tên CV trong hồ sơ
@@ -34,9 +38,10 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
     const s = APPLICATION_STATUS[existing.status]
     return (
       <div className="space-y-2">
-        <p className="text-sm text-slate-600">Bạn đã ứng tuyển ngày {formatDate(existing.appliedAt)}</p>
-        <Badge tone={s.tone}>{s.label}</Badge>
-        <ChatButton applicationId={existing.id} label="Nhắn tin với nhà tuyển dụng" className="btn btn-primary w-full" />
+        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          Bạn đã ứng tuyển ngày {formatDate(existing.appliedAt)} <Badge tone={s.tone}>{s.label}</Badge>
+        </p>
+        <ChatButton applicationId={existing.id} label="Nhắn tin với nhà tuyển dụng" className={applyBtn} />
         <Link to="/student/applications" className="block text-sm font-semibold text-brand-700 hover:underline">
           Xem hồ sơ đã ứng tuyển
         </Link>
@@ -55,13 +60,17 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
     return (
       <div className="space-y-3">
         <Notice tone="amber">Hãy cập nhật hồ sơ trước khi ứng tuyển. Còn thiếu: {missing.join(', ')}.</Notice>
-        <Link to="/student/profile" state={{ from: `/jobs/${job.id}` }} className="btn btn-primary w-full">Cập nhật hồ sơ</Link>
+        <Link to="/student/profile" state={{ from: `/jobs/${job.id}` }} className={applyBtn}>Cập nhật hồ sơ</Link>
       </div>
     )
   }
 
   if (!open) {
-    return <button type="button" className="btn btn-primary w-full" onClick={() => setOpen(true)}>Ứng tuyển ngay</button>
+    return (
+      <button type="button" className={applyBtn} onClick={() => setOpen(true)}>
+        <Send className="h-5 w-5" />Ứng tuyển ngay
+      </button>
+    )
   }
 
   async function onSubmit(e: FormEvent) {
@@ -80,11 +89,11 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
 
   const cv = profile.data?.cvFileName
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-slate-200 p-4">
       <div>
         <span className="label">Hồ sơ gửi kèm</span>
         <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-          <p>Thông tin cá nhân, trường, ngành, lịch rảnh trong hồ sơ</p>
+          <p>Thông tin cá nhân, trường, ngành học trong hồ sơ</p>
           {cv ? (
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 shrink-0 text-red-500" />
@@ -122,10 +131,90 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   )
 }
 
+/** Nút "Lưu công việc này" có chữ (chỉ sinh viên). compact: chỉ hiện biểu tượng, dùng trên thanh dính đầu trang. */
+function SaveJobButton({ jobId, compact = false }: { jobId: number; compact?: boolean }) {
+  const { user } = useAuth()
+  const { savedJobIds, toggleSaved } = useSavedJobs()
+  if (user?.role !== 'student') return null
+  const saved = savedJobIds.includes(jobId)
+  const label = saved ? 'Đã lưu công việc' : 'Lưu công việc này'
+  return (
+    <button
+      type="button"
+      aria-pressed={saved}
+      title={label}
+      onClick={() => void toggleSaved(jobId)}
+      className={`btn btn-outline shrink-0 text-brand-700 ${compact ? 'px-3' : 'py-3 text-base'}`}
+    >
+      <Heart className="h-5 w-5" fill={saved ? 'currentColor' : 'none'} />
+      {compact ? <span className="sr-only">{label}</span> : label}
+    </button>
+  )
+}
+
+function Fact({ icon, label, children, accent = false }: { icon: ReactNode; label: string; children: ReactNode; accent?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">{icon}</span>
+      <div className="min-w-0">
+        <dt className="text-xs text-slate-500">{label}</dt>
+        <dd className={`font-semibold ${accent ? 'text-brand-700' : 'text-slate-900'}`}>{children}</dd>
+      </div>
+    </div>
+  )
+}
+
+function InfoCell({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="border-b border-slate-200 py-3 last:border-0 sm:[&:nth-last-child(-n+2)]:border-0">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="mt-1 font-medium text-slate-900">{children}</dd>
+    </div>
+  )
+}
+
+/** Việc làm cùng ngành nghề đang tuyển (không tính tin đang xem). */
+function SimilarJobs({ job }: { job: Job }) {
+  const similar = useApi(() => publicApi.jobs({ category: job.category, limit: 7 }), [job.category])
+  const list = similar.data?.filter(j => j.id !== job.id).slice(0, 6) ?? []
+  return (
+    <section className="card p-5">
+      <h2 className="text-center text-lg font-semibold">Việc làm tương tự cho bạn</h2>
+      {similar.loading ? (
+        <Loading />
+      ) : list.length ? (
+        <div className="mt-4 grid grid-cols-1 gap-3">{list.map(j => <CompactJobCard key={j.id} job={j} />)}</div>
+      ) : (
+        <p className="mt-3 text-center text-sm text-slate-500">
+          Chưa có việc làm khác cùng ngành. <Link to="/jobs" className="font-semibold text-brand-700 hover:underline">Xem tất cả việc làm</Link>
+        </p>
+      )}
+    </section>
+  )
+}
+
+const chipLink = 'rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700'
+
 export default function JobDetailPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const detail = useApi(() => publicApi.job(id!), [id])
+  const actions = useRef<HTMLDivElement>(null)
+  // Khu vực nút ứng tuyển đã cuộn khuất: hiện thanh tóm tắt dính dưới thanh đầu trang
+  const [scrolledPast, setScrolledPast] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const loaded = !!detail.data
+
+  useEffect(() => {
+    const el = actions.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setScrolledPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { rootMargin: '-64px 0px 0px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loaded])
 
   if (detail.loading) return <Loading />
   if (detail.error || !detail.data) {
@@ -143,112 +232,215 @@ export default function JobDetailPage() {
   const open = job.status === 'approved' && daysLeft(job.deadline) >= 0
   // Nhà tuyển dụng đang xem tin của chính mình
   const isOwner = user?.role === 'employer' && user.id === job.companyId
+  const shifts = job.shifts.map(s => SHIFT_LABEL[s]).join(', ')
+  const canApply = open && !filled && !isOwner && (!user || user.role === 'student')
+
+  function toActions() {
+    actions.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <FlashNotice />
-
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="min-w-0 flex-1 space-y-6">
-          <section className="card p-6">
-            <div className="flex gap-4">
-              <Avatar role="employer" name={company.name} size="lg" />
-              <div className="min-w-0 flex-1">
-                <h1 className="text-2xl font-bold">{job.title}</h1>
-                <Link to={`/companies/${company.id}`} className="text-slate-600 hover:text-brand-700">{company.name}</Link>
-              </div>
-              <SaveButton jobId={job.id} />
+    <>
+      {/* Thanh tóm tắt dính dưới thanh đầu trang khi đã cuộn qua nút ứng tuyển */}
+      {scrolledPast && (
+        <div className="fixed inset-x-0 top-16 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
+            <Avatar role="employer" name={company.name} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-slate-900">{job.title}</p>
+              <p className="text-sm font-medium text-brand-700">{formatSalary(job)}</p>
             </div>
-            <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-              <div className="flex gap-3">
-                <Wallet className="mt-0.5 h-5 w-5 text-brand-600" />
-                <div><dt className="text-xs text-slate-500">Mức lương</dt><dd className="font-semibold text-brand-700">{formatSalary(job)}</dd></div>
-              </div>
-              <div className="flex gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 text-slate-400" />
-                <div><dt className="text-xs text-slate-500">Địa điểm</dt><dd className="font-medium">{job.address}, {job.city}</dd></div>
-              </div>
-              <div className="flex gap-3">
-                <CalendarClock className="mt-0.5 h-5 w-5 text-slate-400" />
-                <div><dt className="text-xs text-slate-500">Hạn nộp</dt><dd className="font-medium">{formatDate(job.deadline)} · {deadlineText(job.deadline)}</dd></div>
-              </div>
-              <div className="flex gap-3">
-                <Users className="mt-0.5 h-5 w-5 text-slate-400" />
-                <div><dt className="text-xs text-slate-500">Số lượng cần tuyển</dt><dd className="font-medium">{job.slots} người</dd></div>
-              </div>
-            </dl>
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              <Chip>{job.category}</Chip>
-              {job.shifts.map(s => <Chip key={s}>Ca {SHIFT_LABEL[s].toLowerCase()}</Chip>)}
-            </div>
-          </section>
-
-          <section className="card space-y-6 p-6">
-            <div>
-              <h2 className="mb-2 text-lg font-semibold">Mô tả công việc</h2>
-              <p className="whitespace-pre-line text-slate-700">{description}</p>
-            </div>
-            {requirements.length > 0 && (
-              <div>
-                <h2 className="mb-2 text-lg font-semibold">Yêu cầu</h2>
-                <ul className="list-disc space-y-1 pl-5 text-slate-700">{requirements.map(r => <li key={r}>{r}</li>)}</ul>
-              </div>
+            {canApply && (
+              <button type="button" className="btn btn-primary shrink-0" onClick={toActions}>
+                <Send className="h-4 w-4" /><span className="hidden sm:inline">Ứng tuyển ngay</span>
+              </button>
             )}
-            {benefits.length > 0 && (
-              <div>
-                <h2 className="mb-2 text-lg font-semibold">Quyền lợi</h2>
-                <ul className="list-disc space-y-1 pl-5 text-slate-700">{benefits.map(b => <li key={b}>{b}</li>)}</ul>
-              </div>
-            )}
-          </section>
-
-          {job.latitude != null && job.longitude != null && (
-            <section className="card p-6">
-              <h2 className="mb-3 text-lg font-semibold">Địa điểm làm việc</h2>
-              <Suspense fallback={<Loading text="Đang tải bản đồ…" />}>
-                <JobLocationMap position={{ lat: job.latitude, lng: job.longitude }} address={`${job.address}, ${job.city}`} />
-              </Suspense>
-            </section>
-          )}
+            <SaveJobButton jobId={job.id} compact />
+          </div>
         </div>
+      )}
 
-        <aside className="space-y-4 lg:w-80 lg:shrink-0">
-          <div className="card p-5">
-            {isOwner ? (
-              // Nhà tuyển dụng xem chính tin mình đăng
-              <div className="space-y-3">
-                <p className="text-sm font-medium text-slate-900">Đây là tin tuyển dụng của bạn.</p>
-                <p className="text-sm text-slate-500">
-                  {!open ? 'Tin đã hết hạn nộp hoặc ngừng tuyển.' : filled ? 'Tin đã tuyển đủ người, không còn hiện ở danh sách việc làm.' : 'Sinh viên đang xem và ứng tuyển tin này.'}
-                </p>
-                <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-primary w-full">Xem ứng viên của tin này</Link>
-                <Link to="/employer/jobs" className="btn btn-outline w-full">Quản lý tin tuyển dụng</Link>
+      <div className="mx-auto max-w-6xl px-4 py-6">
+        <FlashNotice />
+
+        <nav aria-label="Đường dẫn" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <Link to="/" className="font-medium text-slate-700 hover:text-brand-700">Trang chủ</Link>
+          <span className="text-slate-400">/</span>
+          <Link to="/jobs" className="font-medium text-slate-700 hover:text-brand-700">Việc làm</Link>
+          <span className="text-slate-400">/</span>
+          <Link to={`/jobs?category=${encodeURIComponent(job.category)}`} className="font-medium text-slate-700 hover:text-brand-700">{job.category}</Link>
+          <span className="text-slate-400">/</span>
+          <span className="text-slate-500">{job.title}</span>
+        </nav>
+
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <article className="card min-w-0 flex-1 p-5 sm:p-6">
+            {job.tier !== 'standard' && <div className="mb-2"><TierTag tier={job.tier} /></div>}
+            <h1 className="text-2xl font-bold">{job.title}</h1>
+
+            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Fact icon={<Wallet className="h-5 w-5" />} label="Mức lương" accent>{formatSalary(job)}</Fact>
+              <Fact icon={<MapPin className="h-5 w-5" />} label="Khu vực tuyển">{job.city}</Fact>
+              <Fact icon={<Clock3 className="h-5 w-5" />} label="Ca làm việc">{shifts}</Fact>
+              <Fact icon={<Users className="h-5 w-5" />} label="Số lượng tuyển">{job.slots} người</Fact>
+            </dl>
+
+            <p className="mt-5 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
+              <CalendarClock className="h-4 w-4 text-slate-400" />
+              Hạn nộp hồ sơ: <b className="text-slate-900">{formatDate(job.deadline)}</b>
+              <span className="text-slate-400">•</span>
+              <span className="font-medium text-brand-700">{deadlineText(job.deadline)}</span>
+            </p>
+
+            {/* Khu vực ứng tuyển */}
+            <div ref={actions} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
+              <div className="min-w-0 flex-1">
+                {isOwner ? (
+                  // Nhà tuyển dụng xem chính tin mình đăng
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">
+                      <b className="text-slate-900">Đây là tin tuyển dụng của bạn.</b>{' '}
+                      {!open ? 'Tin đã hết hạn nộp hoặc ngừng tuyển.' : filled ? 'Tin đã tuyển đủ người, không còn hiện ở danh sách việc làm.' : 'Sinh viên đang xem và ứng tuyển tin này.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-primary">Xem ứng viên của tin này</Link>
+                      <Link to="/employer/jobs" className="btn btn-outline">Quản lý tin tuyển dụng</Link>
+                    </div>
+                  </div>
+                ) : !open ? (
+                  <Notice tone="amber">Tin này đã hết hạn nộp hoặc ngừng tuyển.</Notice>
+                ) : user?.role === 'student' ? (
+                  <ApplyPanel job={job} filled={filled} />
+                ) : filled ? (
+                  <Notice tone="amber">Tin này đã tuyển đủ người.</Notice>
+                ) : !user ? (
+                  <Link to="/login" state={{ from: `/jobs/${job.id}` }} className={applyBtn}>
+                    <Send className="h-5 w-5" />Đăng nhập để ứng tuyển
+                  </Link>
+                ) : (
+                  <p className="text-sm text-slate-600">Chỉ tài khoản sinh viên mới ứng tuyển được.</p>
+                )}
               </div>
-            ) : !open ? (
-              <Notice tone="amber">Tin này đã hết hạn nộp hoặc ngừng tuyển.</Notice>
-            ) : user?.role === 'student' ? (
-              <ApplyPanel job={job} filled={filled} />
-            ) : filled ? (
-              <Notice tone="amber">Tin này đã tuyển đủ người.</Notice>
-            ) : !user ? (
-              <div className="space-y-3">
-                <p className="text-sm text-slate-600">Đăng nhập bằng tài khoản sinh viên để ứng tuyển.</p>
-                <Link to="/login" state={{ from: `/jobs/${job.id}` }} className="btn btn-primary w-full">Đăng nhập để ứng tuyển</Link>
-              </div>
-            ) : (
-              <p className="text-sm text-slate-600">Chỉ tài khoản sinh viên mới ứng tuyển được.</p>
+              <SaveJobButton jobId={job.id} />
+            </div>
+
+            <section className="mt-8">
+              <h2 className="mb-3 text-xl font-semibold">Mô tả công việc</h2>
+              <p className="whitespace-pre-line text-slate-700">{description}</p>
+            </section>
+
+            {requirements.length > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-3 text-xl font-semibold">Yêu cầu công việc</h2>
+                <ul className="space-y-1 text-slate-700">{requirements.map(r => <li key={r}>- {r}</li>)}</ul>
+              </section>
             )}
-          </div>
 
-          <div className="card p-5">
-            <h2 className="font-semibold">Thông tin nhà tuyển dụng</h2>
-            {company.description && <p className="mt-2 text-sm text-slate-600">{company.description}</p>}
-            <Link to={`/companies/${company.id}`} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">
-              Xem trang nhà tuyển dụng
-            </Link>
-          </div>
-        </aside>
+            {benefits.length > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-3 text-xl font-semibold">Quyền lợi</h2>
+                <ul className="space-y-1 text-slate-700">{benefits.map(b => <li key={b}>- {b}</li>)}</ul>
+              </section>
+            )}
+
+            <section className="mt-8">
+              <h2 className="mb-3 text-xl font-semibold">Thông tin chung</h2>
+              <dl className="grid rounded-xl bg-slate-50 px-4 sm:grid-cols-2 sm:gap-x-6">
+                <InfoCell label="Ngày đăng">{formatDate(job.postedAt)}</InfoCell>
+                <InfoCell label="Hình thức làm việc">{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</InfoCell>
+                <InfoCell label="Hạn nộp hồ sơ">{formatDate(job.deadline)}</InfoCell>
+                <InfoCell label="Trả lương theo">{SALARY_UNIT_LABEL[job.salaryUnit].replace(/^./, c => c.toUpperCase())}</InfoCell>
+                <InfoCell label="Số lượng tuyển">{job.slots}</InfoCell>
+                <InfoCell label="Ca làm việc">{shifts}</InfoCell>
+                <InfoCell label="Mức lương">{formatSalary(job)}</InfoCell>
+                <InfoCell label="Ngành nghề">
+                  <Link to={`/jobs?category=${encodeURIComponent(job.category)}`} className="text-brand-700 hover:underline">{job.category}</Link>
+                </InfoCell>
+              </dl>
+            </section>
+
+            <section className="mt-8">
+              <h2 className="mb-3 text-xl font-semibold">Địa điểm làm việc</h2>
+              {/* Tin có ghim vị trí: bản đồ tự hiện địa chỉ và nút chỉ đường bên dưới */}
+              {job.latitude != null && job.longitude != null ? (
+                <Suspense fallback={<Loading text="Đang tải bản đồ…" />}>
+                  <JobLocationMap position={{ lat: job.latitude, lng: job.longitude }} address={`${job.address}, ${job.city}`} />
+                </Suspense>
+              ) : (
+                <p className="flex gap-2 text-slate-700">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+                  <span><b className="text-brand-700">{job.city}:</b> {job.address}</span>
+                </p>
+              )}
+            </section>
+
+            <section className="mt-8 border-t border-slate-200 pt-6">
+              <h2 className="mb-3 text-sm font-semibold">Từ khoá</h2>
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/jobs?category=${encodeURIComponent(job.category)}`} className={chipLink}>{job.category}</Link>
+                <Link to={`/jobs?city=${encodeURIComponent(job.city)}`} className={chipLink}>Việc làm {job.city}</Link>
+                {job.shifts.map(s => (
+                  <Link key={s} to={`/jobs?shifts=${s}`} className={chipLink}>Ca {SHIFT_LABEL[s].toLowerCase()}</Link>
+                ))}
+                <Link to={`/companies/${company.id}`} className={chipLink}>{company.name}</Link>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 text-sm text-slate-600">
+                  Chia sẻ
+                  <button type="button" onClick={() => void copyLink()} className="inline-flex items-center gap-1.5 font-medium text-brand-700 hover:underline">
+                    <Link2 className="h-4 w-4" />{copied ? 'Đã sao chép liên kết' : 'Sao chép liên kết'}
+                  </button>
+                </div>
+                {/* Chỉ báo xấu được tin đang hiển thị */}
+                {job.status === 'approved' && <ReportJobButton jobId={job.id} jobTitle={job.title} />}
+              </div>
+            </section>
+          </article>
+
+          <aside className="space-y-6 lg:w-96 lg:shrink-0">
+            <section className="card flex flex-col items-center p-6 text-center">
+              <Avatar role="employer" name={company.name} size="lg" />
+              <h2 className="mt-3 text-lg font-semibold">{company.name}</h2>
+              {company.verified && <div className="mt-1"><Badge tone="green">Đã xác minh</Badge></div>}
+              <dl className="mt-4 w-full space-y-3 text-left text-sm text-slate-700">
+                {(company.address || company.city) && (
+                  <div className="flex gap-2">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <div><dt className="inline font-semibold">Địa chỉ: </dt><dd className="inline">{[company.address, company.city].filter(Boolean).join(', ')}</dd></div>
+                  </div>
+                )}
+                {company.size && (
+                  <div className="flex gap-2">
+                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <div><dt className="inline font-semibold">Quy mô: </dt><dd className="inline">{company.size} nhân viên</dd></div>
+                  </div>
+                )}
+                {company.industry && (
+                  <div className="flex gap-2">
+                    <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <div><dt className="inline font-semibold">Lĩnh vực: </dt><dd className="inline">{company.industry}</dd></div>
+                  </div>
+                )}
+              </dl>
+              <Link to={`/companies/${company.id}`} className="mt-4 text-sm font-semibold text-brand-700 hover:underline">
+                Xem trang công ty →
+              </Link>
+            </section>
+
+            <SimilarJobs job={job} />
+          </aside>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import type { ApplicationStatus, CompanySize, JobStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
+import type { ApplicationStatus, CompanySize, EmploymentType, JobStatus, JobTier, ReportStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
 
 export type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue'
 
@@ -11,6 +11,21 @@ export const SHIFT_LABEL: Record<Shift, string> = {
   night: 'Đêm',
 }
 
+export const EMPLOYMENT_TYPES: EmploymentType[] = ['part_time', 'seasonal']
+
+export const EMPLOYMENT_TYPE_LABEL: Record<EmploymentType, string> = {
+  part_time: 'Bán thời gian',
+  seasonal: 'Thời vụ',
+}
+
+export const JOB_TIERS: JobTier[] = ['standard', 'featured', 'urgent']
+
+export const JOB_TIER: Record<JobTier, { label: string; short: string; description: string }> = {
+  standard: { label: 'Tin thường', short: 'Thường', description: 'Hiển thị trong kết quả tìm việc cho tới hạn nộp hồ sơ.' },
+  featured: { label: 'Tin nổi bật', short: 'Nổi bật', description: 'Gắn nhãn "Nổi bật" và xếp trên tin thường trong kết quả tìm việc.' },
+  urgent: { label: 'Tin tuyển gấp', short: 'Tuyển gấp', description: 'Gắn nhãn "Tuyển gấp", xếp trên cùng và hiện ở mục "Việc làm tuyển gấp" của trang chủ.' },
+}
+
 export const SALARY_UNIT_LABEL: Record<SalaryUnit, string> = {
   hour: 'giờ',
   shift: 'ca',
@@ -19,6 +34,7 @@ export const SALARY_UNIT_LABEL: Record<SalaryUnit, string> = {
 
 export const JOB_STATUS: Record<JobStatus, { label: string; tone: Tone }> = {
   pending: { label: 'Chờ duyệt', tone: 'amber' },
+  awaiting_payment: { label: 'Chờ thanh toán', tone: 'blue' },
   approved: { label: 'Đang tuyển', tone: 'green' },
   rejected: { label: 'Bị từ chối', tone: 'red' },
   closed: { label: 'Đã đóng', tone: 'slate' },
@@ -35,6 +51,12 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone
   accepted: { label: 'Được nhận', tone: 'green' },
   rejected: { label: 'Không phù hợp', tone: 'red' },
   cancelled: { label: 'Đã hủy', tone: 'slate' },
+}
+
+export const REPORT_STATUS: Record<ReportStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Chờ xem xét', tone: 'amber' },
+  resolved: { label: 'Đã gỡ tin', tone: 'green' },
+  dismissed: { label: 'Đã bỏ qua', tone: 'slate' },
 }
 
 export const USER_STATUS: Record<UserStatus, { label: string; tone: Tone }> = {

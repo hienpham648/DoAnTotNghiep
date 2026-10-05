@@ -101,7 +101,7 @@ function toSession(data: TokenResponse) {
 }
 
 export const authApi = {
-  register: (body: { role: 'student' | 'employer'; name: string; email: string; password: string }) =>
+  register: (body: { role: 'student' | 'employer'; name: string; email: string; phone: string; password: string }) =>
     api.post<OtpSentResponse>('/auth/register', body).then(r => r.data),
   verifyEmail: (body: { email: string; code: string }) =>
     api.post<{ message: string }>('/auth/verify-email', body).then(r => r.data),

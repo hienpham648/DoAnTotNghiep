@@ -12,7 +12,7 @@ export default function JobsMap({ center, radiusKm, jobs, height = 360 }: {
   center: LatLng
   radiusKm: number
   jobs: Job[]
-  height?: number
+  height?: number | string
 }) {
   const located = jobs.filter(j => j.latitude != null && j.longitude != null)
   const points = [center, ...located.map(j => ({ lat: j.latitude!, lng: j.longitude! }))]
@@ -25,7 +25,7 @@ export default function JobsMap({ center, radiusKm, jobs, height = 360 }: {
         <Circle
           center={[center.lat, center.lng]}
           radius={radiusKm * 1000}
-          pathOptions={{ color: '#0e7a68', weight: 1, fillOpacity: 0.06 }}
+          pathOptions={{ color: '#1a66cc', weight: 1, fillOpacity: 0.06 }}
         />
         <Marker position={[center.lat, center.lng]} icon={meIcon}>
           <Popup>Vị trí của bạn</Popup>

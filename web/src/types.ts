@@ -3,8 +3,16 @@
 export type Role = 'student' | 'employer' | 'admin'
 export type Shift = 'morning' | 'afternoon' | 'evening' | 'night'
 export type SalaryUnit = 'hour' | 'shift' | 'month'
-export type JobStatus = 'pending' | 'approved' | 'rejected' | 'closed'
+// Hình thức làm việc: bán thời gian (làm lâu dài theo ca) hoặc thời vụ (làm ngắn hạn theo đợt)
+export type EmploymentType = 'part_time' | 'seasonal'
+// awaiting_payment: quản trị viên đã duyệt, chờ nhà tuyển dụng thanh toán phí đăng tin
+export type JobStatus = 'pending' | 'awaiting_payment' | 'approved' | 'rejected' | 'closed'
+// Loại tin: thường, nổi bật, tuyển gấp
+export type JobTier = 'standard' | 'featured' | 'urgent'
+export type PaymentStatus = 'pending' | 'paid' | 'cancelled' | 'expired'
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled'
+// Báo xấu tin tuyển dụng: chờ xem xét, đã xử lý (gỡ tin), đã bỏ qua
+export type ReportStatus = 'pending' | 'resolved' | 'dismissed'
 export type UserStatus = 'active' | 'locked' | 'unverified'
 
 export interface CurrentUser {
@@ -59,12 +67,18 @@ export interface Job {
   salaryMin: number
   salaryMax: number
   salaryUnit: SalaryUnit
+  employmentType: EmploymentType
   shifts: Shift[]
   slots: number
   deadline: string
   postedAt: string
   status: JobStatus
   rejectReason: string | null
+  tier: JobTier
+  // Phí đăng tin của loại này (đồng)
+  price: number
+  // Tin dùng lượt miễn phí của tài khoản
+  freePost: boolean
 }
 
 export interface JobDetail {
@@ -101,6 +115,31 @@ export interface StudentProfile {
   availability: { day: number; shift: Shift }[]
   cvFileName: string | null
   cvUploadedAt: string | null
+}
+
+// Bảng giá đăng tin; freePostAvailable: tài khoản còn lượt đăng tin thường miễn phí
+export interface Pricing {
+  tiers: { tier: JobTier; price: number }[]
+  freePostAvailable: boolean
+}
+
+// Một giao dịch thanh toán phí đăng tin, kèm thông tin để hiện mã QR chuyển khoản
+export interface PaymentInfo {
+  id: number
+  jobId: number
+  jobTitle: string
+  tier: JobTier
+  amount: number
+  status: PaymentStatus
+  // Nội dung chuyển khoản
+  description: string
+  // Chuỗi mã VietQR, vẽ thành hình QR
+  qrCode: string | null
+  checkoutUrl: string | null
+  accountName: string | null
+  accountNumber: string | null
+  expiresAt: string
+  paidAt: string | null
 }
 
 export interface MyJob {
@@ -163,6 +202,10 @@ export interface AdminDashboard {
   pendingPosts: number // tin tìm việc của sinh viên chờ duyệt
   applicationsByCategory: { name: string; count: number }[]
   companiesToVerify: Company[]
+  awaitingPaymentJobs: number
+  // Số giao dịch đã thanh toán và tổng tiền thu được (đồng)
+  paidPayments: number
+  revenue: number
 }
 
 export interface UserRow {
@@ -186,7 +229,7 @@ export interface Recommendation {
 
 export interface Recommendations {
   // Thông tin hồ sơ còn thiếu làm gợi ý kém chính xác
-  missing: ('availability' | 'city' | 'major')[]
+  missing: ('city' | 'major')[]
   items: Recommendation[]
 }
 
@@ -289,4 +332,18 @@ export interface AppNotification {
   link: string | null // trang mở khi bấm vào
   read: boolean
   createdAt: string
+}
+
+/** Một báo xấu tin tuyển dụng, quản trị viên xem ở trang Báo xấu. reportsOnJob: số lượt báo xấu của tin đó. */
+export interface JobReport {
+  id: number
+  status: ReportStatus
+  reason: string
+  adminNote: string | null
+  createdAt: string
+  handledAt: string | null
+  job: Job
+  reporterName: string
+  reporterEmail: string | null
+  reportsOnJob: number
 }

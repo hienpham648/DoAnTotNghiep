@@ -5,6 +5,7 @@ import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { COMPANY_SIZES } from '../../lib/labels'
+import { useCompanyStatus } from './EmployerLayout'
 import { employerApi, publicApi } from '../../lib/endpoints'
 import { session } from '../../lib/session'
 import { useApi } from '../../lib/useApi'
@@ -38,7 +39,8 @@ function VerificationBanner({ profile }: { profile: CompanyProfile }) {
     <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
       <Clock className="mt-0.5 h-5 w-5 shrink-0" />
       <div>
-        <b>Đang chờ xác minh.</b> Điền đầy đủ mã số thuế, địa chỉ và thông tin liên hệ để quản trị viên xác minh nhanh hơn.
+        <b>Đang chờ xác minh.</b> Điền đủ các ô có dấu * (mã số thuế hoặc CCCD, địa chỉ, thành phố, người phụ trách,
+        số điện thoại) rồi bấm Lưu, hồ sơ sẽ được gửi cho quản trị viên xét duyệt.
       </div>
     </div>
   )
@@ -48,6 +50,7 @@ export default function CompanyProfilePage() {
   const loaded = useApi(() => employerApi.profile(), [])
   const categories = useApi(() => publicApi.categories(), [])
   const [form, setForm] = useState<Form | null>(null)
+  const companyStatus = useCompanyStatus()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -74,6 +77,7 @@ export default function CompanyProfilePage() {
     try {
       const updated = await employerApi.updateProfile(form!)
       loaded.setData(() => updated)
+      companyStatus?.reload() // dải thông báo và menu bị khóa cập nhật theo
       session.updateUser({ name: updated.companyName }) // tên trên thanh đầu trang đổi theo
       setSaved(true)
     } catch (err) {
@@ -108,8 +112,18 @@ export default function CompanyProfilePage() {
               <input id="cp-name" required maxLength={200} className="input" {...text('companyName')} />
             </div>
             <div>
-              <label htmlFor="cp-tax" className="label">Mã số thuế</label>
-              <input id="cp-tax" maxLength={14} className="input" placeholder="2222888444-678" {...text('taxCode')} />
+              <label htmlFor="cp-tax" className="label">Mã số thuế <span className="text-red-500">*</span></label>
+              <input
+                id="cp-tax"
+                required
+                maxLength={14}
+                inputMode="numeric"
+                pattern="\d{10}(-\d{3})?|\d{12}"
+                title="Mã số thuế 10 số (hoặc 10 số kèm -3 số của chi nhánh), hoặc số CCCD 12 số"
+                className="input"
+                placeholder="Nhập MST công ty hoặc CCCD"
+                {...text('taxCode')}
+              />
             </div>
             <div>
               <label htmlFor="cp-industry" className="label">Lĩnh vực</label>

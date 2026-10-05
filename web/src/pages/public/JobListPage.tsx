@@ -1,5 +1,5 @@
 import { LocateFixed, Map as MapIcon, MapPinned, X } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FlashNotice from '../../components/FlashNotice'
 import JobCard from '../../components/JobCard'
@@ -7,9 +7,9 @@ import { EmptyState, ErrorBox, Loading } from '../../components/ui'
 import CitySelect from '../../components/CitySelect'
 import { publicApi } from '../../lib/endpoints'
 import { getCurrentPosition, roundCoord, type LatLng } from '../../lib/geo'
-import { SHIFT_LABEL, SHIFTS } from '../../lib/labels'
+import { EMPLOYMENT_TYPE_LABEL, EMPLOYMENT_TYPES, SHIFT_LABEL, SHIFTS, JOB_TIER, JOB_TIERS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
-import type { Shift } from '../../types'
+import type { EmploymentType, Shift } from '../../types'
 
 // Bản đồ chỉ tải khi cần (thư viện bản đồ khá nặng)
 const JobsMap = lazy(() => import('../../components/map/JobsMap'))
@@ -23,7 +23,8 @@ const MIN_HOURLY = [
 ]
 const RADII = [1, 3, 5, 10, 20]
 
-export default function JobListPage() {
+/** mapOnly: trang "Việc gần tôi" riêng (/jobs/near), chỉ có khung bản đồ, không có bộ lọc và danh sách bên dưới. */
+export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) {
   const [params, setParams] = useSearchParams()
   const categories = useApi(() => publicApi.categories(), [])
 
@@ -31,6 +32,8 @@ export default function JobListPage() {
   const city = params.get('city') ?? ''
   const category = params.get('category') ?? ''
   const min = params.get('min') ?? ''
+  const type = EMPLOYMENT_TYPES.find(t => t === params.get('type'))
+  const tier = JOB_TIERS.find(t => t === params.get('tier'))
   const shifts = (params.get('shifts')?.split(',').filter(Boolean) ?? []) as Shift[]
   const sort = params.get('sort') === 'deadline' ? 'deadline' : 'new'
   // Việc gần tôi: vị trí lưu trên đường dẫn để tải lại trang vẫn giữ
@@ -57,7 +60,7 @@ export default function JobListPage() {
 
   const results = useApi(
     () => publicApi.jobs({
-      q, city, category, minHourly: min ? Number(min) : undefined, shifts, sort,
+      q, city, category, minHourly: min ? Number(min) : undefined, employmentType: type, tier, shifts, sort,
       ...(near ? { lat: near.lat, lng: near.lng, radiusKm: radius } : {}),
     }),
     [params.toString()],
@@ -93,6 +96,15 @@ export default function JobListPage() {
     }
   }
 
+  // Trang "Việc gần tôi" riêng: chưa có vị trí trên đường dẫn thì tự lấy vị trí hiện tại và mở bản đồ
+  const autoLocated = useRef(false)
+  useEffect(() => {
+    if (!mapOnly || near || autoLocated.current) return
+    autoLocated.current = true
+    void useMyLocation()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   function toggleShift(s: Shift) {
     const next = shifts.includes(s) ? shifts.filter(x => x !== s) : [...shifts, s]
     update({ shifts: next.join(',') })
@@ -101,10 +113,10 @@ export default function JobListPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <FlashNotice />
-      <h1 className="text-2xl font-bold">Danh sách việc làm</h1>
+      <h1 className={mapOnly ? 'sr-only' : 'text-2xl font-bold'}>{mapOnly ? 'Việc gần tôi' : 'Danh sách việc làm'}</h1>
 
       {/* ------------------------------------------------ Việc gần tôi */}
-      <section className="card mt-6 p-5">
+      <section className={`card p-5 ${mapOnly ? '' : 'mt-6'}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-700"><MapPinned className="h-5 w-5" /></span>
@@ -112,6 +124,7 @@ export default function JobListPage() {
               <h2 className="font-semibold">Việc gần tôi</h2>
               <p className="text-sm text-slate-500">
                 {near ? `Đang tìm trong bán kính ${radius} km quanh vị trí đã chọn.` : 'Tìm việc quanh vị trí hiện tại hoặc một địa điểm bạn chọn.'}
+                {mapOnly && near && !results.loading && !results.error && ` Có ${results.data?.length ?? 0} việc làm.`}
               </p>
             </div>
           </div>
@@ -160,18 +173,22 @@ export default function JobListPage() {
 
         {near && !picking && (
           <div className="mt-4">
-            <button type="button" className="mb-2 text-sm font-medium text-brand-700 hover:underline" onClick={() => setShowMap(s => !s)}>
-              {showMap ? 'Ẩn bản đồ' : 'Hiện bản đồ'}
-            </button>
-            {showMap && (
+            {!mapOnly && (
+              <button type="button" className="mb-2 text-sm font-medium text-brand-700 hover:underline" onClick={() => setShowMap(s => !s)}>
+                {showMap ? 'Ẩn bản đồ' : 'Hiện bản đồ'}
+              </button>
+            )}
+            {results.error && mapOnly && <div className="mb-3"><ErrorBox message={results.error} onRetry={results.reload} /></div>}
+            {(showMap || mapOnly) && (
               <Suspense fallback={<Loading text="Đang tải bản đồ…" />}>
-                <JobsMap center={near} radiusKm={radius} jobs={results.data ?? []} />
+                <JobsMap center={near} radiusKm={radius} jobs={results.data ?? []} height={mapOnly ? 'max(420px, calc(100vh - 240px))' : 360} />
               </Suspense>
             )}
           </div>
         )}
       </section>
 
+      {!mapOnly && (
       <div className="mt-6 flex flex-col gap-6 lg:flex-row">
         <aside className="card h-fit space-y-5 p-5 lg:w-72 lg:shrink-0">
           <div>
@@ -187,6 +204,21 @@ export default function JobListPage() {
             <select id="f-cat" className="input" value={category} onChange={e => update({ category: e.target.value })}>
               <option value="">Tất cả</option>
               {categories.data?.map(c => <option key={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-type" className="label">Hình thức làm việc</label>
+            <select id="f-type" className="input" value={type ?? ''} onChange={e => update({ type: e.target.value })}>
+              <option value="">Tất cả</option>
+              {EMPLOYMENT_TYPES.map((t: EmploymentType) => <option key={t} value={t}>{EMPLOYMENT_TYPE_LABEL[t]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-tier" className="label">Loại tin</label>
+            <select id="f-tier" className="input" value={tier ?? ''} onChange={e => update({ tier: e.target.value })}>
+              <option value="">Tất cả</option>
+              <option value="urgent">{JOB_TIER.urgent.short}</option>
+              <option value="featured">{JOB_TIER.featured.short}</option>
             </select>
           </div>
           <div>
@@ -243,6 +275,7 @@ export default function JobListPage() {
           )}
         </section>
       </div>
+      )}
     </div>
   )
 }

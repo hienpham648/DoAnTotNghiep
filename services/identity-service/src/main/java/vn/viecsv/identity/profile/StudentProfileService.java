@@ -1,0 +1,100 @@
+package vn.viecsv.identity.profile;
+
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.viecsv.common.ApiException;
+import vn.viecsv.identity.events.IdentityEvents;
+import vn.viecsv.identity.profile.ProfileDtos.ProfileResponse;
+import vn.viecsv.identity.profile.ProfileDtos.ProfileUpdateRequest;
+import vn.viecsv.identity.profile.ProfileDtos.Slot;
+import vn.viecsv.identity.user.Availability;
+import vn.viecsv.identity.user.Cities;
+import vn.viecsv.identity.user.Skill;
+import vn.viecsv.identity.user.SkillRepository;
+import vn.viecsv.identity.user.StudentProfile;
+import vn.viecsv.identity.user.StudentProfileRepository;
+import vn.viecsv.identity.user.User;
+import vn.viecsv.identity.user.UserRepository;
+import vn.viecsv.identity.user.WorkShift;
+
+/**
+ * Hồ sơ sinh viên (UC11). studentId luôn lấy từ access token, không lấy từ dữ liệu người dùng gửi lên.
+ * Mỗi lần hồ sơ thay đổi thì phát sự kiện để các dịch vụ khác cập nhật bản sao.
+ */
+@Service
+public class StudentProfileService {
+
+    private final StudentProfileRepository profiles;
+    private final UserRepository users;
+    private final SkillRepository skills;
+    private final Cities cities;
+    private final IdentityEvents events;
+
+    public StudentProfileService(StudentProfileRepository profiles, UserRepository users, SkillRepository skills,
+                                 Cities cities, IdentityEvents events) {
+        this.profiles = profiles;
+        this.users = users;
+        this.skills = skills;
+        this.cities = cities;
+        this.events = events;
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileResponse profile(Long studentId) {
+        return toResponse(profile0(studentId));
+    }
+
+    @Transactional
+    public ProfileResponse updateProfile(Long studentId, ProfileUpdateRequest req) {
+        StudentProfile p = profile0(studentId);
+        p.updateInfo(req.fullName().trim(), blankToNull(req.phone()), req.dateOfBirth(), blankToNull(req.school()),
+                blankToNull(req.major()), req.studyYear(), cities.optional(req.city()), blankToNull(req.bio()));
+        // Kỹ năng: dùng lại kỹ năng đã có trong danh mục (không phân biệt hoa thường), chưa có thì thêm mới
+        Set<Skill> newSkills = new LinkedHashSet<>();
+        if (req.skills() != null) {
+            for (String raw : req.skills()) {
+                String name = raw.trim();
+                newSkills.add(skills.findByNameIgnoreCase(name).orElseGet(() -> skills.save(new Skill(name))));
+            }
+        }
+        p.getSkills().clear();
+        p.getSkills().addAll(newSkills);
+        p.getAvailability().clear();
+        if (req.availability() != null) {
+            req.availability().forEach(s -> p.getAvailability().add(new Availability(s.day(), WorkShift.valueOf(s.shift()))));
+        }
+        events.accountChanged(user(studentId));
+        return toResponse(p);
+    }
+
+    private StudentProfile profile0(Long studentId) {
+        return profiles.findById(studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ sinh viên."));
+    }
+
+    private User user(Long id) {
+        return users.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng."));
+    }
+
+    private ProfileResponse toResponse(StudentProfile p) {
+        String email = users.findById(p.getUserId()).map(u -> u.getEmail()).orElse(null);
+        List<String> skillNames = p.getSkills().stream().map(Skill::getName).toList();
+        List<Slot> slots = p.getAvailability().stream()
+                .sorted(Comparator.comparingInt(Availability::getDayOfWeek).thenComparing(Availability::getShift))
+                .map(a -> new Slot(a.getDayOfWeek(), a.getShift().name()))
+                .toList();
+        return new ProfileResponse(p.getFullName(), email, p.getPhone(), p.getDateOfBirth(), p.getSchool(),
+                p.getMajor(), p.getStudyYear(), p.getCity(), p.getBio(), skillNames, slots, p.getCvFileName(),
+                p.getCvUploadedAt());
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

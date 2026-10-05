@@ -1,0 +1,45 @@
+# Hạ tầng dùng chung của các dịch vụ: Kafka (hàng đợi sự kiện) và Redis (đếm yêu cầu, lưu đệm).
+# Chạy:  docker compose up -d      Tắt:  docker compose down      (dữ liệu nằm trong volume nên không mất)
+#
+# PostgreSQL hiện vẫn là bản cài trên máy (quản lý bằng HeidiSQL). Khi triển khai lên máy chủ thật
+# sẽ thêm PostgreSQL và các dịch vụ Java vào file này.
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: viecsv-kafka
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+    environment:
+      # Chạy một nút ở chế độ KRaft (không cần ZooKeeper)
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # PLAINTEXT: cho dịch vụ chạy trên máy (localhost:9092); INTERNAL: cho dịch vụ chạy trong Docker (kafka:29092)
+      KAFKA_LISTENERS: PLAINTEXT://:9092,INTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: viecsv-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    # Ghi dữ liệu xuống đĩa mỗi 60 giây nếu có thay đổi, để khởi động lại không mất
+    command: redis-server --save 60 1 --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+
+volumes:
+  kafka-data:
+  redis-data:

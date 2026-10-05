@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const verifyEmail = (location.state as { verifyEmail?: string } | null)?.verifyEmail
   const [role, setRole] = useState<RegisterRole>(params.get('role') === 'employer' ? 'employer' : 'student')
   const [step, setStep] = useState<Step>(verifyEmail ? 'otp' : 'form')
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
   // Email backend đã chuẩn hóa (chữ thường), dùng cho các bước sau
   const [email, setEmail] = useState(verifyEmail ?? '')
   const [otp, setOtp] = useState('')
@@ -45,12 +45,13 @@ export default function RegisterPage() {
 
   async function onSubmitForm(e: FormEvent) {
     e.preventDefault()
+    if (!/^[0-9 +().-]{8,20}$/.test(form.phone.trim())) return setError('Số điện thoại không hợp lệ.')
     if (form.password.length < 8) return setError('Mật khẩu cần ít nhất 8 ký tự.')
     if (form.password !== form.confirm) return setError('Mật khẩu nhập lại không khớp.')
     setError('')
     setLoading(true)
     try {
-      const res = await authApi.register({ role, name: form.name, email: form.email, password: form.password })
+      const res = await authApi.register({ role, name: form.name, email: form.email, phone: form.phone.trim(), password: form.password })
       setEmail(res.email)
       setCooldown(res.resendAfterSeconds)
       setStep('otp')
@@ -162,6 +163,10 @@ export default function RegisterPage() {
         <div>
           <label htmlFor="reg-email" className="label">Email</label>
           <input id="reg-email" type="email" required className="input" value={form.email} onChange={e => set('email', e.target.value)} placeholder="ban@email.com" />
+        </div>
+        <div>
+          <label htmlFor="reg-phone" className="label">Số điện thoại</label>
+          <input id="reg-phone" type="tel" autoComplete="tel" required className="input" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="0901234567" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

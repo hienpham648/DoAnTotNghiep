@@ -1,30 +1,57 @@
-import { Bookmark, Clock, MapPin, Navigation, Wallet } from 'lucide-react'
+import { Clock, Flame, Heart, MapPin, Navigation, Star, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useSavedJobs } from '../context/SavedJobsContext'
 import { deadlineText, formatSalary } from '../lib/format'
 import { formatDistance } from '../lib/geo'
-import { SHIFT_LABEL } from '../lib/labels'
-import type { Job } from '../types'
+import { EMPLOYMENT_TYPE_LABEL, SHIFT_LABEL } from '../lib/labels'
+import type { Job, JobTier } from '../types'
 import { Avatar, Chip } from './ui'
 
+/**
+ * Nút lưu việc làm (hình trái tim) ở góc thẻ việc làm.
+ * Sinh viên: bấm để lưu / bỏ lưu. Khách chưa đăng nhập: bấm thì sang trang đăng nhập rồi quay lại trang đang xem.
+ * Nhà tuyển dụng và quản trị viên không lưu việc nên không hiện nút.
+ */
 export function SaveButton({ jobId }: { jobId: number }) {
   const { user } = useAuth()
   const { savedJobIds, toggleSaved } = useSavedJobs()
-  if (user?.role !== 'student') return null
-  const saved = savedJobIds.includes(jobId)
+  const navigate = useNavigate()
+  const location = useLocation()
+  if (user && user.role !== 'student') return null
+  const saved = !!user && savedJobIds.includes(jobId)
+  const label = !user ? 'Đăng nhập để lưu việc làm' : saved ? 'Bỏ lưu' : 'Lưu việc làm'
   return (
     <button
       type="button"
-      onClick={() => void toggleSaved(jobId)}
+      onClick={() => {
+        if (user) void toggleSaved(jobId)
+        else navigate('/login', { state: { from: location.pathname + location.search } })
+      }}
       aria-pressed={saved}
-      title={saved ? 'Bỏ lưu' : 'Lưu việc làm'}
-      className={`rounded-lg p-2 transition-colors hover:bg-slate-100 ${saved ? 'text-brand-600' : 'text-slate-400'}`}
+      title={label}
+      className={`rounded-lg p-2 transition-colors hover:bg-slate-100 ${saved ? 'text-brand-600' : 'text-brand-600/70 hover:text-brand-600'}`}
     >
-      <Bookmark className="h-5 w-5" fill={saved ? 'currentColor' : 'none'} />
-      <span className="sr-only">{saved ? 'Bỏ lưu' : 'Lưu việc làm'}</span>
+      <Heart className="h-5 w-5" fill={saved ? 'currentColor' : 'none'} />
+      <span className="sr-only">{label}</span>
     </button>
+  )
+}
+
+/** Nhãn "Tuyển gấp" / "Nổi bật" cạnh tên tin; tin thường không có nhãn. */
+export function TierTag({ tier }: { tier: JobTier }) {
+  if (tier === 'standard') return null
+  const urgent = tier === 'urgent'
+  const Icon = urgent ? Flame : Star
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 align-middle text-xs font-semibold ring-1 ring-inset ${
+        urgent ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-800 ring-amber-200'
+      }`}
+    >
+      <Icon className="h-3.5 w-3.5" />{urgent ? 'Tuyển gấp' : 'Nổi bật'}
+    </span>
   )
 }
 
@@ -39,6 +66,7 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
             <Link to={`/jobs/${job.id}`} className="font-semibold text-slate-900 hover:text-brand-700">
               {job.title}
             </Link>
+            {job.tier !== 'standard' && <span className="ml-2"><TierTag tier={job.tier} /></span>}
             <p className="truncate text-sm text-slate-500">{job.companyName}</p>
           </div>
           <SaveButton jobId={job.id} />
@@ -56,9 +84,46 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
           <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-slate-400" />{deadlineText(job.deadline)}</span>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
+          <Chip>{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</Chip>
           {job.shifts.map(s => <Chip key={s}>Ca {SHIFT_LABEL[s].toLowerCase()}</Chip>)}
         </div>
         {footer && <div className="mt-3 border-t border-slate-100 pt-3">{footer}</div>}
+      </div>
+    </article>
+  )
+}
+
+/** Thẻ việc làm gọn: lưới 3 cột ở trang chủ, cột "Việc làm tương tự" ở trang chi tiết tin. */
+export function CompactJobCard({ job }: { job: Job }) {
+  return (
+    <article className="card flex min-w-0 flex-col p-4 transition-shadow hover:shadow-md">
+      <div className="flex items-start justify-between gap-2">
+        <Link to={`/jobs/${job.id}`} className="truncate font-semibold text-slate-900 hover:text-brand-700" title={job.title}>
+          {job.title}
+        </Link>
+        <div className="-m-2 shrink-0"><SaveButton jobId={job.id} /></div>
+      </div>
+      <div className="mt-2 flex gap-3">
+        <Avatar role="employer" name={job.companyName} />
+        <div className="min-w-0 text-sm">
+          <p className="truncate text-slate-500">{job.companyName}</p>
+          <p className="mt-1 flex items-center gap-1.5 font-medium text-brand-700">
+            <Wallet className="h-4 w-4 shrink-0" /><span className="truncate">{formatSalary(job)}</span>
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-slate-600">
+            <MapPin className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{job.city}</span>
+          </p>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
+        <span className="flex min-w-0 flex-wrap gap-1.5">
+          <TierTag tier={job.tier} />
+          <Chip>{job.category}</Chip>
+          <Chip>{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</Chip>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-slate-600">
+          <Clock className="h-4 w-4 text-slate-400" />{deadlineText(job.deadline)}
+        </span>
       </div>
     </article>
   )

@@ -11,15 +11,6 @@ import { useApi } from '../../lib/useApi'
 import type { StudentProfile } from '../../types'
 import CvManager from './CvManager'
 
-type DayShift = 'morning' | 'afternoon' | 'evening' | 'night'
-const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] // 1 = Thứ Hai ... 7 = Chủ nhật
-const DAY_SHIFTS: { value: DayShift; label: string }[] = [
-  { value: 'morning', label: 'Sáng' },
-  { value: 'afternoon', label: 'Chiều' },
-  { value: 'evening', label: 'Tối' },
-  { value: 'night', label: 'Đêm' },
-]
-
 type Form = Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt'>
 
 export default function ProfilePage() {
@@ -49,14 +40,6 @@ export default function ProfilePage() {
 
   // Tính theo nội dung đang nhập, nên điền đủ là thông báo biến mất ngay
   const missing = missingProfileFields(form)
-
-  const isFree = (day: number, shift: DayShift) => form.availability.some(a => a.day === day && a.shift === shift)
-
-  function toggleFree(day: number, shift: DayShift) {
-    set('availability', isFree(day, shift)
-      ? form!.availability.filter(a => !(a.day === day && a.shift === shift))
-      : [...form!.availability, { day, shift }])
-  }
 
   function addSkill(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter') return
@@ -166,46 +149,6 @@ export default function ProfilePage() {
             onKeyDown={addSkill}
             placeholder="Nhập kỹ năng rồi nhấn Enter"
           />
-        </section>
-
-        <section className="card p-6">
-          <h2 className="font-semibold">Lịch rảnh trong tuần <span className="text-red-500">*</span></h2>
-          <p className="mb-4 text-sm text-slate-500">Chọn các ca bạn có thể đi làm. Nhà tuyển dụng thấy lịch này khi xem hồ sơ của bạn.</p>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] border-separate border-spacing-1 text-sm">
-              <thead>
-                <tr>
-                  <th />
-                  {DAYS.map(d => <th key={d} className="font-medium text-slate-500">{d}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {DAY_SHIFTS.map(({ value, label }) => (
-                  <tr key={value}>
-                    <th className="pr-2 text-left font-medium whitespace-nowrap text-slate-600">{label}</th>
-                    {DAYS.map((dayLabel, i) => {
-                      const on = isFree(i + 1, value)
-                      return (
-                        <td key={dayLabel}>
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            aria-label={`${label} ${dayLabel}`}
-                            onClick={() => toggleFree(i + 1, value)}
-                            className={`h-9 w-full rounded-md border text-xs font-medium ${
-                              on ? 'border-brand-500 bg-brand-500 text-on-brand' : 'border-slate-200 bg-white text-transparent hover:bg-slate-50'
-                            }`}
-                          >
-                            ✓
-                          </button>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
 
         <section className="card p-6">

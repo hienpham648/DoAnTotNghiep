@@ -2,11 +2,11 @@ import { ArrowLeft, FileText, Mail, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
-import { Badge, Chip, EmptyState, Loading, Notice, PageHeader } from '../../components/ui'
+import { Badge, EmptyState, Loading, Notice, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
-import { APPLICATION_STATUS, SHIFT_LABEL } from '../../lib/labels'
+import { APPLICATION_STATUS } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
 import type { Applicant } from '../../types'
@@ -57,12 +57,6 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
         {app.phone && <span className="inline-flex items-center gap-1.5"><Phone className="h-4 w-4 text-slate-400" />{app.phone}</span>}
         {app.email && <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 text-slate-400" />{app.email}</span>}
         <span>Ứng tuyển {formatDate(app.appliedAt)}</span>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs text-slate-500">Rảnh:</span>
-        {app.availability.length
-          ? app.availability.map(a => <Chip key={a}>{SHIFT_LABEL[a]}</Chip>)
-          : <span className="text-xs text-slate-400">chưa cập nhật lịch rảnh</span>}
       </div>
       {app.message && <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">“{app.message}”</p>}
       {app.feedback && app.status !== 'pending' && (

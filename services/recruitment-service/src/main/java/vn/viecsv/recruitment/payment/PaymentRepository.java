@@ -1,0 +1,30 @@
+package vn.viecsv.recruitment.payment;
+
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vn.viecsv.recruitment.payment.Payment.PaymentStatus;
+
+public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
+    /** Khóa dòng giao dịch khi xác nhận, để web và cổng thanh toán báo cùng lúc không ghi nhận hai lần. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.id = :id")
+    Optional<Payment> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.orderCode = :orderCode")
+    Optional<Payment> findByOrderCodeForUpdate(@Param("orderCode") long orderCode);
+
+    List<Payment> findByJob_IdAndStatus(Long jobId, PaymentStatus status);
+
+    long countByStatus(PaymentStatus status);
+
+    /** Tổng tiền của các giao dịch ở một trạng thái, cho thống kê doanh thu của quản trị viên. */
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.status = :status")
+    long sumAmountByStatus(@Param("status") PaymentStatus status);
+}

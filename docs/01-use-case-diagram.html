@@ -1,3 +1,7 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sơ đồ Use Case việc làm sinh viên</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +52,7 @@
   }
 
   body {
+    margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
@@ -55,7 +60,7 @@
     line-height: 1.55;
   }
   .wrap {
-    max-width: 1240px;
+    max-width: 1660px;
     margin: 0 auto;
     padding: 28px 16px 48px;
     display: grid;
@@ -76,7 +81,7 @@
     line-height: 1.2;
     text-wrap: balance;
   }
-  .sub { margin: 0; color: var(--muted); max-width: 70ch; }
+  .sub { margin: 0; color: var(--muted); max-width: 80ch; }
   .status {
     justify-self: start;
     font-size: 12.5px;
@@ -110,13 +115,11 @@
   .sys { fill: none; stroke: var(--uc-stroke); stroke-width: 1.4; }
   .sys-title { fill: var(--ink); font-size: 15px; font-weight: 700; }
   .band-label { fill: var(--band); font-size: 11px; font-weight: 600; letter-spacing: .09em; }
-  .band-sep { stroke: var(--soft); stroke-width: 1; }
   .uc { fill: var(--uc-fill); stroke: var(--uc-stroke); stroke-width: 1.3; }
   .uc-aux { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.3; }
   .uc-text { fill: var(--ink); font-size: 13px; }
   .uc-code { fill: var(--muted); font-weight: 600; font-size: 11.5px; }
   .assoc { stroke: var(--line); stroke-width: 1.1; fill: none; }
-  .gen { stroke: var(--uc-stroke); stroke-width: 1.2; fill: none; }
   .dep { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 6 4; fill: none; }
   .dep-label { fill: var(--accent); font-size: 11.5px; font-weight: 500; }
   .actor { stroke: var(--ink); stroke-width: 1.6; fill: var(--surface); }
@@ -124,7 +127,6 @@
   .actor-label { fill: var(--ink); font-size: 13.5px; font-weight: 600; }
   .actor-stereo { fill: var(--muted); font-size: 11px; }
   .m-open { fill: none; stroke: var(--accent); stroke-width: 1.2; }
-  .m-tri { fill: var(--surface); stroke: var(--uc-stroke); stroke-width: 1.2; }
 
   section h2 { font-size: 18px; margin: 0 0 8px; }
   .notes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -134,114 +136,138 @@
     border-radius: 10px;
     padding: 16px 18px;
   }
-  .card ol, .card ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-  .card p { margin: 0 0 8px; color: var(--muted); }
+  .card ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   .hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* ?print=1: chỉ còn sơ đồ, dùng khi xuất ảnh chèn báo cáo */
+  .print header, .print .legend, .print .hint, .print .notes { display: none; }
+  .print .wrap { padding: 0; }
+  .print .diagram { border: 0; border-radius: 0; padding: 8px; }
 </style>
 
 <div class="wrap">
   <header>
     <div class="eyebrow">Đồ án tốt nghiệp · Phân tích yêu cầu</div>
     <h1>Sơ đồ Use Case tổng quát</h1>
-    <p class="sub">Hệ thống quản lý việc làm bán thời gian dành cho sinh viên: 4 tác nhân chính, 2 hệ thống ngoài, 28 use case.</p>
-    <span class="status">Bản nháp, chờ nhóm duyệt</span>
+    <p class="sub">Hệ thống quản lý việc làm bán thời gian dành cho sinh viên: 4 tác nhân (Khách, Sinh viên, Nhà tuyển dụng, Quản trị viên), 2 hệ thống ngoài (dịch vụ email, bản đồ), 32 use case, vẽ theo đúng các chức năng hệ thống đang có.</p>
+    <span class="status">Cập nhật 03/10/2026 theo hệ thống đã làm</span>
   </header>
 
   <div class="legend" aria-label="Chú thích ký hiệu">
     <span><svg width="44" height="12"><line x1="2" y1="6" x2="42" y2="6" class="assoc"/></svg>Tác nhân thực hiện use case</span>
-    <span><svg width="48" height="14"><line x1="2" y1="7" x2="34" y2="7" class="gen"/><path d="M34 1 L46 7 L34 13 Z" class="m-tri"/></svg>Kế thừa (tổng quát hóa)</span>
-    <span><svg width="48" height="14"><line x1="2" y1="7" x2="44" y2="7" class="dep"/><path d="M37 2 L45 7 L37 12" class="m-open"/></svg>«include» / «extend»</span>
-    <span><svg width="44" height="18"><ellipse cx="22" cy="9" rx="20" ry="8" class="uc-aux"/></svg>Use case phụ (được include / extend)</span>
+    <span><svg width="48" height="14"><line x1="2" y1="7" x2="44" y2="7" class="dep"/><path d="M37 2 L45 7 L37 12" class="m-open"/></svg>«extend»</span>
+    <span><svg width="44" height="18"><ellipse cx="22" cy="9" rx="20" ry="8" class="uc-aux"/></svg>Use case mở rộng</span>
   </div>
 
   <div class="diagram">
     <svg id="uc" role="img" aria-label="Sơ đồ use case tổng quát của hệ thống quản lý việc làm bán thời gian"></svg>
   </div>
-  <p class="hint">Trên điện thoại, vuốt ngang trong khung để xem hết sơ đồ.</p>
+  <p class="hint">Trên màn hình nhỏ, vuốt ngang trong khung để xem hết sơ đồ.</p>
 
   <div class="notes">
     <section class="card">
       <h2>Cách đọc sơ đồ</h2>
       <ul>
-        <li><b>Người dùng</b> kế thừa <b>Khách</b>: ai đã đăng nhập cũng xem và tìm việc được như khách.</li>
-        <li><b>Sinh viên</b>, <b>Nhà tuyển dụng</b>, <b>Quản trị viên</b> kế thừa <b>Người dùng</b>: đều có đăng nhập, đổi mật khẩu, xem thông báo.</li>
-        <li>Việc phải đăng nhập không vẽ bằng «include», mà ghi ở tiền điều kiện trong đặc tả từng use case.</li>
-        <li>Duyệt hồ sơ và kiểm duyệt tin luôn kèm <b>gửi thông báo</b> (email + thông báo đẩy).</li>
+        <li>Không có tác nhân "Người dùng": các use case dùng chung (UC07–UC12) nối thẳng với từng tác nhân.</li>
+        <li><b>UC07–UC10</b> dùng cho cả Sinh viên, Nhà tuyển dụng, Quản trị viên; <b>UC11</b>, <b>UC12</b> chỉ Sinh viên và Nhà tuyển dụng.</li>
+        <li>Sinh viên đã đăng nhập vẫn xem tin, xem nhà tuyển dụng như Khách (UC01–UC03); sơ đồ chỉ vẽ đường tới UC05 cho gọn.</li>
+        <li><b>Dịch vụ email</b> (Brevo) gửi mã OTP khi đăng ký (UC04) và khi quên mật khẩu (UC07).</li>
+        <li><b>Bản đồ</b> (OpenStreetMap) dùng khi tìm việc gần tôi (UC06); nhà tuyển dụng cũng ghim vị trí trên bản đồ khi đăng tin (UC21).</li>
+        <li>Việc phải đăng nhập là tiền điều kiện, ghi trong đặc tả từng use case.</li>
       </ul>
     </section>
     <section class="card">
-      <h2>Nhóm cần quyết định</h2>
-      <ol>
-        <li>Tin tuyển dụng có phải chờ admin duyệt mới hiển thị? <i>(đang để: có)</i></li>
-        <li>Tài khoản nhà tuyển dụng có cần admin xác minh? <i>(đang để: có)</i></li>
-        <li>Sinh viên có được đánh giá ngược lại nhà tuyển dụng? <i>(đang để: không)</i></li>
-        <li>Có làm chat giữa sinh viên và nhà tuyển dụng? <i>(đang để: không)</i></li>
-        <li>Có cần xác minh sinh viên thật (email trường, MSSV)?</li>
-      </ol>
+      <h2>Luật nghiệp vụ chính</h2>
+      <ul>
+        <li>Tin tuyển dụng và tin tìm việc phải được quản trị viên duyệt mới hiển thị.</li>
+        <li>Nhà tuyển dụng phải được xác minh mới đăng tin, chốt ứng viên được.</li>
+        <li>Sinh viên phải cập nhật đủ hồ sơ mới ứng tuyển, đăng tin tìm việc được.</li>
+        <li>Sinh viên nhắn tin được sau khi ứng tuyển; nhà tuyển dụng nhắn được sau khi chốt hoặc nhận hồ sơ.</li>
+        <li>Quản lý người dùng gồm khóa tài khoản và khóa tin nhắn (chống spam quản trị viên).</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Chưa có trong hệ thống</h2>
+      <ul>
+        <li>Đánh giá nhân viên sau khi làm việc (đề tài yêu cầu, chưa cài đặt).</li>
+        <li>Thanh toán phí dịch vụ (đang cân nhắc, chưa cài đặt).</li>
+        <li>Bản rút gọn 14 use case bám theo đề tài: <a href="01-use-case-diagram-rut-gon.html">01-use-case-diagram-rut-gon.html</a>.</li>
+      </ul>
     </section>
   </div>
 </div>
 
 <script>
 (function () {
+  // ?theme=light|dark ép chế độ màu, ?print=1 chỉ hiện sơ đồ (để xuất ảnh)
+  const query = new URLSearchParams(location.search);
+  if (query.get("theme")) document.documentElement.dataset.theme = query.get("theme");
+  if (query.get("print")) document.body.classList.add("print");
+
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.getElementById("uc");
 
+  // Ba cột use case: trái (L), giữa (C), phải (R). Ba dải theo chiều dọc.
   const bands = [
-    { actor: "Khách", ucs: [
-      ["UC01", "Xem danh sách việc làm"],
-      ["UC03", "Xem chi tiết tin tuyển dụng"],
-      ["UC04", "Xem thông tin nhà tuyển dụng"],
-      ["UC05", "Đăng ký tài khoản"] ] },
-    { actor: "Người dùng", ucs: [
-      ["UC06", "Đăng nhập"],
-      ["UC07", "Đăng xuất"],
-      ["UC08", "Quên mật khẩu"],
-      ["UC09", "Đổi mật khẩu"],
-      ["UC10", "Xem thông báo"] ] },
-    { actor: "Sinh viên", ucs: [
-      ["UC11", "Quản lý hồ sơ cá nhân"],
-      ["UC12", "Quản lý CV"],
-      ["UC13", "Ứng tuyển việc làm"],
-      ["UC14", "Theo dõi trạng thái ứng tuyển"],
-      ["UC15", "Hủy ứng tuyển"],
-      ["UC16", "Lưu việc làm yêu thích"] ] },
-    { actor: "Nhà tuyển dụng", ucs: [
-      ["UC17", "Quản lý hồ sơ doanh nghiệp"],
-      ["UC18", "Quản lý tin tuyển dụng"],
-      ["UC19", "Xem danh sách ứng viên"],
-      ["UC20", "Xem hồ sơ, CV ứng viên"],
-      ["UC21", "Duyệt / từ chối hồ sơ"],
-      ["UC22", "Đánh giá nhân viên"],
-      ["UC23", "Xem thống kê tin của mình"] ] },
-    { actor: "Quản trị viên", ucs: [
-      ["UC24", "Quản lý người dùng"],
-      ["UC25", "Xác minh nhà tuyển dụng"],
-      ["UC26", "Kiểm duyệt tin tuyển dụng"],
-      ["UC27", "Quản lý danh mục"],
-      ["UC28", "Xem thống kê, báo cáo"] ] }
+    [ { col: "L", label: "Khách", ucs: [
+        ["UC01", "Xem chi tiết tin tuyển dụng"],
+        ["UC02", "Xem thông tin nhà tuyển dụng"],
+        ["UC03", "Xem danh sách sinh viên tìm việc"],
+        ["UC04", "Đăng ký tài khoản"],
+        ["UC05", "Tìm kiếm việc làm"] ] },
+      { col: "R", label: "Quản trị viên", ucs: [
+        ["UC27", "Quản lý người dùng"],
+        ["UC28", "Xác minh nhà tuyển dụng"],
+        ["UC29", "Kiểm duyệt tin tuyển dụng"],
+        ["UC30", "Kiểm duyệt tin tìm việc"],
+        ["UC31", "Hỗ trợ người dùng"],
+        ["UC32", "Xem thống kê"] ] } ],
+    [ { col: "C", label: "Dùng chung", ucs: [
+        ["UC07", "Quên mật khẩu"],
+        ["UC08", "Đăng nhập, đăng xuất"],
+        ["UC09", "Đổi mật khẩu"],
+        ["UC10", "Xem thông báo"],
+        ["UC11", "Nhắn tin"],
+        ["UC12", "Liên hệ quản trị viên"] ] } ],
+    [ { col: "L", label: "Sinh viên", ucs: [
+        ["UC13", "Quản lý hồ sơ cá nhân"],
+        ["UC14", "Quản lý CV"],
+        ["UC15", "Xem việc làm gợi ý"],
+        ["UC16", "Ứng tuyển việc làm"],
+        ["UC17", "Theo dõi, hủy ứng tuyển"],
+        ["UC18", "Lưu việc làm"],
+        ["UC19", "Đăng tin tìm việc"] ] },
+      { col: "R", label: "Nhà tuyển dụng", ucs: [
+        ["UC20", "Quản lý hồ sơ doanh nghiệp"],
+        ["UC21", "Quản lý tin tuyển dụng"],
+        ["UC22", "Xem danh sách ứng viên"],
+        ["UC23", "Xem hồ sơ, CV ứng viên"],
+        ["UC24", "Duyệt / phản hồi hồ sơ"],
+        ["UC25", "Chốt ứng viên"],
+        ["UC26", "Xem tổng quan tuyển dụng"] ] } ]
   ];
 
   // Geometry
-  const W = 1230;
-  const actorX = 135, busX = 42;
-  const boxX = 255, boxR = 1005, boxY = 16, titleH = 46;
-  const mainCX = 485, mainRX = 168, RY = 20;
-  const sideCX = 862, sideRX = 118;
-  const extX = 1060;
-  const rowH = 50, padTop = 36, padBottom = 14;
+  const W = 1600;
+  const colX = { L: 420, C: 800, R: 1180 };
+  const RX = 150, RY = 19;
+  const leftX = 120, rightX = 1480;
+  const boxX = 240, boxR = 1360, boxY = 112, titleH = 44;
+  const rowH = 48, labelH = 30, gap = 46;
 
-  let y = boxY + titleH;
   const pos = {};
-  bands.forEach(b => {
-    b.top = y;
-    y += padTop;
-    b.ucs.forEach(([code]) => { pos[code] = y + rowH / 2; y += rowH; });
-    y += padBottom;
-    b.bottom = y;
-    b.cy = (pos[b.ucs[0][0]] + pos[b.ucs[b.ucs.length - 1][0]]) / 2;
+  const edges = [];
+  let y = boxY + titleH;
+  bands.forEach((groups, i) => {
+    if (i > 0) { edges.push(y + gap / 2); y += gap; }
+    const rows = Math.max(...groups.map(g => g.ucs.length));
+    groups.forEach(g => {
+      g.labelY = y + 16;
+      g.ucs.forEach(([code], r) => { pos[code] = { x: colX[g.col], y: y + labelH + (r + 0.5) * rowH }; });
+    });
+    y += labelH + rows * rowH;
   });
-  const boxBottom = y + 16;
+  const boxBottom = y + 18;
   const H = boxBottom + 24;
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
@@ -255,13 +281,10 @@
     return n;
   }
 
-  // Markers
   const defs = el("defs", {});
   defs.innerHTML =
     '<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">' +
-      '<path d="M1 1 L11 6 L1 11" class="m-open"/></marker>' +
-    '<marker id="tri" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">' +
-      '<path d="M1 1 L15 8 L1 15 Z" class="m-tri"/></marker>';
+      '<path d="M1 1 L11 6 L1 11" class="m-open"/></marker>';
 
   // Layers: lines first, shapes on top
   const layerLines = el("g", {});
@@ -276,85 +299,76 @@
   add(layerShapes, "rect", { x: boxX, y: boxY, width: boxR - boxX, height: boxBottom - boxY, rx: 6, class: "sys" });
   add(layerShapes, "text", { x: boxX + 18, y: boxY + 28, class: "sys-title" }, "Hệ thống quản lý việc làm bán thời gian dành cho sinh viên");
 
-  // Band labels + separators
-  bands.forEach((b, i) => {
-    if (i > 0) add(layerShapes, "line", { x1: boxX, y1: b.top, x2: mainCX + mainRX + 30, y2: b.top, class: "band-sep" });
-    add(layerShapes, "text", { x: boxX + 18, y: b.top + 22, class: "band-label" }, b.actor.toUpperCase());
-  });
-
-  function useCase(cx, cy, rx, code, label, aux) {
-    add(layerShapes, "ellipse", { cx, cy, rx, ry: RY, class: aux ? "uc-aux" : "uc" });
+  function useCase(cx, cy, code, label, aux) {
+    add(layerShapes, "ellipse", { cx, cy, rx: RX, ry: RY, class: aux ? "uc-aux" : "uc" });
     const t = add(layerShapes, "text", { x: cx, y: cy + 4.5, "text-anchor": "middle", class: "uc-text" });
-    if (code) {
-      const c = document.createElementNS(NS, "tspan");
-      c.setAttribute("class", "uc-code");
-      c.textContent = code + "  ";
-      t.appendChild(c);
-    }
+    const c = document.createElementNS(NS, "tspan");
+    c.setAttribute("class", "uc-code");
+    c.textContent = code + "  ";
+    t.appendChild(c);
     const l = document.createElementNS(NS, "tspan");
     l.textContent = label;
     t.appendChild(l);
   }
 
-  function actor(x, cy, label, ext, stereo) {
-    const cls = ext ? "actor-ext" : "actor";
+  // labelSide: "below" (mặc định), "above" (chữ nằm trên đầu, khi đường nối tỏa xuống dưới) hoặc "right"
+  function actor(x, cy, label, stereo, labelSide) {
+    const cls = stereo ? "actor-ext" : "actor";
     add(layerShapes, "circle", { cx: x, cy: cy - 27, r: 10, class: cls });
     add(layerShapes, "line", { x1: x, y1: cy - 17, x2: x, y2: cy + 8, class: cls });
     add(layerShapes, "line", { x1: x - 17, y1: cy - 8, x2: x + 17, y2: cy - 8, class: cls });
     add(layerShapes, "line", { x1: x, y1: cy + 8, x2: x - 13, y2: cy + 28, class: cls });
     add(layerShapes, "line", { x1: x, y1: cy + 8, x2: x + 13, y2: cy + 28, class: cls });
-    if (ext) {
-      // Label to the right so incoming lines from the left never cross it
-      add(layerShapes, "text", { x: x + 26, y: cy - 4, class: "actor-label" }, label);
-      if (stereo) add(layerShapes, "text", { x: x + 26, y: cy + 13, class: "actor-stereo" }, stereo);
+    if (labelSide === "right") {
+      add(layerShapes, "text", { x: x + 28, y: cy - 4, class: "actor-label" }, label);
+      if (stereo) add(layerShapes, "text", { x: x + 28, y: cy + 13, class: "actor-stereo" }, stereo);
+    } else if (labelSide === "above") {
+      add(layerShapes, "text", { x, y: cy - 46, "text-anchor": "middle", class: "actor-label" }, label);
     } else {
       add(layerShapes, "text", { x, y: cy + 47, "text-anchor": "middle", class: "actor-label" }, label);
+      if (stereo) add(layerShapes, "text", { x, y: cy + 63, "text-anchor": "middle", class: "actor-stereo" }, stereo);
     }
   }
 
-  function dep(x1, y1, x2, y2, label, dy) {
-    add(layerLines, "line", { x1, y1, x2, y2, class: "dep", "marker-end": "url(#open)" });
-    add(layerShapes, "text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + (dy || -7), "text-anchor": "middle", class: "dep-label" }, label);
-  }
+  // Use case chính + nhãn nhóm
+  bands.forEach(groups => groups.forEach(g => {
+    add(layerShapes, "text", { x: colX[g.col], y: g.labelY, "text-anchor": "middle", class: "band-label" }, g.label.toUpperCase());
+    g.ucs.forEach(([code, label]) => useCase(pos[code].x, pos[code].y, code, label, false));
+  }));
 
-  // Main use cases + actor associations
-  bands.forEach(b => {
-    actor(actorX, b.cy, b.actor);
-    b.ucs.forEach(([code, label]) => {
-      useCase(mainCX, pos[code], mainRX, code, label, false);
-      add(layerLines, "line", { x1: actorX + 22, y1: b.cy - 4, x2: mainCX - mainRX, y2: pos[code], class: "assoc" });
+  // UC06 «extend» UC05
+  pos.UC06 = { x: colX.C, y: pos.UC05.y };
+  useCase(pos.UC06.x, pos.UC06.y, "UC06", "Tìm việc gần tôi", true);
+  add(layerLines, "line", { x1: pos.UC06.x - RX, y1: pos.UC06.y, x2: pos.UC05.x + RX, y2: pos.UC05.y, class: "dep", "marker-end": "url(#open)" });
+  add(layerShapes, "text", { x: (pos.UC06.x - RX + pos.UC05.x + RX) / 2, y: pos.UC05.y - 7, "text-anchor": "middle", class: "dep-label" }, "«extend»");
+
+  // Tác nhân và đường nối. Tác nhân đứng ở khe giữa hai dải: use case riêng một phía, use case dùng chung phía còn lại.
+  const SHARED_ALL = ["UC07", "UC08", "UC09", "UC10"];
+  const ownOf = name => bands.flat().find(g => g.label === name).ucs.map(u => u[0]);
+  const actors = [
+    { name: "Khách", side: "L", y: (pos.UC01.y + pos.UC03.y) / 2, ucs: ownOf("Khách") },
+    { name: "Dịch vụ email", stereo: "«hệ thống» Brevo", side: "L", y: edges[0], ucs: ["UC04", "UC07"] },
+    { name: "Sinh viên", side: "L", y: edges[1], labelSide: "above", ucs: ["UC05", ...SHARED_ALL, "UC11", "UC12", ...ownOf("Sinh viên")] },
+    { name: "Quản trị viên", side: "R", y: edges[0], ucs: [...ownOf("Quản trị viên"), ...SHARED_ALL] },
+    { name: "Nhà tuyển dụng", side: "R", y: edges[1], labelSide: "above", ucs: [...SHARED_ALL, "UC11", "UC12", ...ownOf("Nhà tuyển dụng")] }
+  ];
+  actors.forEach(a => {
+    const left = a.side === "L";
+    const x = left ? leftX : rightX;
+    actor(x, a.y, a.name, a.stereo, a.labelSide);
+    a.ucs.forEach(code => {
+      add(layerLines, "line", {
+        x1: left ? x + 22 : x - 22, y1: a.y - 4,
+        x2: pos[code].x + (left ? -RX : RX), y2: pos[code].y,
+        class: "assoc"
+      });
     });
   });
 
-  // Generalization: Người dùng -> Khách
-  const guest = bands[0], user = bands[1];
-  add(layerLines, "line", { x1: actorX, y1: user.cy - 40, x2: actorX, y2: guest.cy + 60, class: "gen", "marker-end": "url(#tri)" });
-
-  // Generalization tree: Sinh viên, Nhà tuyển dụng, Quản trị viên -> Người dùng
-  const lowest = bands[4].cy - 4;
-  [2, 3, 4].forEach(i => {
-    add(layerLines, "line", { x1: actorX - 20, y1: bands[i].cy - 4, x2: busX, y2: bands[i].cy - 4, class: "gen" });
-  });
-  add(layerLines, "line", { x1: busX, y1: lowest, x2: busX, y2: user.cy - 4, class: "gen" });
-  add(layerLines, "line", { x1: busX, y1: user.cy - 4, x2: actorX - 20, y2: user.cy - 4, class: "gen", "marker-end": "url(#tri)" });
-
-  // UC02 «extend» UC01
-  useCase(sideCX, pos.UC01, sideRX, "UC02", "Tìm kiếm, lọc việc làm", true);
-  dep(sideCX - sideRX, pos.UC01, mainCX + mainRX, pos.UC01, "«extend»");
-
-  // Gửi thông báo, included by UC21 and UC26
-  const notiY = (pos.UC21 + pos.UC26) / 2;
-  useCase(sideCX, notiY, sideRX, "", "Gửi thông báo", true);
-  dep(mainCX + mainRX, pos.UC21, sideCX - sideRX + 6, notiY - 8, "«include»", -8);
-  dep(mainCX + mainRX, pos.UC26, sideCX - sideRX + 6, notiY + 8, "«include»", 16);
-
-  // External systems
-  const emailY = (pos.UC05 + pos.UC08) / 2;
-  const fcmY = notiY + 150;
-  actor(extX, emailY, "Dịch vụ email", true, "«hệ thống» Brevo");  actor(extX, fcmY, "Firebase FCM", true, "«hệ thống»");
-  add(layerLines, "line", { x1: mainCX + mainRX, y1: pos.UC05, x2: extX - 22, y2: emailY - 4, class: "assoc" });
-  add(layerLines, "line", { x1: mainCX + mainRX, y1: pos.UC08, x2: extX - 22, y2: emailY - 4, class: "assoc" });
-  add(layerLines, "line", { x1: sideCX + sideRX, y1: notiY, x2: extX - 22, y2: emailY - 4, class: "assoc" });
-  add(layerLines, "line", { x1: sideCX + sideRX, y1: notiY, x2: extX - 22, y2: fcmY - 4, class: "assoc" });
+  // Bản đồ đứng phía trên khung, nối thẳng xuống UC06
+  const mapY = 50;
+  actor(colX.C, mapY, "Bản đồ", "«hệ thống» OpenStreetMap", "right");
+  add(layerLines, "line", { x1: colX.C, y1: mapY + 32, x2: colX.C, y2: pos.UC06.y - RY, class: "assoc" });
 })();
 </script>
+</html>

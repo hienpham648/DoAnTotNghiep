@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { Badge, Chip, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { adminApi } from '../../lib/endpoints'
-import { formatDate, formatSalary } from '../../lib/format'
-import { JOB_STATUS } from '../../lib/labels'
+import { formatDate, formatMoney, formatSalary } from '../../lib/format'
+import { JOB_STATUS, JOB_TIER } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import type { Job, JobStatus } from '../../types'
 
@@ -48,6 +48,7 @@ function ReviewCard({ job, description, onDone }: { job: Job; description: strin
         <Chip>{job.city}</Chip>
         <Chip>{job.category}</Chip>
         <Chip>Đăng {formatDate(job.postedAt)}</Chip>
+        <Chip>{JOB_TIER[job.tier].label} · {job.freePost ? 'miễn phí' : `${formatMoney(job.price)} đ`}</Chip>
       </div>
       {job.rejectReason && <p className="mt-2 text-sm text-red-600">Lý do từ chối: {job.rejectReason}</p>}
 
@@ -77,7 +78,7 @@ function ReviewCard({ job, description, onDone }: { job: Job; description: strin
   )
 }
 
-const TABS: JobStatus[] = ['pending', 'approved', 'rejected', 'closed']
+const TABS: JobStatus[] = ['pending', 'awaiting_payment', 'approved', 'rejected', 'closed']
 
 export default function AdminJobsPage() {
   const [tab, setTab] = useState<JobStatus>('pending')
@@ -85,7 +86,7 @@ export default function AdminJobsPage() {
 
   return (
     <>
-      <PageHeader title="Kiểm duyệt tin tuyển dụng" description="Tin chỉ hiển thị công khai sau khi được duyệt." />
+      <PageHeader title="Kiểm duyệt tin tuyển dụng" description="Tin được duyệt sẽ chờ nhà tuyển dụng thanh toán phí đăng tin rồi mới hiển thị; tin thường đầu tiên của mỗi tài khoản được miễn phí." />
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
         {TABS.map(t => (
           <button

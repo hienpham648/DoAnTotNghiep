@@ -69,6 +69,7 @@ public class AuthService {
         String email = normalizeEmail(req.email());
         UserRole role = UserRole.valueOf(req.role());
         String name = req.name().trim();
+        String phone = req.phone().trim();
         String passwordHash = encoder.encode(req.password());
 
         Optional<User> existing = users.findByEmail(email);
@@ -85,13 +86,13 @@ public class AuthService {
             }
             // Đăng ký lại khi chưa xác thực (ví dụ bỏ ngang ở bước nhập mã): cập nhật thông tin mới nhất
             user.setPasswordHash(passwordHash);
-            updateProfileName(user, name);
+            updateProfileNameAndPhone(user, name, phone);
         } else {
             user = users.save(new User(email, passwordHash, role));
             if (role == UserRole.student) {
-                students.save(new StudentProfile(user.getId(), name));
+                students.save(new StudentProfile(user.getId(), name, phone));
             } else {
-                companies.save(new Company(user.getId(), name));
+                companies.save(new Company(user.getId(), name, phone));
             }
         }
 
@@ -241,11 +242,17 @@ public class AuthService {
         return otpProps.resendSeconds();
     }
 
-    private void updateProfileName(User user, String name) {
+    private void updateProfileNameAndPhone(User user, String name, String phone) {
         if (user.getRole() == UserRole.student) {
-            students.findById(user.getId()).ifPresent(p -> p.setFullName(name));
+            students.findById(user.getId()).ifPresent(p -> {
+                p.setFullName(name);
+                p.setPhone(phone);
+            });
         } else if (user.getRole() == UserRole.employer) {
-            companies.findById(user.getId()).ifPresent(c -> c.setCompanyName(name));
+            companies.findById(user.getId()).ifPresent(c -> {
+                c.setCompanyName(name);
+                c.setPhone(phone);
+            });
         }
     }
 

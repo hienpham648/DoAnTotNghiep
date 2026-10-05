@@ -1,0 +1,133 @@
+package vn.viecsv.recruitment.user;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import org.hibernate.annotations.ColumnTransformer;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/**
+ * Bản sao hồ sơ nhà tuyển dụng. Bản gốc do identity-service quản lý; bảng này chỉ được cập nhật khi nhận
+ * sự kiện identity.company (xem ReplicaConsumer), các phần khác của dịch vụ chỉ đọc.
+ */
+@Entity
+@Table(name = "companies")
+public class Company {
+
+    @Id
+    @Column(name = "user_id")
+    private Long userId;
+
+    // Luôn là employer; database dùng cột này trong khóa ngoại (user_id, role) để chặn gắn sai vai trò
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(nullable = false, updatable = false)
+    private UserRole role = UserRole.employer;
+
+    @Column(name = "company_name", nullable = false)
+    private String companyName;
+
+    @Column(name = "tax_code")
+    private String taxCode;
+
+    private String industry;
+
+    // Kiểu ENUM company_size có giá trị như '1-9', '200+' (không đặt làm tên hằng Java được),
+    // nên lưu dạng chuỗi và ép kiểu khi ghi xuống database
+    @Column(name = "company_size")
+    @ColumnTransformer(write = "CAST(? AS company_size)")
+    private String companySize;
+
+    @Column(name = "contact_name")
+    private String contactName;
+
+    @Column(name = "contact_email")
+    private String contactEmail;
+
+    private String phone;
+
+    /** Email đăng nhập của doanh nghiệp */
+    private String email;
+
+    private String website;
+
+    private String address;
+
+    private String city;
+
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "verification_status", nullable = false)
+    private VerificationStatus verificationStatus = VerificationStatus.pending;
+
+    @Column(name = "verified_at")
+    private Instant verifiedAt;
+
+    @Column(name = "verified_by")
+    private Long verifiedBy;
+
+    @Column(name = "reject_reason")
+    private String rejectReason;
+
+    protected Company() {
+    }
+
+    public Company(Long userId, String companyName, String phone) {
+        this.userId = userId;
+        this.companyName = companyName;
+        this.phone = phone;
+    }
+
+    public Long getUserId() { return userId; }
+    public String getCompanyName() { return companyName; }
+    public String getTaxCode() { return taxCode; }
+    public String getIndustry() { return industry; }
+    public String getCompanySize() { return companySize; }
+    public String getContactName() { return contactName; }
+    public String getContactEmail() { return contactEmail; }
+    public String getPhone() { return phone; }
+    public String getWebsite() { return website; }
+    public String getAddress() { return address; }
+    public String getCity() { return city; }
+    public String getDescription() { return description; }
+    public VerificationStatus getVerificationStatus() { return verificationStatus; }
+    public String getRejectReason() { return rejectReason; }
+
+    public String getEmail() { return email; }
+
+    /** Hồ sơ đã đủ thông tin bắt buộc để quản trị viên xét xác minh (giống Company.missingForVerification() ở identity). */
+    public boolean isProfileComplete() {
+        return filled(taxCode) && filled(address) && filled(city) && filled(contactName) && filled(phone);
+    }
+
+    private static boolean filled(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    /** Ghi đè toàn bộ bằng trạng thái mới nhất từ identity-service. */
+    public void sync(String email, String companyName, String taxCode, String industry, String companySize,
+                     String contactName, String contactEmail, String phone, String website, String address,
+                     String city, String description, VerificationStatus verificationStatus, String rejectReason) {
+        this.email = email;
+        this.companyName = companyName;
+        this.taxCode = taxCode;
+        this.industry = industry;
+        this.companySize = companySize;
+        this.contactName = contactName;
+        this.contactEmail = contactEmail;
+        this.phone = phone;
+        this.website = website;
+        this.address = address;
+        this.city = city;
+        this.description = description;
+        this.verificationStatus = verificationStatus;
+        this.rejectReason = rejectReason;
+    }
+}

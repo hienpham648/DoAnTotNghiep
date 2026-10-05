@@ -76,9 +76,10 @@ public class Company {
     protected Company() {
     }
 
-    public Company(Long userId, String companyName) {
+    public Company(Long userId, String companyName, String phone) {
         this.userId = userId;
         this.companyName = companyName;
+        this.phone = phone;
     }
 
     /**
@@ -140,4 +141,5 @@ public class Company {
     public String getRejectReason() { return rejectReason; }
 
     public void setCompanyName(String companyName) { this.companyName = companyName; }
+    public void setPhone(String phone) { this.phone = phone; }
 }

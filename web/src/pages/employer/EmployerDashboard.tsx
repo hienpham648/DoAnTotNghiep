@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Badge, ErrorBox, Loading, Notice, PageHeader, StatCard } from '../../components/ui'
+import { Badge, ErrorBox, Loading, PageHeader, StatCard } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
@@ -10,16 +10,6 @@ import { useApi } from '../../lib/useApi'
 export default function EmployerDashboard() {
   const { user } = useAuth()
   const dash = useApi(() => employerApi.dashboard(), [])
-  const profile = useApi(() => employerApi.profile(), [])
-  // Thông tin bắt buộc còn thiếu trong hồ sơ doanh nghiệp
-  const missing = profile.data
-    ? [
-        !profile.data.city && 'thành phố',
-        !profile.data.address && 'địa chỉ',
-        !profile.data.contactName && 'người phụ trách',
-        !profile.data.phone && 'số điện thoại',
-      ].filter(Boolean)
-    : []
 
   return (
     <>
@@ -28,20 +18,6 @@ export default function EmployerDashboard() {
         description="Tổng quan hoạt động tuyển dụng của bạn."
         action={<Link to="/employer/jobs/new" className="btn btn-primary"><Plus className="h-4 w-4" />Đăng tin mới</Link>}
       />
-
-      {/* Một khung nhắc duy nhất: bị từ chối > còn thiếu thông tin > đang chờ xác minh */}
-      {profile.data && (profile.data.verificationStatus !== 'verified' || missing.length > 0) && (
-        <div className="mb-6">
-          <Notice tone="amber">
-            {profile.data.verificationStatus === 'rejected'
-              ? <>Doanh nghiệp chưa được xác minh. Lý do: {profile.data.rejectReason ?? 'không rõ'}. </>
-              : missing.length > 0
-                ? <>Hồ sơ doanh nghiệp còn thiếu: {missing.join(', ')}. Bổ sung để được xác minh và đăng tin. </>
-                : <>Doanh nghiệp đang chờ xác minh, chưa đăng tin được. </>}
-            <Link to="/employer/profile" className="font-semibold underline">Cập nhật hồ sơ</Link>
-          </Notice>
-        </div>
-      )}
 
       {dash.loading ? (
         <Loading />

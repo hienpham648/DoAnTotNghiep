@@ -5,3 +5,9 @@
 # Rác hệ điều hành
 .DS_Store
 Thumbs.db
+
+# Thư viện Node ở thư mục gốc (concurrently cho lệnh npm run dev)
+node_modules/
+
+# Python
+__pycache__/

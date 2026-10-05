@@ -82,9 +82,10 @@ public class StudentProfile {
     protected StudentProfile() {
     }
 
-    public StudentProfile(Long userId, String fullName) {
+    public StudentProfile(Long userId, String fullName, String phone) {
         this.userId = userId;
         this.fullName = fullName;
+        this.phone = phone;
     }
 
     /**
@@ -134,6 +135,7 @@ public class StudentProfile {
     public Set<Availability> getAvailability() { return availability; }
 
     public void setFullName(String fullName) { this.fullName = fullName; }
+    public void setPhone(String phone) { this.phone = phone; }
 
     public void updateInfo(String fullName, String phone, LocalDate dateOfBirth, String school, String major,
                            Integer studyYear, String city, String bio) {

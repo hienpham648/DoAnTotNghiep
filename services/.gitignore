@@ -1,0 +1,9 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+### Cấu hình riêng trên máy (mật khẩu database, API key, khóa JWT) - không đưa lên Git ###
+local.properties
+
+### File người dùng tải lên (CV...) - không đưa lên Git ###
+uploads/
+logs/

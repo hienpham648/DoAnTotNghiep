@@ -1,0 +1,181 @@
+package vn.viecsv.identity.admin;
+
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vn.viecsv.common.ApiException;
+import vn.viecsv.common.security.LockedAccounts;
+import vn.viecsv.identity.admin.AdminDtos.CompanyInfo;
+import vn.viecsv.identity.admin.AdminDtos.UserRow;
+import vn.viecsv.identity.events.IdentityEvents;
+import vn.viecsv.identity.events.Notifications;
+import vn.viecsv.identity.user.AdminProfileRepository;
+import vn.viecsv.identity.user.Company;
+import vn.viecsv.identity.user.CompanyRepository;
+import vn.viecsv.identity.user.StudentProfileRepository;
+import vn.viecsv.identity.user.User;
+import vn.viecsv.identity.user.UserRepository;
+import vn.viecsv.identity.user.UserRole;
+import vn.viecsv.identity.user.UserStatus;
+
+/**
+ * Chức năng của quản trị viên trên tài khoản: quản lý người dùng (UC24), xác minh nhà tuyển dụng (UC25).
+ * Kiểm duyệt tin và thống kê nằm ở recruitment-service.
+ */
+@Service
+public class AdminUserService {
+
+    private final UserRepository users;
+    private final StudentProfileRepository students;
+    private final CompanyRepository companies;
+    private final AdminProfileRepository admins;
+    private final Notifications notifications;
+    private final IdentityEvents events;
+    private final LockedAccounts lockedAccounts;
+
+    public AdminUserService(UserRepository users, StudentProfileRepository students, CompanyRepository companies,
+                            AdminProfileRepository admins, Notifications notifications, IdentityEvents events,
+                            LockedAccounts lockedAccounts) {
+        this.users = users;
+        this.students = students;
+        this.companies = companies;
+        this.admins = admins;
+        this.notifications = notifications;
+        this.events = events;
+        this.lockedAccounts = lockedAccounts;
+    }
+
+    // ---------------------------------------------------------------- xác minh nhà tuyển dụng (UC25)
+
+    @Transactional
+    public CompanyInfo verifyCompany(Long adminId, Long companyId) {
+        Company c = company(companyId);
+        List<String> missing = c.missingForVerification();
+        if (!missing.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Hồ sơ doanh nghiệp chưa đủ thông tin để xác minh. Còn thiếu: " + String.join(", ", missing) + ".");
+        }
+        c.verify(adminId, Instant.now());
+        notifications.notify("CompanyVerified", c.getUserId(), "company_verified", "Doanh nghiệp đã được xác minh",
+                "Hồ sơ doanh nghiệp của bạn đã được quản trị viên xác minh.", "/employer/profile");
+        events.accountChanged(user(companyId));
+        return CompanyInfo.from(c);
+    }
+
+    @Transactional
+    public CompanyInfo rejectCompany(Long adminId, Long companyId, String reason) {
+        Company c = company(companyId);
+        c.rejectVerification(adminId, reason.trim());
+        notifications.notify("CompanyRejected", c.getUserId(), "company_rejected", "Hồ sơ doanh nghiệp chưa được xác minh",
+                "Lý do: " + reason.trim() + ". Hãy cập nhật hồ sơ để được xét lại.", "/employer/profile");
+        events.accountChanged(user(companyId));
+        return CompanyInfo.from(c);
+    }
+
+    // ---------------------------------------------------------------- người dùng (UC24)
+
+    @Transactional(readOnly = true)
+    public List<UserRow> users(UserRole role, String q) {
+        // Lấy tên hiển thị theo vai trò bằng 3 truy vấn, thay vì truy vấn từng người
+        Map<Long, String> names = new HashMap<>();
+        students.findAll().forEach(s -> names.put(s.getUserId(), s.getFullName()));
+        companies.findAll().forEach(c -> names.put(c.getUserId(), c.getCompanyName()));
+        admins.findAll().forEach(a -> names.put(a.getUserId(), a.getFullName()));
+        String keyword = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        return users.findAll().stream()
+                .filter(u -> role == null || u.getRole() == role)
+                .map(u -> new UserRow(u.getId(), names.getOrDefault(u.getId(), u.getEmail()), u.getEmail(),
+                        u.getRole().name(), u.getStatus().name(), u.getCreatedAt(), u.getLockReason(),
+                        u.isChatLocked(), u.getChatLockReason()))
+                .filter(r -> keyword.isEmpty() || r.name().toLowerCase(Locale.ROOT).contains(keyword)
+                        || r.email().contains(keyword))
+                .sorted(Comparator.comparing(UserRow::id))
+                .toList();
+    }
+
+    /**
+     * Khóa tài khoản. Không khóa được tài khoản quản trị viên.
+     * Không đăng xuất người dùng: trạng thái khóa được ghi vào Redis, mọi dịch vụ chặn ngay các chức năng,
+     * người dùng chỉ còn nhắn tin với quản trị viên để giải trình.
+     */
+    @Transactional
+    public void lockUser(Long adminId, Long userId, String reason) {
+        User u = user(userId);
+        if (u.getRole() == UserRole.admin) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Không thể khóa tài khoản quản trị viên.");
+        }
+        u.lock(adminId, reason == null || reason.isBlank() ? null : reason.trim(), Instant.now());
+        events.accountChanged(u);
+        afterCommit(() -> lockedAccounts.lock(userId));
+    }
+
+    @Transactional
+    public void unlockUser(Long userId) {
+        User u = user(userId);
+        if (u.getStatus() != UserStatus.locked) {
+            return;
+        }
+        u.unlock();
+        notifications.notify("AccountUnlocked", userId, "account_unlocked", "Tài khoản đã được mở khóa",
+                "Bạn có thể sử dụng lại mọi chức năng.", null);
+        events.accountChanged(u);
+        afterCommit(() -> lockedAccounts.unlock(userId));
+    }
+
+    /** Khóa tin nhắn: người dùng spam / quấy rối quản trị viên thì không nhắn cho quản trị viên được nữa. */
+    @Transactional
+    public void lockChat(Long adminId, Long userId, String reason) {
+        User u = user(userId);
+        if (u.getRole() == UserRole.admin) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Không thể khóa tin nhắn của quản trị viên.");
+        }
+        String r = reason == null || reason.isBlank() ? null : reason.trim();
+        u.lockChat(adminId, r, Instant.now());
+        notifications.notify("ChatLocked", userId, "chat_locked", "Bạn đã bị khóa nhắn tin với quản trị viên",
+                (r != null ? "Lý do: " + r + ". " : "") + "Các chức năng khác vẫn dùng bình thường.",
+                "/" + u.getRole().name() + "/support");
+        events.accountChanged(u);
+    }
+
+    @Transactional
+    public void unlockChat(Long userId) {
+        User u = user(userId);
+        if (!u.isChatLocked()) {
+            return;
+        }
+        u.unlockChat();
+        notifications.notify("ChatUnlocked", userId, "chat_unlocked", "Bạn đã được mở khóa nhắn tin với quản trị viên",
+                "Bạn có thể liên hệ quản trị viên lại bình thường.", "/" + u.getRole().name() + "/support");
+        events.accountChanged(u);
+    }
+
+    // ----------------------------------------------------------------
+
+    /** Chỉ ghi Redis sau khi database đã lưu xong, để hai nơi không lệch nhau khi transaction bị hủy. */
+    private static void afterCommit(Runnable action) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
+    }
+
+    private Company company(Long id) {
+        return companies.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy nhà tuyển dụng."));
+    }
+
+    private User user(Long id) {
+        return users.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng."));
+    }
+}

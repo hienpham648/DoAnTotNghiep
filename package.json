@@ -1,0 +1,22 @@
+{
+  "name": "viecsv",
+  "private": true,
+  "description": "Chạy cả hệ thống bằng một lệnh: npm run dev (Kafka, Redis, Eureka, API Gateway cổng 8080, ba dịch vụ, web cổng 5173). Bản monolith cũ: npm run dev:monolith",
+  "scripts": {
+    "dev": "npm run infra && npm run build:services && concurrently --kill-others --names eureka,gateway,identity,recruitment,communication,web --prefix-colors gray,blue,magenta,cyan,yellow,green \"npm:run:eureka\" \"npm:run:gateway\" \"npm:run:identity\" \"npm:run:recruitment\" \"npm:run:communication\" \"npm:dev:web\"",
+    "infra": "docker compose up -d",
+    "build:services": "cd services && .\\mvnw.cmd -q -DskipTests install",
+    "run:eureka": "cd services/discovery-server && java -Xmx192m -jar target/discovery-server-0.0.1-SNAPSHOT.jar",
+    "run:gateway": "cd services/api-gateway && java -Xmx256m -jar target/api-gateway-0.0.1-SNAPSHOT.jar",
+    "run:identity": "cd services/identity-service && java -Xmx300m -jar target/identity-service-0.0.1-SNAPSHOT.jar",
+    "run:recruitment": "cd services/recruitment-service && java -Xmx300m -jar target/recruitment-service-0.0.1-SNAPSHOT.jar",
+    "run:communication": "cd services/communication-service && java -Xmx300m -jar target/communication-service-0.0.1-SNAPSHOT.jar",
+    "dev:web": "npm --prefix web run dev",
+    "dev:monolith": "concurrently --kill-others --names backend,web --prefix-colors blue,green \"npm:dev:backend\" \"npm:dev:web\"",
+    "dev:backend": "cd backend && .\\mvnw.cmd -q spring-boot:run",
+    "postinstall": "npm --prefix web install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}

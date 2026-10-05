@@ -29,7 +29,7 @@ function pin(color: string, size = 28) {
   })
 }
 
-export const jobIcon = pin('#0e7a68')
+export const jobIcon = pin('#1a66cc')
 export const selectedIcon = pin('#dc2626', 34)
 
 // Chấm xanh dương cho "vị trí của tôi"

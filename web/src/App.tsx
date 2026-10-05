@@ -1,4 +1,4 @@
-import { Bookmark, BriefcaseBusiness, Building2, FileCheck2, KeyRound, LayoutDashboard, LifeBuoy, Megaphone, MessageCircle, ShieldCheck, Sparkles, UserCheck, UserRound, Users } from 'lucide-react'
+import { Bookmark, BriefcaseBusiness, Building2, FileCheck2, Flag, KeyRound, LayoutDashboard, LifeBuoy, Megaphone, MessageCircle, ShieldCheck, Sparkles, UserCheck, UserRound, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { DashboardLayout, PublicLayout, RequireRole, type NavItem } from './components/Layouts'
@@ -11,6 +11,7 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminJobsPage from './pages/admin/AdminJobsPage'
 import AdminSupportPage from './pages/admin/AdminSupportPage'
 import AdminPostsPage from './pages/admin/AdminPostsPage'
+import AdminReportsPage from './pages/admin/AdminReportsPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import MessagesPage from './pages/chat/MessagesPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
@@ -19,6 +20,7 @@ import RegisterPage from './pages/auth/RegisterPage'
 import ApplicantsPage from './pages/employer/ApplicantsPage'
 import CompanyProfilePage from './pages/employer/CompanyProfilePage'
 import EmployerDashboard from './pages/employer/EmployerDashboard'
+import EmployerLayout from './pages/employer/EmployerLayout'
 import EmployerJobsPage from './pages/employer/EmployerJobsPage'
 import JobFormPage from './pages/employer/JobFormPage'
 import PicksPage from './pages/employer/PicksPage'
@@ -62,6 +64,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/admin/jobs', label: 'Kiểm duyệt tin', icon: ShieldCheck },
   { to: '/admin/posts', label: 'Duyệt tin tìm việc', icon: Megaphone },
+  { to: '/admin/reports', label: 'Báo xấu', icon: Flag },
   { to: '/admin/users', label: 'Người dùng', icon: Users },
   { to: '/admin/support', label: 'Hỗ trợ người dùng', icon: LifeBuoy, badge: 'adminSupport' },
   { to: '/admin/password', label: 'Đổi mật khẩu', icon: KeyRound },
@@ -97,6 +100,7 @@ export default function App() {
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="jobs" element={<JobListPage />} />
+        <Route path="jobs/near" element={<JobListPage mapOnly />} />
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="companies/:id" element={<CompanyPage />} />
         <Route path="candidates" element={<CandidatesPage />} />
@@ -122,7 +126,7 @@ export default function App() {
         <Route path="password" element={<ChangePasswordPage />} />
       </Route>
 
-      <Route path="employer" element={<RequireRole role="employer"><DashboardLayout items={EMPLOYER_NAV} /></RequireRole>}>
+      <Route path="employer" element={<RequireRole role="employer"><EmployerLayout items={EMPLOYER_NAV} /></RequireRole>}>
         <Route index element={<EmployerDashboard />} />
         <Route path="jobs" element={<EmployerJobsPage />} />
         <Route path="jobs/new" element={<JobFormPage />} />
@@ -139,6 +143,7 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="jobs" element={<AdminJobsPage />} />
         <Route path="posts" element={<AdminPostsPage />} />
+        <Route path="reports" element={<AdminReportsPage />} />
         <Route path="users" element={<AdminUsersPage />} />
         <Route path="support" element={<AdminSupportPage />} />
         <Route path="support/:id" element={<AdminSupportPage />} />

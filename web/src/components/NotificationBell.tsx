@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, Clock, Info, UserCheck, UserPlus, XCircle, type LucideIcon } from 'lucide-react'
+import { Bell, CheckCircle2, Clock, Flag, Info, UserCheck, UserPlus, Wallet, XCircle, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { errorMessage } from '../lib/api'
@@ -22,7 +22,13 @@ const ICONS: Record<string, { icon: LucideIcon; cls: string }> = {
   new_application: { icon: UserPlus, cls: 'text-brand-600' },
   picked: { icon: UserCheck, cls: 'text-brand-600' },
   job_pending: { icon: Clock, cls: 'text-amber-600' },
+  job_awaiting_payment: { icon: Wallet, cls: 'text-brand-600' },
+  payment_success: { icon: CheckCircle2, cls: 'text-emerald-600' },
   post_pending: { icon: Clock, cls: 'text-amber-600' },
+  job_reported: { icon: Flag, cls: 'text-red-500' },
+  job_removed: { icon: XCircle, cls: 'text-red-500' },
+  report_resolved: { icon: CheckCircle2, cls: 'text-emerald-600' },
+  report_dismissed: { icon: Info, cls: 'text-slate-500' },
 }
 
 /** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước", quá 7 ngày thì ghi ngày */

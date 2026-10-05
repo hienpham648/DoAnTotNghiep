@@ -1,0 +1,143 @@
+package vn.viecsv.recruitment.student;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.viecsv.common.ApiException;
+import vn.viecsv.recruitment.job.Application;
+import vn.viecsv.recruitment.job.ApplicationRepository;
+import vn.viecsv.recruitment.job.CvSnapshots;
+import vn.viecsv.recruitment.job.Job;
+import vn.viecsv.recruitment.job.JobDtos.JobSummary;
+import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
+import vn.viecsv.recruitment.job.JobRepository;
+import vn.viecsv.recruitment.job.SavedJob;
+import vn.viecsv.recruitment.job.SavedJobRepository;
+import vn.viecsv.recruitment.notification.NotificationService;
+import vn.viecsv.recruitment.student.StudentDtos.ApplyRequest;
+import vn.viecsv.recruitment.student.StudentDtos.MyApplication;
+import vn.viecsv.recruitment.user.StudentProfile;
+import vn.viecsv.recruitment.user.StudentProfileRepository;
+
+/**
+ * Chức năng tuyển dụng của sinh viên: ứng tuyển (UC13), theo dõi (UC14), hủy (UC15), lưu việc (UC16).
+ * Hồ sơ và CV của sinh viên do identity-service quản lý; ở đây chỉ đọc bản sao hồ sơ.
+ * studentId luôn lấy từ access token, không lấy từ dữ liệu người dùng gửi lên.
+ */
+@Service
+public class StudentService {
+
+    private final StudentProfileRepository profiles;
+    private final JobRepository jobs;
+    private final ApplicationRepository applications;
+    private final SavedJobRepository savedJobs;
+    private final NotificationService notifications;
+    private final CvSnapshots snapshots;
+
+    public StudentService(StudentProfileRepository profiles, JobRepository jobs, ApplicationRepository applications,
+                          SavedJobRepository savedJobs, NotificationService notifications, CvSnapshots snapshots) {
+        this.profiles = profiles;
+        this.jobs = jobs;
+        this.applications = applications;
+        this.savedJobs = savedJobs;
+        this.notifications = notifications;
+        this.snapshots = snapshots;
+    }
+
+    // ---------------------------------------------------------------- ứng tuyển
+
+    @Transactional
+    public MyApplication apply(Long studentId, ApplyRequest req) {
+        StudentProfile student = profile0(studentId);
+        List<String> missing = student.missingForApplying();
+        if (!missing.isEmpty()) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Hãy cập nhật hồ sơ trước khi ứng tuyển. Còn thiếu: " + String.join(", ", missing) + ".",
+                    "PROFILE_INCOMPLETE");
+        }
+        Job job = jobs.findById(req.jobId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
+        if (!job.isOpen(LocalDate.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin này đã hết hạn hoặc ngừng tuyển.");
+        }
+        if (applications.countByJob_IdAndStatus(job.getId(), ApplicationStatus.accepted) >= job.getSlots()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin này đã tuyển đủ người.");
+        }
+        if (applications.existsByJob_IdAndStudent_UserIdAndStatusNot(job.getId(), studentId, ApplicationStatus.cancelled)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bạn đã ứng tuyển tin này rồi.");
+        }
+        String message = blankToNull(req.message());
+        // Đơn giữ bản chụp CV lúc nộp: sinh viên đổi CV sau đó không ảnh hưởng đơn này
+        String cvKey = snapshots.take(student.getCvKey(), "applications");
+        Application saved = applications.save(
+                new Application(job, student, message, cvKey, student.getCvFileName(), Instant.now()));
+        notifications.notify(job.getCompany().getUserId(), "new_application", "Có ứng viên mới",
+                student.getFullName() + " ứng tuyển \"" + job.getTitle() + "\".",
+                "/employer/jobs/" + job.getId() + "/applicants");
+        return MyApplication.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MyApplication> myApplications(Long studentId) {
+        return applications.findByStudent_UserIdOrderByCreatedAtDesc(studentId).stream()
+                .map(MyApplication::from)
+                .toList();
+    }
+
+    @Transactional
+    public MyApplication cancel(Long studentId, Long applicationId) {
+        Application a = applications.findById(applicationId)
+                .filter(x -> x.getStudent().getUserId().equals(studentId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn ứng tuyển."));
+        if (a.getStatus() != ApplicationStatus.pending) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ hủy được đơn đang chờ duyệt.");
+        }
+        a.cancel();
+        return MyApplication.from(a);
+    }
+
+    // ---------------------------------------------------------------- việc đã lưu
+
+    @Transactional(readOnly = true)
+    public List<JobSummary> savedJobs(Long studentId) {
+        List<Long> ids = savedJobs.findByIdStudentIdOrderByCreatedAtDesc(studentId).stream()
+                .map(s -> s.getId().jobId())
+                .toList();
+        return jobs.findAllById(ids).stream()
+                .sorted(Comparator.comparingInt(j -> ids.indexOf(j.getId())))
+                .map(JobSummary::from)
+                .toList();
+    }
+
+    @Transactional
+    public void save(Long studentId, Long jobId) {
+        profile0(studentId);
+        if (!jobs.existsById(jobId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng.");
+        }
+        SavedJob.Key key = new SavedJob.Key(studentId, jobId);
+        if (!savedJobs.existsById(key)) {
+            savedJobs.save(new SavedJob(studentId, jobId, Instant.now()));
+        }
+    }
+
+    @Transactional
+    public void unsave(Long studentId, Long jobId) {
+        savedJobs.deleteById(new SavedJob.Key(studentId, jobId));
+    }
+
+    // ----------------------------------------------------------------
+
+    private StudentProfile profile0(Long studentId) {
+        return profiles.findById(studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ sinh viên."));
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

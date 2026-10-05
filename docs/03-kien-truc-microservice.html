@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ kiến trúc microservice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #F3F5F7;
+    --surface: #FFFFFF;
+    --ink: #18202B;
+    --muted: #5A6576;
+    --line: #5A6576;
+    --soft: #E3E8EE;
+    --box: #FFFFFF;
+    --box-stroke: #3D4A5C;
+    --layer: #F1F4F8;
+    --accent: #1A66CC;
+    --accent-soft: #EAF2FD;
+    --plan: #B4590A;
+    --plan-soft: #FDF3E4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #11151B;
+      --surface: #181E26;
+      --ink: #E6EAF0;
+      --muted: #9AA5B5;
+      --line: #9AA5B5;
+      --soft: #28303B;
+      --box: #1E2530;
+      --box-stroke: #A9B4C4;
+      --layer: #252D39;
+      --accent: #6AAEF6;
+      --accent-soft: #16325A;
+      --plan: #F0B43C;
+      --plan-soft: #2D230C;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #11151B;
+    --surface: #181E26;
+    --ink: #E6EAF0;
+    --muted: #9AA5B5;
+    --line: #9AA5B5;
+    --soft: #28303B;
+    --box: #1E2530;
+    --box-stroke: #A9B4C4;
+    --layer: #252D39;
+    --accent: #6AAEF6;
+    --accent-soft: #16325A;
+    --plan: #F0B43C;
+    --plan-soft: #2D230C;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .wrap {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 28px 16px 48px;
+    display: grid;
+    gap: 22px;
+  }
+  header { display: grid; gap: 6px; }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 3.2vw, 32px);
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .sub { margin: 0; color: var(--muted); max-width: 80ch; }
+  .status {
+    justify-self: start;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--plan-soft);
+    color: var(--plan);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 26px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend svg { flex: none; }
+
+  .diagram {
+    background: var(--surface);
+    border: 1px solid var(--soft);
+    border-radius: 10px;
+    overflow-x: auto;
+    padding: 12px;
+  }
+  .diagram svg { display: block; margin: 0 auto; }
+
+  /* SVG */
+  .box { fill: var(--box); stroke: var(--box-stroke); stroke-width: 1.4; }
+  .box-plan { fill: var(--plan-soft); stroke: var(--plan); stroke-width: 1.4; stroke-dasharray: 7 4; }
+  .zone { fill: none; stroke: var(--plan); stroke-width: 1.3; stroke-dasharray: 9 5; }
+  .layer { fill: var(--layer); stroke: none; }
+  .layer-plan { fill: var(--plan-soft); stroke: var(--plan); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .chip { fill: var(--accent-soft); stroke: none; }
+  .t-title { fill: var(--ink); font-size: 14.5px; font-weight: 700; }
+  .t-sub { fill: var(--muted); font-size: 12px; }
+  .t-layer { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+  .t-chip { fill: var(--accent); font-size: 12px; font-weight: 600; }
+  .t-zone { fill: var(--plan); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+  .t-arrow { fill: var(--muted); font-size: 11.5px; }
+  .arrow { stroke: var(--line); stroke-width: 1.4; fill: none; }
+  .arrow-plan { stroke: var(--plan); stroke-width: 1.4; stroke-dasharray: 6 4; fill: none; }
+  .m-line { fill: var(--line); }
+  .m-plan { fill: var(--plan); }
+
+  section h2 { font-size: 18px; margin: 0 0 8px; }
+  .notes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--soft);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* ?print=1: chỉ còn sơ đồ, dùng khi xuất ảnh chèn báo cáo */
+  .print header, .print .legend, .print .hint, .print .notes { display: none; }
+  .print .wrap { padding: 0; }
+  .print .diagram { border: 0; border-radius: 0; padding: 8px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Đồ án tốt nghiệp · Thiết kế hệ thống</div>
+    <h1>Sơ đồ kiến trúc Microservices + Event-Driven</h1>
+    <p class="sub">Phương án đang cân nhắc: backend tách thành 3 dịch vụ nghiệp vụ đứng sau API Gateway, báo sự kiện cho nhau qua Kafka. Bên trong mỗi dịch vụ vẫn phân lớp Controller → Service → Repository.</p>
+    <span class="status">Bản nháp 03/10/2026: chưa làm, để nhóm xem trước khi quyết định</span>
+  </header>
+
+  <div class="legend" aria-label="Chú thích ký hiệu">
+    <span><svg width="44" height="20"><rect x="1" y="2" width="42" height="16" rx="4" class="box"/></svg>Đã có (code hiện tại, tách lại)</span>
+    <span><svg width="44" height="20"><rect x="1" y="2" width="42" height="16" rx="4" class="box-plan"/></svg>Thành phần mới</span>
+    <span><svg width="48" height="14"><line x1="2" y1="7" x2="38" y2="7" class="arrow"/><path d="M38 2 L47 7 L38 12 Z" class="m-line"/></svg>Gọi trực tiếp (REST, JDBC)</span>
+    <span><svg width="48" height="14"><line x1="2" y1="7" x2="38" y2="7" class="arrow-plan"/><path d="M38 2 L47 7 L38 12 Z" class="m-plan"/></svg>Sự kiện qua Kafka, thành phần mới</span>
+  </div>
+
+  <div class="diagram">
+    <svg width="1400" height="830" viewBox="0 0 1400 830" role="img" aria-label="Sơ đồ kiến trúc microservice: trình duyệt và app gọi API Gateway, Gateway chia tới ba dịch vụ identity, recruitment, communication; các dịch vụ dùng PostgreSQL riêng theo schema và trao đổi sự kiện qua Kafka">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="m-line"/></marker>
+        <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="m-plan"/></marker>
+      </defs>
+
+      <!-- Bản đồ (trình duyệt gọi thẳng) -->
+      <rect x="20" y="30" width="190" height="84" rx="8" class="box"/>
+      <text x="115" y="62" text-anchor="middle" class="t-title">Dịch vụ bản đồ</text>
+      <text x="115" y="82" text-anchor="middle" class="t-sub">OpenStreetMap France</text>
+      <text x="115" y="98" text-anchor="middle" class="t-sub">Photon (tìm địa chỉ)</text>
+
+      <!-- Client -->
+      <rect x="320" y="30" width="260" height="84" rx="8" class="box"/>
+      <text x="450" y="62" text-anchor="middle" class="t-title">Trình duyệt web</text>
+      <text x="450" y="82" text-anchor="middle" class="t-sub">React 19 · TypeScript · Tailwind</text>
+      <text x="450" y="98" text-anchor="middle" class="t-sub">Sinh viên, nhà tuyển dụng, quản trị viên</text>
+
+      <rect x="620" y="30" width="260" height="84" rx="8" class="box-plan"/>
+      <text x="750" y="62" text-anchor="middle" class="t-title">App Android</text>
+      <text x="750" y="82" text-anchor="middle" class="t-sub">React Native (Expo)</text>
+      <text x="750" y="98" text-anchor="middle" class="t-sub">Sinh viên, nhà tuyển dụng</text>
+
+      <line x1="320" y1="72" x2="212" y2="72" class="arrow" marker-end="url(#a)"/>
+      <text x="266" y="64" text-anchor="middle" class="t-arrow">ảnh bản đồ</text>
+
+      <!-- Vùng máy chủ -->
+      <rect x="260" y="166" width="850" height="644" rx="10" class="zone"/>
+      <text x="278" y="188" class="t-zone">MÁY CHỦ · DOCKER COMPOSE</text>
+
+      <!-- Redis, Gateway, Eureka -->
+      <rect x="300" y="206" width="130" height="70" rx="8" class="box-plan"/>
+      <text x="365" y="234" text-anchor="middle" class="t-title">Redis</text>
+      <text x="365" y="252" text-anchor="middle" class="t-sub">Đếm yêu cầu, OTP</text>
+      <text x="365" y="267" text-anchor="middle" class="t-sub">Lưu đệm</text>
+
+      <rect x="455" y="206" width="270" height="70" rx="8" class="box-plan"/>
+      <text x="590" y="234" text-anchor="middle" class="t-title">API Gateway</text>
+      <text x="590" y="252" text-anchor="middle" class="t-sub">Định tuyến · kiểm tra JWT · RBAC</text>
+      <text x="590" y="267" text-anchor="middle" class="t-sub">Giới hạn yêu cầu · chia tải · ngắt mạch</text>
+
+      <rect x="750" y="206" width="130" height="70" rx="8" class="box-plan"/>
+      <text x="815" y="234" text-anchor="middle" class="t-title">Eureka</text>
+      <text x="815" y="252" text-anchor="middle" class="t-sub">Danh bạ dịch vụ</text>
+      <text x="815" y="267" text-anchor="middle" class="t-sub">Kiểm tra sức khỏe</text>
+
+      <line x1="520" y1="114" x2="520" y2="204" class="arrow" marker-end="url(#a)"/>
+      <text x="528" y="146" class="t-arrow">HTTPS</text>
+      <line x1="680" y1="114" x2="680" y2="204" class="arrow-plan" marker-end="url(#ap)"/>
+      <text x="688" y="146" class="t-arrow">HTTPS</text>
+      <line x1="455" y1="241" x2="432" y2="241" class="arrow-plan" marker-end="url(#ap)"/>
+      <line x1="725" y1="241" x2="748" y2="241" class="arrow-plan" marker-end="url(#ap)"/>
+
+      <!-- Gateway -> dịch vụ -->
+      <line x1="530" y1="276" x2="392" y2="346" class="arrow" marker-end="url(#a)"/>
+      <line x1="590" y1="276" x2="590" y2="346" class="arrow" marker-end="url(#a)"/>
+      <line x1="650" y1="276" x2="788" y2="346" class="arrow" marker-end="url(#a)"/>
+      <text x="598" y="316" class="t-arrow">REST</text>
+      <line x1="842" y1="346" x2="832" y2="279" class="arrow-plan" marker-end="url(#ap)"/>
+      <text x="848" y="306" class="t-arrow">đăng ký</text>
+      <text x="848" y="320" class="t-arrow">(cả 3 dịch vụ)</text>
+
+      <!-- Ba dịch vụ (khung phía sau: chạy nhiều bản) -->
+      <g>
+        <rect x="306" y="354" width="180" height="180" rx="8" class="box"/>
+        <rect x="300" y="348" width="180" height="180" rx="8" class="box"/>
+        <text x="390" y="374" text-anchor="middle" class="t-title" style="font-size:13px">identity-service</text>
+        <rect x="312" y="386" width="156" height="92" rx="6" class="layer"/>
+        <text x="322" y="405" class="t-sub">Đăng ký, đăng nhập, OTP</text>
+        <text x="322" y="423" class="t-sub">JWT, refresh token</text>
+        <text x="322" y="441" class="t-sub">Hồ sơ, CV, doanh nghiệp</text>
+        <text x="322" y="459" class="t-sub">Người dùng, phân quyền</text>
+        <text x="390" y="499" text-anchor="middle" class="t-chip">Controller · Service</text>
+        <text x="390" y="515" text-anchor="middle" class="t-chip">Repository · health check</text>
+      </g>
+      <g>
+        <rect x="506" y="354" width="180" height="180" rx="8" class="box"/>
+        <rect x="500" y="348" width="180" height="180" rx="8" class="box"/>
+        <text x="590" y="374" text-anchor="middle" class="t-title" style="font-size:13px">recruitment-service</text>
+        <rect x="512" y="386" width="156" height="92" rx="6" class="layer"/>
+        <text x="522" y="405" class="t-sub">Tin tuyển dụng, tìm kiếm</text>
+        <text x="522" y="423" class="t-sub">Ứng tuyển, chốt ứng viên</text>
+        <text x="522" y="441" class="t-sub">Tin tìm việc, gợi ý</text>
+        <text x="522" y="459" class="t-sub">Kiểm duyệt, thống kê</text>
+        <text x="590" y="499" text-anchor="middle" class="t-chip">Controller · Service</text>
+        <text x="590" y="515" text-anchor="middle" class="t-chip">Repository · health check</text>
+      </g>
+      <g>
+        <rect x="706" y="354" width="180" height="180" rx="8" class="box"/>
+        <rect x="700" y="348" width="180" height="180" rx="8" class="box"/>
+        <text x="790" y="374" text-anchor="middle" class="t-title" style="font-size:13px">communication-service</text>
+        <rect x="712" y="386" width="156" height="92" rx="6" class="layer"/>
+        <text x="722" y="405" class="t-sub">Nhắn tin (WebSocket)</text>
+        <text x="722" y="423" class="t-sub">Hỗ trợ người dùng</text>
+        <text x="722" y="441" class="t-sub">Thông báo</text>
+        <text x="722" y="459" class="t-sub">Gửi email</text>
+        <text x="790" y="499" text-anchor="middle" class="t-chip">Controller · Service</text>
+        <text x="790" y="515" text-anchor="middle" class="t-chip">Repository · health check</text>
+      </g>
+
+      <!-- Database: một PostgreSQL, mỗi dịch vụ một schema -->
+      <g>
+        <rect x="300" y="588" width="130" height="62" rx="8" class="box"/>
+        <text x="359" dx="6" y="613" text-anchor="middle" class="t-title">PostgreSQL</text>
+        <text x="359" dx="6" y="633" text-anchor="middle" class="t-sub">schema identity</text>
+        <text x="365" y="668" text-anchor="middle" class="t-arrow">Docker volume · sao lưu</text>
+        <line x1="359" y1="534" x2="359" y2="586" class="arrow" marker-end="url(#a)"/>
+
+        <rect x="500" y="588" width="130" height="62" rx="8" class="box"/>
+        <text x="559" dx="6" y="613" text-anchor="middle" class="t-title">PostgreSQL</text>
+        <text x="559" dx="6" y="633" text-anchor="middle" class="t-sub">schema recruitment</text>
+        <text x="565" y="668" text-anchor="middle" class="t-arrow">Docker volume · sao lưu</text>
+        <line x1="559" y1="534" x2="559" y2="586" class="arrow" marker-end="url(#a)"/>
+
+        <rect x="700" y="588" width="130" height="62" rx="8" class="box"/>
+        <text x="759" dx="6" y="613" text-anchor="middle" class="t-title">PostgreSQL</text>
+        <text x="759" dx="6" y="633" text-anchor="middle" class="t-sub" style="font-size:11px">schema communication</text>
+        <text x="765" y="668" text-anchor="middle" class="t-arrow">Docker volume · sao lưu</text>
+        <line x1="759" y1="534" x2="759" y2="586" class="arrow" marker-end="url(#a)"/>
+      </g>
+
+      <!-- Kafka -->
+      <rect x="300" y="716" width="580" height="74" rx="8" class="box-plan"/>
+      <text x="590" y="739" text-anchor="middle" class="t-title">Kafka · hàng đợi sự kiện</text>
+      <text x="590" y="758" text-anchor="middle" class="t-sub" style="font-size:11.5px">Từ identity: UserRegistered · AccountLocked</text>
+      <text x="590" y="775" text-anchor="middle" class="t-sub" style="font-size:11.5px">Từ recruitment: ApplicationSubmitted · ApplicationStatusChanged · JobApproved</text>
+
+      <line x1="456" y1="534" x2="456" y2="714" class="arrow-plan" marker-end="url(#ap)"/>
+      <text x="450" y="704" text-anchor="end" class="t-arrow">Producer</text>
+      <line x1="656" y1="534" x2="656" y2="714" class="arrow-plan" marker-end="url(#ap)"/>
+      <text x="650" y="704" text-anchor="end" class="t-arrow">Producer</text>
+      <line x1="856" y1="716" x2="856" y2="536" class="arrow-plan" marker-end="url(#ap)"/>
+      <text x="850" y="704" text-anchor="end" class="t-arrow">Consumer</text>
+
+      <!-- Dịch vụ ngoài -->
+      <rect x="20" y="380" width="190" height="100" rx="8" class="box-plan"/>
+      <text x="115" y="412" text-anchor="middle" class="t-title">Cloudinary / S3</text>
+      <text x="115" y="432" text-anchor="middle" class="t-sub">Lưu file CV, ảnh</text>
+      <text x="115" y="450" text-anchor="middle" class="t-sub">(hiện lưu thư mục uploads</text>
+      <text x="115" y="466" text-anchor="middle" class="t-sub">trên máy chủ)</text>
+      <line x1="300" y1="430" x2="212" y2="430" class="arrow-plan" marker-end="url(#ap)"/>
+
+      <rect x="1170" y="390" width="210" height="84" rx="8" class="box"/>
+      <text x="1275" y="422" text-anchor="middle" class="t-title">Brevo</text>
+      <text x="1275" y="442" text-anchor="middle" class="t-sub">Gửi email mã OTP</text>
+      <text x="1275" y="458" text-anchor="middle" class="t-sub">(đăng ký, quên mật khẩu)</text>
+      <line x1="886" y1="432" x2="1168" y2="432" class="arrow" marker-end="url(#a)"/>
+      <text x="1140" y="424" text-anchor="middle" class="t-arrow">HTTPS</text>
+
+      <!-- Giám sát -->
+      <rect x="930" y="560" width="160" height="100" rx="8" class="box-plan"/>
+      <text x="1010" y="590" text-anchor="middle" class="t-title">Giám sát và log</text>
+      <text x="1010" y="610" text-anchor="middle" class="t-sub">Actuator · log tập trung</text>
+      <text x="1010" y="628" text-anchor="middle" class="t-sub">(tùy chọn: Prometheus,</text>
+      <text x="1010" y="644" text-anchor="middle" class="t-sub">Grafana)</text>
+      <line x1="886" y1="500" x2="975" y2="558" class="arrow-plan" marker-end="url(#ap)"/>
+      <text x="952" y="516" class="t-arrow">số liệu, log</text>
+      <text x="952" y="530" class="t-arrow">(Gateway + 3 dịch vụ)</text>
+    </svg>
+  </div>
+  <p class="hint">Trên màn hình nhỏ, vuốt ngang trong khung để xem hết sơ đồ. Khung thứ hai phía sau mỗi dịch vụ nghĩa là dịch vụ đó chạy được nhiều bản.</p>
+
+  <div class="notes">
+    <section class="card">
+      <h2>Mỗi thành phần làm gì</h2>
+      <ul>
+        <li><b>API Gateway:</b> cổng vào duy nhất. Định tuyến, kiểm tra JWT và vai trò (RBAC), giới hạn số yêu cầu, chia yêu cầu tới bản dịch vụ còn sống. Từng dịch vụ vẫn tự kiểm tra quyền trên dữ liệu của mình (ví dụ chỉ nhà tuyển dụng của tin đó xem được CV).</li>
+        <li><b>Eureka:</b> cả ba dịch vụ khi khởi động tự đăng ký vào đây (sơ đồ chỉ vẽ một mũi tên cho gọn); Gateway tra ở đây để biết gửi yêu cầu đi đâu. Không bắt buộc khi chạy bằng Docker Compose (đã có DNS nội bộ); giữ lại để chia tải giữa nhiều bản và bỏ qua bản đã chết.</li>
+        <li><b>identity-service:</b> tài khoản, hồ sơ và file CV (CV là một phần của hồ sơ sinh viên).</li>
+        <li><b>recruitment-service:</b> toàn bộ quy trình tuyển dụng. Ứng tuyển và nhận ứng viên nằm chung một dịch vụ để giữ một transaction.</li>
+        <li><b>communication-service:</b> nhắn tin, thông báo, email. Nhận sự kiện từ Kafka rồi tự xử lý.</li>
+        <li><b>Kafka:</b> identity và recruitment là bên phát (Producer), communication là bên nhận (Consumer). Kafka giữ sự kiện trên đĩa, dịch vụ nhận đang tắt thì bật lại vẫn xử lý tiếp. Tìm việc, xem tin vẫn gọi REST trực tiếp, không đi qua Kafka.</li>
+        <li><b>Redis:</b> đếm số yêu cầu, số lần gửi OTP; lưu đệm danh sách hay đọc.</li>
+        <li><b>Giám sát và log:</b> Gateway và cả ba dịch vụ đều có điểm kiểm tra sức khỏe (Actuator) và ghi log theo một định dạng chung; sơ đồ chỉ vẽ một mũi tên cho gọn.</li>
+        <li><b>PostgreSQL:</b> một máy chủ, mỗi dịch vụ sở hữu một schema riêng; dữ liệu nằm trên Docker volume và được sao lưu định kỳ bằng pg_dump.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Phòng sự cố</h2>
+      <ul>
+        <li><b>Quá nhiều lượt truy cập:</b> chạy nhiều bản của một dịch vụ, Gateway chia tải; lưu đệm ở Redis; API danh sách trả theo trang (phân trang, hiện chưa có).</li>
+        <li><b>Quá nhiều yêu cầu:</b> Gateway giới hạn theo người dùng hoặc IP (trả lỗi 429); việc chậm đưa vào Kafka.</li>
+        <li><b>Mất kết nối database:</b> tự kết nối lại, ngắt mạch để trả lời nhanh, trang chỉ đọc lấy từ bản lưu đệm.</li>
+        <li><b>Sập một dịch vụ:</b> Docker tự khởi động lại; các dịch vụ khác vẫn chạy; sự kiện chờ trong Kafka.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>So với bản monolith hiện tại</h2>
+      <ul>
+        <li><b>Giữ nguyên:</b> web, luật nghiệp vụ, cấu trúc bảng, cách phân lớp bên trong, JWT, Brevo, bản đồ.</li>
+        <li><b>Thay đổi:</b> một backend thành ba; module gọi thẳng nhau thành gọi REST hoặc phát sự kiện; bảng chia vào ba schema.</li>
+        <li><b>Phải làm mới:</b> Gateway, Eureka, Kafka, Redis, Docker Compose, WebSocket, lưu trữ đám mây.</li>
+        <li><b>Cái giá:</b> chạy trên máy cần khoảng 6–8 GB RAM; nhiều thành phần hơn nên phải kiểm thử kỹ hơn.</li>
+        <li>Bản monolith để so sánh: <a href="03-kien-truc-diagram.html">03-kien-truc-diagram.html</a>.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ?theme=light|dark ép chế độ màu, ?print=1 chỉ hiện sơ đồ (để xuất ảnh)
+  const query = new URLSearchParams(location.search);
+  if (query.get("theme")) document.documentElement.dataset.theme = query.get("theme");
+  if (query.get("print")) document.body.classList.add("print");
+})();
+</script>
+</html>

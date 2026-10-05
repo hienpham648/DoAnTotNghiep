@@ -1,0 +1,66 @@
+package vn.viecsv.communication.notification;
+
+import java.time.Instant;
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.viecsv.communication.user.UserRepository;
+import vn.viecsv.communication.user.UserRole;
+
+/**
+ * Tạo và đọc thông báo. Thông báo được tạo khi nhận sự kiện notification.requested từ Kafka
+ * (xem EventConsumer); các dịch vụ khác không ghi trực tiếp vào bảng notifications.
+ */
+@Service
+public class NotificationService {
+
+    public record NotificationView(Long id, String type, String title, String body, String link, boolean read,
+                                   Instant createdAt) {
+    }
+
+    private final NotificationRepository notifications;
+    private final UserRepository users;
+
+    public NotificationService(NotificationRepository notifications, UserRepository users) {
+        this.notifications = notifications;
+        this.users = users;
+    }
+
+    /** Gửi thông báo cho một người. */
+    @Transactional
+    public void notify(Long userId, String type, String title, String body, String link) {
+        notifications.save(new Notification(userId, type, title, body, link, Instant.now()));
+    }
+
+    /** Gửi cho mọi quản trị viên (ví dụ có tin mới chờ duyệt). Danh sách quản trị viên lấy từ bản sao tài khoản. */
+    @Transactional
+    public void notifyAdmins(String type, String title, String body, String link) {
+        Instant now = Instant.now();
+        users.findByRole(UserRole.admin)
+                .forEach(a -> notifications.save(new Notification(a.getId(), type, title, body, link, now)));
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificationView> latest(Long userId, int limit) {
+        return notifications.findByUserIdOrderByIdDesc(userId, PageRequest.of(0, Math.clamp(limit, 1, 50))).stream()
+                .map(n -> new NotificationView(n.getId(), n.getType(), n.getTitle(), n.getBody(), n.getLink(),
+                        n.getReadAt() != null, n.getCreatedAt()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long unread(Long userId) {
+        return notifications.countByUserIdAndReadAtIsNull(userId);
+    }
+
+    @Transactional
+    public void markAllRead(Long userId) {
+        notifications.markAllRead(userId, Instant.now());
+    }
+
+    @Transactional
+    public void markRead(Long userId, Long id) {
+        notifications.markRead(id, userId, Instant.now());
+    }
+}

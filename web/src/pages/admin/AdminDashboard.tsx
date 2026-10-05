@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ErrorBox, Loading, PageHeader, StatCard } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { adminApi } from '../../lib/endpoints'
-import { formatDate } from '../../lib/format'
+import { formatDate, formatMoney } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import type { Company } from '../../types'
 
@@ -79,6 +79,11 @@ export default function AdminDashboard() {
         <StatCard label="Nhà tuyển dụng" value={d.employers} />
         <StatCard label="Tin đang tuyển" value={d.openJobs} />
         <StatCard label="Lượt ứng tuyển" value={d.applications} />
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <StatCard label="Doanh thu phí đăng tin" value={`${formatMoney(d.revenue)} đ`} />
+        <StatCard label="Giao dịch đã thanh toán" value={d.paidPayments} />
+        <StatCard label="Tin chờ thanh toán" value={d.awaitingPaymentJobs} hint="Đã duyệt, nhà tuyển dụng chưa trả phí" />
       </div>
 
       {d.pendingPosts > 0 && (

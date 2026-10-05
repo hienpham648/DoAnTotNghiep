@@ -1,6 +1,12 @@
 import type {
   AdminDashboard, AppNotification, Applicant, CandidatePick, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, Job, JobDetail, JobStatus,
   MyApplication, MyJob, Recommendations, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, TalentContact, TalentPost, UserRow,
+  EmploymentType,
+  JobTier,
+  PaymentInfo,
+  Pricing,
+  JobReport,
+  ReportStatus,
 } from '../types'
 import { api } from './api'
 
@@ -15,6 +21,8 @@ export interface JobQuery {
   city?: string
   category?: string
   minHourly?: number
+  employmentType?: EmploymentType
+  tier?: JobTier
   shifts?: Shift[]
   sort?: 'new' | 'deadline'
   limit?: number
@@ -62,6 +70,9 @@ export interface PostCreateBody {
 }
 
 export const studentApi = {
+  // Báo xấu tin tuyển dụng cho quản trị viên (mỗi tin một lần)
+  reportState: (jobId: number) => get<{ reported: boolean }>(`/student/jobs/${jobId}/report`),
+  reportJob: (jobId: number, reason: string) => post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, { reason }),
   myPosts: () => get<TalentPost[]>('/student/posts'),
   createPost: (body: PostCreateBody) => post<TalentPost>('/student/posts', body),
   closePost: (id: number) => post<TalentPost>(`/student/posts/${id}/close`),
@@ -93,6 +104,8 @@ export interface JobCreateBody {
   salaryMin: number
   salaryMax: number
   salaryUnit: SalaryUnit
+  employmentType: EmploymentType
+  tier: JobTier
   shifts: Shift[]
   slots: number
   deadline: string
@@ -111,6 +124,10 @@ export const employerApi = {
   jobs: () => get<MyJob[]>('/employer/jobs'),
   createJob: (body: JobCreateBody) => post<Job>('/employer/jobs', body),
   closeJob: (id: number) => post<Job>(`/employer/jobs/${id}/close`),
+  // Phí đăng tin: bảng giá, lấy mã QR cho một tin chờ thanh toán, hỏi trạng thái giao dịch
+  pricing: () => get<Pricing>('/employer/pricing'),
+  startPayment: (jobId: number) => post<PaymentInfo>(`/employer/jobs/${jobId}/payment`),
+  payment: (id: number) => get<PaymentInfo>(`/employer/payments/${id}`),
   applicants: (jobId: number | string) =>
     get<{ job: Job; accepted: number; applicants: Applicant[] }>(`/employer/jobs/${jobId}/applications`),
   applicantCvBlob: (applicationId: number) =>
@@ -160,6 +177,10 @@ export const adminSupportApi = {
 }
 
 export const adminApi = {
+  // Báo xấu tin tuyển dụng: gỡ tin (kèm lý do cho nhà tuyển dụng) hoặc bỏ qua (kèm ghi chú cho sinh viên)
+  reports: (status: ReportStatus) => get<JobReport[]>('/admin/reports', { status }),
+  removeReportedJob: (reportId: number, note?: string) => post(`/admin/reports/${reportId}/remove-job`, { note }),
+  dismissReport: (reportId: number, note?: string) => post(`/admin/reports/${reportId}/dismiss`, { note }),
   posts: (status: JobStatus) => get<TalentPost[]>('/admin/posts', { status }),
   approvePost: (id: number) => post<TalentPost>(`/admin/posts/${id}/approve`),
   rejectPost: (id: number, reason: string) => post<TalentPost>(`/admin/posts/${id}/reject`, { reason }),

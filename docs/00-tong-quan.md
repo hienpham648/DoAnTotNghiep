@@ -41,6 +41,8 @@ Giao diện thân thiện, responsive (máy tính, điện thoại, máy tính b
 
 ## Kiến trúc (đã chốt)
 
+> **Cập nhật 03/10/2026:** backend đã chuyển từ monolith sang **Microservices + Event-Driven** (3 dịch vụ sau API Gateway, sự kiện qua Kafka). Các gạch đầu dòng bên dưới mô tả quyết định ban đầu; thiết kế hiện tại xem [04-microservice.md](04-microservice.md). Phần web, xác thực JWT, toàn vẹn dữ liệu khi nhận ứng viên vẫn như cũ.
+
 - **Client–Server:** frontend tách riêng, gọi backend qua REST API. Web và app Android dùng chung một backend, một database.
 - **Backend là monolith phân lớp** (Controller → Service → Repository), chia module theo nghiệp vụ: `auth`, `student`, `employer`, `job`, `application`, `admin`.
 - **Không dùng microservice** (không API Gateway, service discovery, Kubernetes, Kafka…). Microservice chỉ nhắc tới ở phần "hướng phát triển".
@@ -65,6 +67,7 @@ Chốt ngày 26/09/2026, tổng hợp từ các bộ công nghệ nhóm tham kh�
 - **Backend:** Java 21 + Spring Boot 4 (4.1.1) + Spring Security + Spring Data JPA + Maven. REST API. Dùng bản 4 vì Spring Initializr không còn cung cấp bản 3; cách viết code gần như giống bản 3.
 - **Xác thực:** JWT (access token + refresh token), mật khẩu băm bằng BCrypt
 - **Database:** PostgreSQL 18, quản lý bằng **HeidiSQL**. Thiết kế: [02-database.md](02-database.md)
+- **Thanh toán:** payOS (chuyển khoản qua mã VietQR, tiền vào thẳng tài khoản ngân hàng của nhóm), chốt 05/10/2026
 - **Dịch vụ:** Firebase Cloud Messaging (thông báo đẩy lên app), AWS S3 hoặc Cloudinary (lưu CV, ảnh), Brevo (email OTP), Docker + Docker Compose
 - **Kiểm thử:** JUnit 5 + Mockito (backend), Postman (API)
 - **Quản lý mã nguồn:** Git + GitHub
@@ -94,15 +97,21 @@ Trong `web/src/`:
 
 ## Cách chạy project
 
-Web (cần Node.js 20 trở lên):
+Cần Java 21 trở lên, Node.js 20 trở lên, PostgreSQL đang chạy và file `backend/local.properties` (xem [backend/README.md](../backend/README.md)).
+
+Mở Terminal ở thư mục gốc dự án, lần đầu cài thư viện:
 
 ```
-cd web
 npm install
+```
+
+Các lần sau chỉ cần một lệnh, chạy Kafka và Redis (Docker), Eureka, API Gateway (cổng 8080), ba dịch vụ và web (cổng 5173) trong cùng một Terminal, nhấn Ctrl + C để tắt. Cần Docker Desktop đang mở, database `viecsv` và file `services/local.properties` (xem [04-microservice.md](04-microservice.md)):
+
+```
 npm run dev
 ```
 
-Cần chạy kèm backend (xem [backend/README.md](../backend/README.md)). Mở http://localhost:5173. Đăng nhập bằng tài khoản đã đăng ký (không còn tài khoản mẫu hay nút đăng nhập nhanh). Mã OTP gửi thật qua email (Brevo). Database mới chưa có quản trị viên: xem bước tạo admin trong [02-database.md](02-database.md).
+Chờ đến khi các dịch vụ khởi động xong (khoảng 1 phút) rồi mở http://localhost:5173. Đăng nhập bằng tài khoản đã đăng ký (không còn tài khoản mẫu hay nút đăng nhập nhanh). Mã OTP gửi thật qua email (Brevo). Database mới chưa có quản trị viên: xem bước tạo admin trong [02-database.md](02-database.md).
 
 ## Ghi chú bản hiện tại
 
@@ -118,7 +127,7 @@ Cần chạy kèm backend (xem [backend/README.md](../backend/README.md)). Mở 
 - [x] Chốt kiến trúc
 - [x] Chốt công nghệ frontend (React + React Native)
 - [x] Chốt backend: Java Spring Boot (26/09/2026, thay cho NestJS)
-- [ ] Phân tích yêu cầu, vẽ Use Case (bản nháp: [01-use-case.md](01-use-case.md), sơ đồ: [01-use-case-diagram.html](01-use-case-diagram.html), chờ nhóm trả lời các câu hỏi ở mục 4)
+- [ ] Phân tích yêu cầu, vẽ Use Case: [01-use-case.md](01-use-case.md). Sơ đồ use case tổng quát vẽ lại theo hệ thống đã làm (03/10/2026): 32 use case, 4 tác nhân (bỏ tác nhân "Người dùng" và quan hệ kế thừa theo góp ý của giảng viên), 2 hệ thống ngoài (Brevo, OpenStreetMap), xem [01-use-case-diagram.html](01-use-case-diagram.html), ảnh để chèn báo cáo: [01-use-case-diagram.png](01-use-case-diagram.png). Có thêm bản rút gọn 14 use case bám theo đề tài, chờ nhóm duyệt: [01-use-case-diagram-rut-gon.html](01-use-case-diagram-rut-gon.html). Còn chốt với giảng viên dùng bản nào và viết đặc tả từng use case
 - [x] Dựng giao diện web cơ bản với dữ liệu mẫu (25/09/2026)
 - [x] Thiết kế CSDL phần 1: tài khoản và hồ sơ 3 vai trò (26/09/2026), script trong `database/`
 - [x] Thiết kế CSDL phần 2: bảng OTP `email_otps` (26/09/2026), file `database/03_auth.sql`
@@ -148,3 +157,12 @@ Cần chạy kèm backend (xem [backend/README.md](../backend/README.md)). Mở 
 - [x] Sinh viên phải cập nhật đủ hồ sơ mới ứng tuyển / đăng tin tìm việc được (27/09/2026): bắt buộc số điện thoại, trường, ngành học, năm học, thành phố đang ở, ít nhất 1 buổi rảnh (ngày sinh, giới thiệu, kỹ năng, CV không bắt buộc). Backend chặn (mã `PROFILE_INCOMPLETE`, `StudentProfile.missingForApplying()`), web báo còn thiếu gì và dẫn sang trang Hồ sơ (`lib/profile.ts`); lưu hồ sơ vẫn cho lưu dần
 - [x] Khóa tin nhắn, tách riêng khóa tài khoản (27/09/2026): dùng khi sinh viên / nhà tuyển dụng spam, quấy rối quản trị viên. Quản trị viên khóa / mở (có lý do) ở trang Người dùng và hộp thư Hỗ trợ người dùng; người bị khóa không gửi được tin cho quản trị viên nữa (vẫn đọc được, backend chặn, mã `CHAT_LOCKED`), mọi chức năng khác kể cả chat với sinh viên / nhà tuyển dụng vẫn bình thường; có thông báo khi bị khóa / mở. Script `database/15_chat_lock.sql`
 - [ ] Dựng app Android (Expo)
+- [x] Trang chủ đổi bố cục (03/10/2026): dải tìm kiếm có thêm ô ngành nghề, cột ngành nghề, mục "Việc làm tuyển gấp" (tin sắp hết hạn, lọc theo thành phố); thanh đầu trang có menu thả xuống "Việc làm"
+- [x] Đăng ký bắt buộc nhập số điện thoại cho cả sinh viên và nhà tuyển dụng (03/10/2026): lưu thẳng vào hồ sơ (cột `phone` có sẵn, không đổi database), backend kiểm tra cùng quy tắc với số điện thoại trong hồ sơ. Số điện thoại vẫn chỉ để liên hệ, không dùng đăng nhập, không xác thực
+- [x] Chuyển backend sang kiến trúc Microservices + Event-Driven (03/10/2026, thay cho monolith; thiết kế, cách chạy, kết quả kiểm thử và hạn chế: [04-microservice.md](04-microservice.md), sơ đồ: [03-kien-truc-microservice.html](03-kien-truc-microservice.html)). Mã nguồn trong thư mục `services/`: Eureka, API Gateway (kiểm tra JWT, RBAC, giới hạn yêu cầu bằng Redis, ngắt mạch) và ba dịch vụ identity, recruitment, communication trao đổi sự kiện qua Kafka. Database mới `viecsv` chia ba schema (script `database/microservice/`). `npm run dev` giờ chạy hệ thống mới; bản monolith giữ trong `backend/`, chạy bằng `npm run dev:monolith`. Chưa làm: WebSocket, Cloudinary / S3, giám sát, đóng gói Docker cho các dịch vụ Java, phân trang
+- [x] Hình thức làm việc của tin tuyển dụng (03/10/2026): nhà tuyển dụng chọn "Bán thời gian" (làm lâu dài theo ca) hoặc "Thời vụ" (làm ngắn hạn theo đợt) khi đăng tin, đúng hai hình thức đề tài nêu. Hiện trên thẻ việc làm và trang chi tiết tin, lọc được ở trang tìm việc (`?type=`). Cột `employment_type` trong `recruitment.jobs`, script `database/microservice/03_hinh_thuc_lam_viec.sql`; tin cũ mặc định là bán thời gian. Chỉ làm ở bản microservice, bản monolith trong `backend/` không có trường này
+- [x] Trang chi tiết tin tuyển dụng đổi bố cục (03/10/2026): đường dẫn phía trên, khối thông tin và nút ứng tuyển ở đầu trang, bảng "Thông tin chung", từ khoá bấm được, thẻ công ty và "Việc làm tương tự" (cùng ngành nghề) ở cột phải, thanh tóm tắt dính khi cuộn
+- [x] Bỏ bảng "Lịch rảnh trong tuần" khỏi hồ sơ sinh viên (03/10/2026, thay cho quyết định ngày 26–27/09): thời gian làm việc (ca, số buổi mỗi tuần) do nhà tuyển dụng ghi trong tin và phần Yêu cầu, sinh viên tự đối chiếu. Hồ sơ để ứng tuyển chỉ còn bắt buộc số điện thoại, trường, ngành học, năm học, thành phố. Gợi ý việc làm đổi cách tính: 50% cùng thành phố + 50% hợp ngành học / kỹ năng. Trang ứng viên của nhà tuyển dụng không còn hiện lịch rảnh. Bảng `student_availabilities` và dữ liệu cũ vẫn giữ trong database, chỉ không dùng tới. Chỉ sửa ở bản microservice
+- [x] Xác minh tài khoản nhà tuyển dụng chặt hơn (03/10/2026): mã số thuế là bắt buộc trong hồ sơ doanh nghiệp, nhập mã số thuế công ty (10 số, hoặc 10 số kèm -3 số chi nhánh) hoặc số CCCD 12 số của chủ cửa hàng. Tài khoản chưa xác minh thấy dải thông báo trên mọi trang (còn thiếu thông tin / đang chờ duyệt / bị từ chối kèm lý do) và bị khóa các mục Tin tuyển dụng, Ứng viên đã chốt, Tin nhắn; vẫn dùng được Tổng quan, Hồ sơ doanh nghiệp, Liên hệ quản trị viên, Đổi mật khẩu (`EmployerLayout`). Quản trị viên chỉ thấy và chỉ duyệt được hồ sơ đã đủ thông tin (`Company.missingForVerification()` ở identity-service). Hệ thống chỉ kiểm tra định dạng và không trùng; đối chiếu mã số thuế thật hay không là việc của quản trị viên. Lưu ý: doanh nghiệp đã xác minh mà đổi tên hoặc mã số thuế thì về trạng thái chờ duyệt và cũng bị khóa các mục trên cho tới khi được duyệt lại
+- [x] Báo xấu tin tuyển dụng (04/10/2026): nút "Báo xấu" ở cuối trang chi tiết tin, sinh viên nhập lý do (10–1000 ký tự) gửi cho quản trị viên, mỗi sinh viên báo một tin một lần; khách bấm thì sang đăng nhập; nhà tuyển dụng không biết ai báo. Quản trị viên có mục "Báo xấu" (chờ xem xét / đã gỡ tin / đã bỏ qua, có số lượt báo của từng tin): "Gỡ tin" thì tin không còn hiển thị, nhà tuyển dụng nhận lý do, mọi báo xấu đang chờ của tin đó được đóng và sinh viên đã báo được báo kết quả; "Bỏ qua" thì tin giữ nguyên và sinh viên được báo. Thông báo đi qua Kafka như các thông báo khác. Bảng `recruitment.job_reports`, script `database/microservice/04_bao_xau.sql`, mã trong `recruitment-service/.../report`, kiểm thử: `services/kiem-thu/kiem_thu_bao_xau.py`. Chỉ làm ở bản microservice
+- [x] Phí đăng tin và thanh toán trực tuyến qua payOS (05/10/2026, theo góp ý của giảng viên: đăng tin phải thu phí để có chi phí duy trì). Ba loại tin: thường 10.000 đ, nổi bật 15.000 đ, tuyển gấp 20.000 đ; nhà tuyển dụng chọn khi đăng. Mỗi tài khoản được miễn phí một tin thường (tin thường đầu tiên được duyệt). Luồng: đăng tin → quản trị viên duyệt → "Chờ thanh toán" → quét mã QR chuyển khoản → tin hiển thị; duyệt trước thu sau nên không phải hoàn tiền. Tìm việc xếp tuyển gấp → nổi bật → thường; mục "Việc làm tuyển gấp" ở trang chủ chỉ lấy tin loại tuyển gấp (trước đây là tin sắp hết hạn); "Việc gần tôi" và "Gợi ý cho bạn" không bị chen. Quản trị viên có tab "Chờ thanh toán" và số doanh thu ở trang Tổng quan. 12 tin mẫu: 4 tin đổi thành tuyển gấp, 4 tin nổi bật để có dữ liệu trình bày; các tin cũ coi như đã thanh toán. Chi tiết và cách cấu hình khóa: [04-microservice.md](04-microservice.md) mục 12. Đã đăng ký payOS (kênh "ViecSV", tài khoản MB), khóa nằm trong `services/local.properties`; tạo mã thanh toán thật đã chạy được. **Còn lại:** chuyển khoản thử một giao dịch thật tới lúc tin hiển thị. Chỉ làm ở bản microservice

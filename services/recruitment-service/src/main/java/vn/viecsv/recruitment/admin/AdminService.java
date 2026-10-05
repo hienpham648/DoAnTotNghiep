@@ -1,0 +1,133 @@
+package vn.viecsv.recruitment.admin;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.viecsv.common.ApiException;
+import vn.viecsv.recruitment.admin.AdminDtos.CategoryCount;
+import vn.viecsv.recruitment.admin.AdminDtos.Dashboard;
+import vn.viecsv.recruitment.admin.AdminDtos.ReviewJob;
+import vn.viecsv.recruitment.job.ApplicationRepository;
+import vn.viecsv.recruitment.job.Job;
+import vn.viecsv.recruitment.job.JobDtos.CompanyInfo;
+import vn.viecsv.recruitment.job.JobDtos.JobSummary;
+import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
+import vn.viecsv.recruitment.job.JobEnums.JobStatus;
+import vn.viecsv.recruitment.job.JobEnums.JobTier;
+import vn.viecsv.recruitment.job.JobRepository;
+import vn.viecsv.recruitment.job.JobSearch;
+import vn.viecsv.recruitment.notification.NotificationService;
+import vn.viecsv.recruitment.payment.Payment.PaymentStatus;
+import vn.viecsv.recruitment.payment.PaymentRepository;
+import vn.viecsv.recruitment.post.StudentPostRepository;
+import vn.viecsv.recruitment.user.CompanyRepository;
+import vn.viecsv.recruitment.user.StudentProfileRepository;
+import vn.viecsv.recruitment.user.VerificationStatus;
+
+/**
+ * Chức năng tuyển dụng của quản trị viên: kiểm duyệt tin (UC26), thống kê (UC28).
+ * Quản lý người dùng và xác minh nhà tuyển dụng nằm ở identity-service.
+ */
+@Service
+public class AdminService {
+
+    private final StudentProfileRepository students;
+    private final CompanyRepository companies;
+    private final JobRepository jobs;
+    private final ApplicationRepository applications;
+    private final StudentPostRepository posts;
+    private final NotificationService notifications;
+    private final PaymentRepository payments;
+
+    public AdminService(StudentProfileRepository students, CompanyRepository companies, JobRepository jobs,
+                        ApplicationRepository applications, StudentPostRepository posts,
+                        NotificationService notifications, PaymentRepository payments) {
+        this.students = students;
+        this.companies = companies;
+        this.jobs = jobs;
+        this.applications = applications;
+        this.posts = posts;
+        this.notifications = notifications;
+        this.payments = payments;
+    }
+
+    /** Số sinh viên, số doanh nghiệp và danh sách chờ xác minh lấy từ bản sao hồ sơ trong schema recruitment. */
+    @Transactional(readOnly = true)
+    public Dashboard dashboard() {
+        List<CategoryCount> byCategory = applications.countByCategory(ApplicationStatus.cancelled).stream()
+                .map(r -> new CategoryCount((String) r[0], (Long) r[1]))
+                .toList();
+        List<CompanyInfo> toVerify = companies.findAll().stream()
+                // Hồ sơ còn thiếu thông tin thì chưa đưa vào danh sách chờ quản trị viên duyệt
+                .filter(c -> c.getVerificationStatus() == VerificationStatus.pending && c.isProfileComplete())
+                .map(CompanyInfo::from)
+                .toList();
+        return new Dashboard(
+                students.count(),
+                companies.count(),
+                jobs.count(JobSearch.open(LocalDate.now())),
+                applications.countByStatusNot(ApplicationStatus.cancelled),
+                posts.countByStatus(JobStatus.pending),
+                jobs.findByStatusOrderByCreatedAtDesc(JobStatus.pending).stream().map(JobSummary::from).toList(),
+                byCategory,
+                toVerify,
+                jobs.countByStatus(JobStatus.awaiting_payment),
+                payments.countByStatus(PaymentStatus.paid),
+                payments.sumAmountByStatus(PaymentStatus.paid));
+    }
+
+    // ---------------------------------------------------------------- kiểm duyệt tin (UC26)
+
+    @Transactional(readOnly = true)
+    public List<ReviewJob> jobs(JobStatus status) {
+        return jobs.findByStatusOrderByCreatedAtDesc(status).stream()
+                .map(j -> new ReviewJob(JobSummary.from(j), j.getDescription()))
+                .toList();
+    }
+
+    /**
+     * Duyệt nội dung tin. Tin thường đầu tiên của tài khoản được đăng miễn phí và hiển thị ngay;
+     * các tin khác chuyển sang "chờ thanh toán", thanh toán xong mới hiển thị (xem PaymentService).
+     * Duyệt trước, thu phí sau nên tin bị từ chối không mất tiền và không mất lượt miễn phí.
+     */
+    @Transactional
+    public JobSummary approveJob(Long adminId, Long jobId) {
+        Job job = pendingJob(jobId);
+        Long companyId = job.getCompany().getUserId();
+        if (job.getTier() == JobTier.standard && !jobs.existsByCompany_UserIdAndFreePostTrue(companyId)) {
+            job.approveFree(adminId, Instant.now());
+            notifications.notify(companyId, "job_approved", "Tin tuyển dụng đã được duyệt",
+                    "\"" + job.getTitle() + "\" đang hiển thị công khai. Đây là tin miễn phí của tài khoản.",
+                    "/jobs/" + job.getId());
+        } else {
+            job.awaitPayment(adminId, Instant.now());
+            notifications.notify(companyId, "job_awaiting_payment", "Tin đã được duyệt, chờ thanh toán",
+                    "\"" + job.getTitle() + "\": thanh toán " + String.format("%,d", job.getTier().price()).replace(',', '.')
+                            + " đ phí đăng tin để tin hiển thị.", "/employer/jobs");
+        }
+        return JobSummary.from(job);
+    }
+
+    @Transactional
+    public JobSummary rejectJob(Long adminId, Long jobId, String reason) {
+        Job job = pendingJob(jobId);
+        job.reject(adminId, reason.trim(), Instant.now());
+        notifications.notify(job.getCompany().getUserId(), "job_rejected", "Tin tuyển dụng bị từ chối",
+                "\"" + job.getTitle() + "\". Lý do: " + reason.trim(), "/employer/jobs");
+        return JobSummary.from(job);
+    }
+
+    // ----------------------------------------------------------------
+
+    private Job pendingJob(Long jobId) {
+        Job job = jobs.findById(jobId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
+        if (job.getStatus() != JobStatus.pending) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin này đã được kiểm duyệt.");
+        }
+        return job;
+    }
+}

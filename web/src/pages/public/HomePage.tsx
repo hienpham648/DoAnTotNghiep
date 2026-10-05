@@ -1,20 +1,24 @@
-import { MapPin, Search } from 'lucide-react'
+import { Briefcase, ChevronRight, FileX, Flame, MapPinned, Search, Sparkles, TrendingUp } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import JobCard from '../../components/JobCard'
+import { CompactJobCard } from '../../components/JobCard'
 import PostCard from '../../components/PostCard'
 import { EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
-import CitySelect from '../../components/CitySelect'
+import CitySelect, { useCities } from '../../components/CitySelect'
 import { publicApi, talentApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 
 export default function HomePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const cities = useCities()
   const [q, setQ] = useState('')
+  const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
-  const latest = useApi(() => publicApi.jobs({ sort: 'new', limit: 6 }), [])
+  // Thành phố đang lọc ở khối "Việc làm tuyển gấp"
+  const [urgentCity, setUrgentCity] = useState('')
+  const urgent = useApi(() => publicApi.jobs({ tier: 'urgent', sort: 'deadline', city: urgentCity, limit: 9 }), [urgentCity])
   const categories = useApi(() => publicApi.categories(), [])
   const talents = useApi(() => talentApi.search({ limit: 4 }), [])
 
@@ -22,69 +26,143 @@ export default function HomePage() {
     e.preventDefault()
     const params = new URLSearchParams()
     if (q.trim()) params.set('q', q.trim())
+    if (category) params.set('category', category)
     if (city) params.set('city', city)
     navigate(`/jobs?${params}`)
   }
 
+  const quickLink = 'flex flex-1 items-center justify-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-white/20'
+
   return (
     <>
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
-          <p className="text-sm font-semibold text-brand-600">Dành cho sinh viên</p>
-          <h1 className="mt-2 max-w-2xl text-3xl font-bold leading-tight md:text-5xl">
-            Việc làm bán thời gian vừa với lịch học của bạn
-          </h1>
-          <p className="mt-4 max-w-xl text-slate-600">
-            Tìm việc phục vụ, gia sư, bán hàng, trợ giảng… gần trường, đúng ca bạn rảnh.
-          </p>
-
-          <form onSubmit={onSearch} className="mt-8 flex max-w-3xl flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:flex-row">
-            <label className="flex flex-1 items-center gap-2 px-3">
+      {/* Dải tìm kiếm */}
+      <section className="bg-brand-deep">
+        <div className="mx-auto grid max-w-6xl gap-x-4 gap-y-3 px-4 py-8 lg:grid-cols-[1fr_260px]">
+          <form onSubmit={onSearch} className="flex flex-col gap-1 rounded-3xl bg-white p-2 sm:flex-row sm:items-center sm:rounded-full">
+            <label className="flex min-w-0 flex-[1.4] items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0 text-slate-400" />
               <input
                 id="home-q"
                 value={q}
                 onChange={e => setQ(e.target.value)}
-                placeholder="Vị trí, ví dụ: phục vụ, gia sư"
-                className="w-full py-2.5 text-sm outline-none"
+                placeholder="Nhập vị trí muốn ứng tuyển"
+                className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-slate-400"
               />
             </label>
-            <label className="flex items-center gap-2 border-slate-200 px-3 sm:border-l">
-              <MapPin className="h-5 w-5 shrink-0 text-slate-400" />
-              <CitySelect id="home-city" value={city} onChange={e => setCity(e.target.value)} className="w-full bg-transparent py-2.5 text-sm outline-none" placeholder="Tất cả khu vực" />
-            </label>
-            <button className="btn btn-primary">Tìm việc</button>
+            <select
+              id="home-category"
+              aria-label="Ngành nghề"
+              value={category}
+              onChange={e => setCategory(e.target.value)}
+              className="min-w-0 flex-1 border-slate-200 bg-transparent px-3 py-2.5 text-sm outline-none sm:border-l"
+            >
+              <option value="">Ngành nghề</option>
+              {categories.data?.map(c => <option key={c.id}>{c.name}</option>)}
+            </select>
+            <CitySelect
+              id="home-city"
+              aria-label="Địa điểm"
+              value={city}
+              onChange={e => setCity(e.target.value)}
+              className="min-w-0 flex-1 border-slate-200 bg-transparent px-3 py-2.5 text-sm outline-none sm:border-l"
+              placeholder="Địa điểm"
+            />
+            <button className="btn btn-primary rounded-full px-6"><Search className="h-4 w-4" />Tìm việc</button>
           </form>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="flex gap-3 lg:row-span-2 lg:flex-col">
+            <Link to="/jobs/near" className={quickLink}><MapPinned className="h-5 w-5" />Việc gần tôi</Link>
+            {user?.role === 'student' ? (
+              <Link to="/student/recommended" className={quickLink}><Sparkles className="h-5 w-5" />Gợi ý cho bạn</Link>
+            ) : (
+              <Link to="/jobs" className={quickLink}><FileX className="h-5 w-5" />Việc không cần CV</Link>
+            )}
+          </div>
+
+          {/* Chỉ hiện những nút vừa một hàng: nút không đủ chỗ rớt xuống hàng dưới và bị ẩn (cao đúng một hàng) */}
+          <div className="flex h-8 flex-wrap gap-2 overflow-hidden">
             {categories.data?.map(c => (
               <Link
                 key={c.id}
                 to={`/jobs?category=${encodeURIComponent(c.name)}`}
-                className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm text-on-brand hover:bg-white/20"
               >
-                {c.name}
+                <TrendingUp className="h-4 w-4" />Việc làm {c.name}
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <div className="mb-5 flex items-end justify-between">
-          <h2 className="text-xl font-bold">Danh sách công việc</h2>
-          <Link to="/jobs" className="text-sm font-semibold text-brand-700 hover:underline">Xem tất cả</Link>
+      {/* Danh mục ngành nghề + lời giới thiệu */}
+      <section className="mx-auto grid max-w-6xl gap-4 px-4 pt-6 md:grid-cols-[320px_1fr]">
+        <nav aria-label="Ngành nghề" className="card order-2 flex flex-col p-2 md:order-1">
+          {categories.data?.slice(0, 6).map(c => (
+            <Link
+              key={c.id}
+              to={`/jobs?category=${encodeURIComponent(c.name)}`}
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+            >
+              <Briefcase className="h-5 w-5 shrink-0 text-brand-600" />
+              <span className="truncate">{c.name}</span>
+            </Link>
+          ))}
+          <Link to="/jobs" className="mt-auto border-t border-dashed border-slate-200 px-3 pt-3 pb-1.5 text-center text-sm font-semibold text-brand-700 hover:underline">
+            Tất cả các ngành
+          </Link>
+        </nav>
+
+        <div className="order-1 flex flex-col justify-center rounded-xl bg-linear-to-r from-[#2a7de1] to-[#1553a8] px-6 py-10 text-on-brand md:order-2 md:px-10">
+          <p className="text-sm font-semibold text-on-brand/80">Dành cho sinh viên</p>
+          <h1 className="mt-2 max-w-xl text-2xl font-bold leading-tight text-on-brand md:text-4xl">
+            Việc làm bán thời gian vừa với lịch học của bạn
+          </h1>
+          <p className="mt-3 max-w-lg text-on-brand/80">
+            Tìm việc phục vụ, gia sư, bán hàng, trợ giảng… gần trường, đúng ca bạn rảnh.
+          </p>
+          <div className="mt-6">
+            <Link to="/jobs" className="btn bg-white text-brand-800 hover:bg-brand-50">Xem tất cả việc làm<ChevronRight className="h-4 w-4" /></Link>
+          </div>
         </div>
-        {latest.loading ? (
+      </section>
+
+      {/* Việc làm tuyển gấp: tin loại "tuyển gấp" (nhà tuyển dụng trả phí), tin sắp hết hạn xếp trước */}
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl">
+            <Flame className="h-6 w-6 text-amber-700" />Việc làm tuyển gấp
+          </h2>
+          <Link to="/jobs?tier=urgent" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
+        </div>
+
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Lọc theo địa điểm">
+          {['', ...cities].map(c => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={urgentCity === c}
+              onClick={() => setUrgentCity(c)}
+              className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                urgentCity === c
+                  ? 'border-brand-600 bg-brand-600 text-on-brand'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50'
+              }`}
+            >
+              {c || 'Tất cả'}
+            </button>
+          ))}
+        </div>
+
+        {urgent.loading && !urgent.data ? (
           <Loading />
-        ) : latest.error ? (
-          <ErrorBox message={latest.error} onRetry={latest.reload} />
-        ) : latest.data?.length ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {latest.data.map(job => <JobCard key={job.id} job={job} />)}
+        ) : urgent.error ? (
+          <ErrorBox message={urgent.error} onRetry={urgent.reload} />
+        ) : urgent.data?.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {urgent.data.map(job => <CompactJobCard key={job.id} job={job} />)}
           </div>
         ) : (
-          <EmptyState title="Chưa có tin tuyển dụng nào" />
+          <EmptyState title={urgentCity ? `Chưa có tin tuyển gấp nào ở ${urgentCity}` : 'Chưa có tin tuyển gấp nào'} />
         )}
       </section>
 

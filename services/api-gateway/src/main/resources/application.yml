@@ -1,0 +1,119 @@
+# Cấu hình API Gateway. Khóa JWT KHÔNG ghi ở đây, mà ghi trong services/local.properties.
+#
+# Định tuyến: "lb://tên-dịch-vụ" nghĩa là hỏi Eureka các bản đang chạy của dịch vụ đó rồi chia tải giữa chúng.
+# Tuyến được xét từ trên xuống, tuyến đầu tiên khớp đường dẫn sẽ được dùng.
+# Mỗi tuyến có hai bộ lọc:
+# - RequestRateLimiter: giới hạn số yêu cầu, đếm bằng Redis (replenishRate = số yêu cầu mỗi giây được cấp lại,
+#   burstCapacity = số yêu cầu tối đa trong một đợt dồn dập). Vượt giới hạn thì trả lỗi 429.
+# - CircuitBreaker: dịch vụ không trả lời thì chuyển sang /fallback (báo "hệ thống đang bận").
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: optional:file:../local.properties,optional:file:./local.properties
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 1s
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 15s
+          routes:
+            # API nhạy cảm (đăng nhập, đăng ký, gửi mã OTP): giới hạn chặt theo địa chỉ IP để chống dò mật khẩu, spam email
+            - id: auth-sensitive
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/auth/login,/api/auth/register,/api/auth/resend-otp,/api/auth/forgot-password,/api/auth/forgot-password/verify,/api/auth/verify-email
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@authKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: identity-service
+                    fallbackUri: forward:/fallback
+
+            # Tài khoản, hồ sơ sinh viên và CV, hồ sơ doanh nghiệp, quản lý người dùng, xác minh doanh nghiệp
+            - id: identity
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/auth/**,/api/student/profile,/api/student/cv,/api/employer/profile,/api/admin/users/**,/api/admin/companies/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: identity-service
+                    fallbackUri: forward:/fallback
+
+            # Nhắn tin, hỗ trợ người dùng, thông báo
+            - id: communication
+              uri: lb://communication-service
+              predicates:
+                - Path=/api/chat/**,/api/support/**,/api/notifications/**,/api/admin/support/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: communication-service
+                    fallbackUri: forward:/fallback
+
+            # Mọi API còn lại: việc làm, ứng tuyển, tin tìm việc, chốt ứng viên, kiểm duyệt, thống kê, danh mục
+            - id: recruitment
+              uri: lb://recruitment-service
+              predicates:
+                - Path=/api/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: recruitment-service
+                    fallbackUri: forward:/fallback
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    # Khóa bí mật kiểm tra token, đặt trong services/local.properties (app.jwt.secret), tối thiểu 32 ký tự
+    secret: ${JWT_SECRET:}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    # Lấy lại danh bạ mỗi 5 giây để nhanh biết bản dịch vụ nào vừa bật / tắt
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

@@ -8,7 +8,6 @@ import { useApi } from '../../lib/useApi'
 import type { Recommendations } from '../../types'
 
 const MISSING_LABEL: Record<Recommendations['missing'][number], string> = {
-  availability: 'lịch rảnh trong tuần',
   city: 'thành phố đang ở',
   major: 'ngành học',
 }
@@ -28,7 +27,7 @@ export default function RecommendationsPage() {
       <FlashNotice />
       <PageHeader
         title="Gợi ý cho bạn"
-        description="Việc đang tuyển phù hợp với lịch rảnh, thành phố và ngành học, kỹ năng trong hồ sơ của bạn."
+        description="Việc đang tuyển phù hợp với thành phố và ngành học, kỹ năng trong hồ sơ của bạn."
       />
 
       {rec.loading ? (
@@ -47,8 +46,8 @@ export default function RecommendationsPage() {
           )}
 
           <p className="mb-4 text-xs text-slate-500">
-            Cách tính điểm: 50% hợp lịch rảnh, 25% cùng thành phố, 25% hợp ngành học hoặc kỹ năng.
-            Không gợi ý việc không trùng ca rảnh nào, việc ở thành phố khác và việc bạn đã ứng tuyển.
+            Cách tính điểm: 50% cùng thành phố, 50% hợp ngành học hoặc kỹ năng.
+            Không gợi ý việc ở thành phố khác và việc bạn đã ứng tuyển.
           </p>
 
           {rec.data.items.length === 0 ? (
