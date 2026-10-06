@@ -1,29 +1,54 @@
 import { FileText } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import FlashNotice from '../../components/FlashNotice'
 import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
-import { publicApi, studentApi } from '../../lib/endpoints'
+import { publicApi, studentApi, type PostCreateBody } from '../../lib/endpoints'
 import { missingProfileFields } from '../../lib/profile'
 import { formatDate } from '../../lib/format'
-import { SHIFT_LABEL, SHIFTS } from '../../lib/labels'
+import { POST_STATUS, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
-import type { SalaryUnit, Shift } from '../../types'
+import type { SalaryUnit, Shift, TalentPost } from '../../types'
 
+/** Có mã tin trên đường dẫn (/student/posts/:id/edit) là sửa tin, không có là đăng tin mới. */
 export default function PostFormPage() {
+  const { id } = useParams()
+  return id ? <EditPost id={Number(id)} /> : <PostForm />
+}
+
+/** Sửa tin: lấy tin đó trong danh sách tin của mình rồi mở form đã điền sẵn. */
+function EditPost({ id }: { id: number }) {
+  const mine = useApi(() => studentApi.myPosts(), [])
+  if (mine.loading) return <Loading />
+  if (mine.error) return <ErrorBox message={mine.error} onRetry={mine.reload} />
+  const post = mine.data?.find(p => p.id === id)
+  if (!post || post.status === 'closed') {
+    return (
+      <>
+        <PageHeader title="Sửa tin tìm việc" />
+        <Notice tone="amber">{post ? 'Tin đã đóng không sửa được. Bạn có thể đăng tin mới.' : 'Không tìm thấy tin tìm việc.'}</Notice>
+      </>
+    )
+  }
+  return <PostForm key={id} initial={post} />
+}
+
+/** initial: tin đang sửa (bỏ trống khi đăng tin mới). */
+function PostForm({ initial }: { initial?: TalentPost }) {
   const navigate = useNavigate()
   const categories = useApi(() => publicApi.categories(), [])
   const profile = useApi(() => studentApi.profile(), [])
-  const [city, setCity] = useState('')
-  const [shifts, setShifts] = useState<Shift[]>([])
+  const [city, setCity] = useState(initial?.city ?? '')
+  const [shifts, setShifts] = useState<Shift[]>(initial?.shifts ?? [])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   // Mặc định lấy thành phố trong hồ sơ
   useEffect(() => {
-    if (profile.data?.city) setCity(profile.data.city)
+    if (!initial && profile.data?.city) setCity(profile.data.city)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.data?.city])
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -34,7 +59,7 @@ export default function PostFormPage() {
     setError('')
     setSaving(true)
     try {
-      await studentApi.createPost({
+      const body: PostCreateBody = {
         title: String(f.get('title')),
         categoryId: Number(f.get('categoryId')),
         city,
@@ -43,8 +68,12 @@ export default function PostFormPage() {
         expectedSalary: salary ? Number(salary) : null,
         salaryUnit: salary ? (f.get('salaryUnit') as SalaryUnit) : '',
         description: String(f.get('description')),
-      })
-      navigate('/student/posts', { state: { notice: 'Đã gửi tin tìm việc. Tin sẽ hiển thị sau khi quản trị viên duyệt.' } })
+      }
+      if (initial) await studentApi.updatePost(initial.id, body)
+      else await studentApi.createPost(body)
+      navigate('/student/posts', { state: { notice: initial
+        ? 'Đã lưu thay đổi. Tin đang chờ quản trị viên duyệt lại.'
+        : 'Đã gửi tin tìm việc. Tin sẽ hiển thị sau khi quản trị viên duyệt.' } })
     } catch (err) {
       setError(errorMessage(err))
       setSaving(false)
@@ -70,16 +99,28 @@ export default function PostFormPage() {
   return (
     <>
       <FlashNotice />
-      <PageHeader title="Đăng tin tìm việc" description="Tin sẽ được quản trị viên kiểm duyệt trước khi hiển thị trên trang chủ." />
+      <PageHeader
+        title={initial ? 'Sửa tin tìm việc' : 'Đăng tin tìm việc'}
+        description={initial
+          ? `Tin đang ở trạng thái "${POST_STATUS[initial.status].label.toLowerCase()}". Sửa xong tin được quản trị viên duyệt lại.`
+          : 'Tin sẽ được quản trị viên kiểm duyệt trước khi hiển thị trên trang chủ.'}
+      />
+      {initial?.status === 'approved' && (
+        <div className="mb-4"><Notice tone="amber">Tin này đang hiển thị. Khi bạn lưu, tin sẽ <b>tạm ẩn</b> cho tới khi quản trị viên duyệt lại nội dung mới.</Notice></div>
+      )}
+      {initial?.status === 'rejected' && initial.rejectReason && (
+        <div className="mb-4"><Notice tone="amber">Tin bị từ chối với lý do: <b>{initial.rejectReason}</b>. Sửa lại rồi gửi để được xét lại.</Notice></div>
+      )}
       <form onSubmit={onSubmit} className="card space-y-5 p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="pf-title" className="label">Tiêu đề</label>
-            <input id="pf-title" name="title" required maxLength={200} className="input" placeholder="Ví dụ: Sinh viên năm 2 tìm việc phục vụ ca tối" />
+            <input id="pf-title" name="title" required maxLength={200} className="input" defaultValue={initial?.title} placeholder="Ví dụ: Sinh viên năm 2 tìm việc phục vụ ca tối" />
           </div>
           <div>
             <label htmlFor="pf-cat" className="label">Ngành nghề muốn làm</label>
-            <select id="pf-cat" name="categoryId" required className="input">
+            {/* key: vẽ lại ô chọn khi danh sách ngành nghề tải xong, để ngành của tin đang sửa được chọn đúng */}
+            <select id="pf-cat" key={categories.data ? 'loaded' : 'loading'} name="categoryId" required className="input" defaultValue={initial?.categoryId}>
               {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
@@ -112,8 +153,8 @@ export default function PostFormPage() {
         <fieldset>
           <legend className="label">Mức lương mong muốn <span className="font-normal text-slate-500">(bỏ trống nếu thỏa thuận)</span></legend>
           <div className="grid gap-3 sm:grid-cols-3">
-            <input id="pf-salary" name="expectedSalary" type="number" min={1000} step={1000} className="input sm:col-span-2" placeholder="Ví dụ: 25000" aria-label="Mức lương mong muốn" />
-            <select id="pf-unit" name="salaryUnit" className="input" aria-label="Đơn vị">
+            <input id="pf-salary" name="expectedSalary" type="number" min={1000} step={1000} className="input sm:col-span-2" defaultValue={initial?.expectedSalary ?? undefined} placeholder="Ví dụ: 25000" aria-label="Mức lương mong muốn" />
+            <select id="pf-unit" name="salaryUnit" className="input" aria-label="Đơn vị" defaultValue={initial?.salaryUnit ?? 'hour'}>
               <option value="hour">đ / giờ</option>
               <option value="shift">đ / ca</option>
               <option value="month">đ / tháng</option>
@@ -130,6 +171,7 @@ export default function PostFormPage() {
             maxLength={3000}
             rows={6}
             className="input"
+            defaultValue={initial?.description}
             placeholder="Bạn là ai, đã từng làm gì, có thể làm gì, thời gian có thể bắt đầu…"
           />
         </div>
@@ -156,7 +198,7 @@ export default function PostFormPage() {
 
         {error && <ErrorBox message={error} />}
         <div className="flex gap-3">
-          <button className="btn btn-primary" disabled={saving}>{saving ? 'Đang gửi…' : 'Gửi tin'}</button>
+          <button className="btn btn-primary" disabled={saving}>{saving ? 'Đang gửi…' : initial ? 'Lưu và gửi duyệt lại' : 'Gửi tin'}</button>
           <Link to="/student/posts" className="btn btn-outline">Hủy</Link>
         </div>
       </form>

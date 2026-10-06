@@ -113,6 +113,31 @@ public class StudentPost {
         this.createdAt = createdAt;
     }
 
+    /** Sinh viên sửa nội dung tin. cvFileKey: bản chụp CV mới (null thì giữ bản đang có). */
+    public void update(Category category, String title, String description, String city, Integer expectedSalary,
+                       SalaryUnit salaryUnit, Set<JobShift> shifts, String cvFileKey, String cvFileName) {
+        this.category = category;
+        this.title = title;
+        this.description = description;
+        this.city = city;
+        this.expectedSalary = expectedSalary;
+        this.salaryUnit = salaryUnit;
+        this.shifts.retainAll(shifts);
+        this.shifts.addAll(shifts);
+        if (cvFileKey != null) {
+            this.cvFileKey = cvFileKey;
+            this.cvFileName = cvFileName;
+        }
+    }
+
+    /** Sau khi sửa: tin quay về chờ quản trị viên duyệt (tin đang hiển thị thì tạm ẩn cho tới khi được duyệt lại). */
+    public void resubmit() {
+        status = JobStatus.pending;
+        rejectReason = null;
+        reviewedBy = null;
+        reviewedAt = null;
+    }
+
     public void approve(Long adminId, Instant now) {
         status = JobStatus.approved;
         rejectReason = null;

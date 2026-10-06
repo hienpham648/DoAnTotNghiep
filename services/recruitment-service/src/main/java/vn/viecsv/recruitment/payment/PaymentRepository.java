@@ -22,6 +22,12 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByJob_IdAndStatus(Long jobId, PaymentStatus status);
 
+    List<Payment> findByCompanyIdOrderByCreatedAtDesc(Long companyId);
+
+    List<Payment> findTop300ByOrderByCreatedAtDesc();
+
+    List<Payment> findTop300ByStatusOrderByCreatedAtDesc(PaymentStatus status);
+
     long countByStatus(PaymentStatus status);
 
     /** Tổng tiền của các giao dịch ở một trạng thái, cho thống kê doanh thu của quản trị viên. */

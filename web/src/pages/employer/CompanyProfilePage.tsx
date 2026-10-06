@@ -2,6 +2,7 @@ import { BadgeCheck, Clock, XCircle } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
+import AvatarUploader from '../../components/AvatarUploader'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { COMPANY_SIZES } from '../../lib/labels'
@@ -100,6 +101,8 @@ export default function CompanyProfilePage() {
         description="Thông tin hiển thị cho sinh viên trên trang doanh nghiệp và các tin tuyển dụng."
         action={<Link to={`/companies/${session.get()?.user.id}`} className="btn btn-outline">Xem trang công khai</Link>}
       />
+
+      <AvatarUploader hint="Logo hoặc ảnh của doanh nghiệp, hiện trên tin tuyển dụng, trang công ty và tin nhắn." />
 
       <form onSubmit={onSubmit} className="space-y-6">
         <VerificationBanner profile={profile} />

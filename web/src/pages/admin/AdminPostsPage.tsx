@@ -4,7 +4,7 @@ import { Badge, EmptyState, ErrorBox, Loading, PageHeader } from '../../componen
 import { errorMessage } from '../../lib/api'
 import { adminApi } from '../../lib/endpoints'
 import { POST_STATUS } from '../../lib/labels'
-import { useApi } from '../../lib/useApi'
+import { usePagedApi } from '../../lib/usePaged'
 import type { JobStatus, TalentPost } from '../../types'
 
 function ReviewFooter({ post, onDone }: { post: TalentPost; onDone: () => void }) {
@@ -60,7 +60,7 @@ const TABS: JobStatus[] = ['pending', 'approved', 'rejected', 'closed']
 
 export default function AdminPostsPage() {
   const [tab, setTab] = useState<JobStatus>('pending')
-  const list = useApi(() => adminApi.posts(tab), [tab])
+  const list = usePagedApi((page, size) => adminApi.postsPage(tab, page, size), [tab])
 
   return (
     <>
@@ -91,6 +91,7 @@ export default function AdminPostsPage() {
       ) : (
         <EmptyState title="Không có tin nào" />
       )}
+      {list.pager}
     </>
   )
 }

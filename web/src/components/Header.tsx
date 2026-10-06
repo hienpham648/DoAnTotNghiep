@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import { useAuth } from '../context/AuthContext'
 import { useMessagesPath, useUnreadMessages } from '../lib/chat'
-import { ROLE_HOME, ROLE_LABEL } from '../lib/labels'
+import { ACCOUNT_HOME, ROLE_LABEL } from '../lib/labels'
 import { session } from '../lib/session'
 import NotificationBell from './NotificationBell'
 import ThemeToggle from './ThemeToggle'
@@ -13,8 +13,7 @@ import { Avatar } from './ui'
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2 font-bold text-slate-900">
-      {/* Nền trắng cố định (#fff): chế độ tối vẫn thấy rõ logo đen */}
-      <img src={logo} alt="" className="h-9 w-9 rounded-lg bg-[#fff] p-0.5 ring-1 ring-slate-200" />
+      <img src={logo} alt="" className="h-9 w-9 rounded-lg" />
       <span className="text-lg">Việc<span className="text-brand-600">SV</span></span>
     </Link>
   )
@@ -25,7 +24,6 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 
 // Mục con của "Quản lý việc làm": các trang của sinh viên (khách bấm vào sẽ được đưa sang đăng nhập)
 const JOB_MANAGE_LINKS = [
-  { to: '/student/recommended', label: 'Việc làm dành riêng cho bạn' },
   { to: '/student/applications', label: 'Việc làm đã ứng tuyển' },
   { to: '/student/saved', label: 'Việc làm đã lưu' },
   { to: '/student/posts', label: 'Tin tìm việc của tôi' },
@@ -97,7 +95,7 @@ export default function Header() {
   const messagesPath = useMessagesPath()
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
         <Logo />
         {/* Tài khoản bị khóa chỉ ở trang liên hệ quản trị viên: ẩn các mục điều hướng */}
@@ -125,9 +123,9 @@ export default function Header() {
               )}
               {!user.locked && <NotificationBell />}
               {(user.role === 'student' || user.role === 'employer') && (
-                <Avatar role={user.role} name={user.name} size="sm" />
+                <Avatar role={user.role} userId={user.id} name={user.name} size="sm" />
               )}
-              <Link to={ROLE_HOME[user.role]} className="hidden text-right sm:block">
+              <Link to={ACCOUNT_HOME[user.role]} className="hidden text-right sm:block">
                 <div className="text-sm font-semibold text-slate-900">{user.name}</div>
                 <div className="text-xs text-slate-500">{ROLE_LABEL[user.role]}</div>
               </Link>

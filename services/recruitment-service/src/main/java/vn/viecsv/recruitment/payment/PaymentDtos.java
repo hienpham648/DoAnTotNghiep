@@ -1,10 +1,35 @@
 package vn.viecsv.recruitment.payment;
 
 import java.time.Instant;
+import java.util.List;
 
 public final class PaymentDtos {
 
     private PaymentDtos() {
+    }
+
+    /**
+     * Một dòng trong lịch sử giao dịch. Hàm from(...) phải gọi trong transaction (đọc tin và công ty, quan hệ lazy).
+     *
+     * @param description nội dung chuyển khoản
+     * @param orderCode   mã đơn bên cổng thanh toán, để đối chiếu với sao kê
+     */
+    public record PaymentRow(Long id, Long jobId, String jobTitle, Long companyId, String companyName, String tier,
+                             int amount, String status, String description, long orderCode, Instant createdAt,
+                             Instant paidAt, Instant expiresAt) {
+        public static PaymentRow from(Payment p) {
+            return new PaymentRow(p.getId(), p.getJob().getId(), p.getJob().getTitle(), p.getCompanyId(),
+                    p.getJob().getCompany().getCompanyName(), p.getTier().name(), p.getAmount(), p.getStatus().name(),
+                    p.getDescription(), p.getOrderCode(), p.getCreatedAt(), p.getPaidAt(), p.getExpiresAt());
+        }
+    }
+
+    /**
+     * Danh sách giao dịch cho quản trị viên, kèm tổng trên mọi giao dịch (không phụ thuộc bộ lọc đang chọn).
+     *
+     * @param revenue tổng tiền của các giao dịch đã thanh toán
+     */
+    public record PaymentList(List<PaymentRow> items, long revenue, long paidCount, long totalCount) {
     }
 
     /**

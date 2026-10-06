@@ -2,6 +2,8 @@ package vn.viecsv.recruitment.admin;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.viecsv.common.web.Paging;
 import vn.viecsv.recruitment.admin.AdminDtos.Dashboard;
 import vn.viecsv.recruitment.admin.AdminDtos.ReasonRequest;
 import vn.viecsv.recruitment.admin.AdminDtos.ReviewJob;
@@ -39,9 +42,17 @@ public class AdminController {
         return service.dashboard();
     }
 
+    /** Tin theo trạng thái. Gửi page (từ 1) thì trả một trang kèm tổng số tin trong header X-Total-Count. */
     @GetMapping("/jobs")
-    public List<ReviewJob> jobs(@RequestParam(defaultValue = "pending") JobStatus status) {
-        return service.jobs(status);
+    public ResponseEntity<List<ReviewJob>> jobs(@RequestParam(defaultValue = "pending") JobStatus status,
+                                                @RequestParam(required = false) Integer page,
+                                                @RequestParam(defaultValue = "10") int size) {
+        if (page == null) {
+            List<ReviewJob> all = service.jobs(status);
+            return Paging.of(all, all.size());
+        }
+        Page<ReviewJob> found = service.jobsPage(status, page, size);
+        return Paging.of(found.getContent(), found.getTotalElements());
     }
 
     @PostMapping("/jobs/{id}/approve")

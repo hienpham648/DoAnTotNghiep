@@ -27,6 +27,15 @@ public class City {
     protected City() {
     }
 
+    public City(String name, short sortOrder) {
+        this.name = name;
+        this.sortOrder = sortOrder;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
     public Integer getId() { return id; }
     public String getName() { return name; }
     public short getSortOrder() { return sortOrder; }

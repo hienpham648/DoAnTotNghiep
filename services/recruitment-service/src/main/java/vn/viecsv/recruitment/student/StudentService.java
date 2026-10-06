@@ -70,6 +70,10 @@ public class StudentService {
         if (applications.existsByJob_IdAndStudent_UserIdAndStatusNot(job.getId(), studentId, ApplicationStatus.cancelled)) {
             throw new ApiException(HttpStatus.CONFLICT, "Bạn đã ứng tuyển tin này rồi.");
         }
+        if (job.isCvRequired() && student.getCvKey() == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Tin này yêu cầu CV. Hãy tải file CV lên trong trang Hồ sơ rồi ứng tuyển lại.", "CV_REQUIRED");
+        }
         String message = blankToNull(req.message());
         // Đơn giữ bản chụp CV lúc nộp: sinh viên đổi CV sau đó không ảnh hưởng đơn này
         String cvKey = snapshots.take(student.getCvKey(), "applications");

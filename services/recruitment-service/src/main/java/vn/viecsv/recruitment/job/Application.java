@@ -55,6 +55,10 @@ public class Application {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    /** Thời điểm nhà tuyển dụng xác nhận sinh viên đã làm xong; có rồi thì hai bên mới đánh giá nhau được */
+    @Column(name = "employer_done_at")
+    private Instant employerDoneAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -78,6 +82,12 @@ public class Application {
         status = ApplicationStatus.cancelled;
     }
 
+    public void confirmDone(Instant now) {
+        employerDoneAt = now;
+    }
+
+    public Instant getEmployerDoneAt() { return employerDoneAt; }
+
     public void review(ApplicationStatus decision, String feedback, Instant now) {
         this.status = decision;
         this.feedback = feedback;
@@ -92,5 +102,6 @@ public class Application {
     public String getCvFileName() { return cvFileName; }
     public ApplicationStatus getStatus() { return status; }
     public String getFeedback() { return feedback; }
+    public Instant getReviewedAt() { return reviewedAt; }
     public Instant getCreatedAt() { return createdAt; }
 }

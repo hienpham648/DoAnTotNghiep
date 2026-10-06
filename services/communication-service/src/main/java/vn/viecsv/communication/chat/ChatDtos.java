@@ -14,7 +14,7 @@ public final class ChatDtos {
      * Một dòng trong danh sách trò chuyện, nhìn từ phía người đang đăng nhập.
      * partnerCompanyId: id nhà tuyển dụng (để sinh viên mở trang công ty), null khi người xem là nhà tuyển dụng.
      */
-    public record ConversationSummary(Long id, String partnerName, String partnerDetail, Long partnerCompanyId,
+    public record ConversationSummary(Long id, Long partnerId, String partnerName, String partnerDetail, Long partnerCompanyId,
                                       String topic, String lastMessage, boolean lastFromMe, Instant lastMessageAt,
                                       long unread, Instant createdAt) {
     }

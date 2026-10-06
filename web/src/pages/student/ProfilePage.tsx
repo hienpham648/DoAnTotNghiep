@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
+import AvatarUploader from '../../components/AvatarUploader'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { studentApi } from '../../lib/endpoints'
@@ -60,7 +61,7 @@ export default function ProfilePage() {
       // Lưu xong thì chuyển trang: quay lại tin đang xem nếu vào từ trang ứng tuyển, ngược lại sang Tìm việc
       // (quay lại tin thì thay trang hồ sơ trong lịch sử, để nút "Quay lại" của trình duyệt không mở lại form)
       if (from) navigate(from, { replace: true, state: { notice: 'Đã lưu hồ sơ. Bạn có thể ứng tuyển ngay.' } })
-      else navigate('/student/recommended', { state: { notice: 'Đã lưu hồ sơ. Đây là các việc phù hợp với lịch rảnh, thành phố và ngành học của bạn.' } })
+      else navigate('/jobs', { state: { notice: 'Đã lưu hồ sơ.' } })
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -78,6 +79,8 @@ export default function ProfilePage() {
           </Notice>
         </div>
       )}
+
+      <AvatarUploader hint="Hiện cạnh tên bạn trong tin tìm việc, tin nhắn và hồ sơ gửi nhà tuyển dụng." />
 
       <form onSubmit={onSubmit} className="space-y-6">
         <section className="card p-6">

@@ -37,6 +37,10 @@ spring:
       properties:
         # Kafka không trả lời thì không giữ luồng xử lý yêu cầu quá 2 giây
         max.block.ms: 2000
+    consumer:
+      group-id: identity-service
+      # Lần đầu chạy thì đọc sự kiện từ đầu topic, để không sót thay đổi danh mục thành phố
+      auto-offset-reset: earliest
 
 server:
   port: ${SERVER_PORT:8081}

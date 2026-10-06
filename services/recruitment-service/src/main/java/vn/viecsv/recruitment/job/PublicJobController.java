@@ -1,13 +1,18 @@
 package vn.viecsv.recruitment.job;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,10 +20,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.common.JwtConstants;
 import vn.viecsv.recruitment.job.JobDtos.CategoryInfo;
 import vn.viecsv.recruitment.job.JobDtos.CompanyInfo;
 import vn.viecsv.recruitment.job.JobDtos.CompanyPage;
 import vn.viecsv.recruitment.job.JobDtos.JobDetail;
+import vn.viecsv.recruitment.job.JobDtos.JobPage;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
 import vn.viecsv.recruitment.job.JobEnums.EmploymentType;
@@ -41,10 +48,13 @@ public class PublicJobController {
 
     private final CityRepository cities;
 
+    private final JobViews views;
+
     public PublicJobController(JobRepository jobs, CategoryRepository categories, CompanyRepository companies,
-                               ApplicationRepository applications, CityRepository cities) {
+                               ApplicationRepository applications, CityRepository cities, JobViews views) {
         this.applications = applications;
         this.cities = cities;
+        this.views = views;
         this.jobs = jobs;
         this.categories = categories;
         this.companies = companies;
@@ -71,6 +81,7 @@ public class PublicJobController {
                                    @RequestParam(required = false) String category,
                                    @RequestParam(required = false) EmploymentType employmentType,
                                    @RequestParam(required = false) JobTier tier,
+                                   @RequestParam(required = false) Boolean cvRequired,
                                    @RequestParam(required = false) Integer minHourly,
                                    @RequestParam(required = false) List<JobShift> shifts,
                                    @RequestParam(required = false) Double lat,
@@ -84,20 +95,9 @@ public class PublicJobController {
         }
         double radius = Math.clamp(radiusKm, 0.5, 50);
 
-        // Ghép các điều kiện có giá trị; điều kiện nào trống (null) thì bỏ qua
-        Specification<Job> spec = Stream.of(
-                        JobSearch.open(LocalDate.now()), JobSearch.keyword(q), JobSearch.city(city),
-                        JobSearch.category(category), JobSearch.employmentType(employmentType), JobSearch.tier(tier),
-                        JobSearch.minHourly(minHourly), JobSearch.anyShift(shifts),
-                        near ? JobSearch.nearBox(lat, lng, radius) : null)
-                .filter(Objects::nonNull)
-                .reduce(Specification::and)
-                .orElseThrow();
-        // Mặc định: tin tuyển gấp, rồi tin nổi bật, rồi tin thường; cùng loại thì tin mới trước
-        Sort order = "deadline".equals(sort)
-                ? Sort.by("deadline").ascending()
-                : Sort.by(Sort.Order.desc("tier"), Sort.Order.desc("createdAt"));
-        List<Job> found = jobs.findAll(spec, order);
+        Specification<Job> spec = filters(q, city, category, employmentType, tier, cvRequired, minHourly, shifts,
+                near ? JobSearch.nearBox(lat, lng, radius) : null);
+        List<Job> found = jobs.findAll(spec, order(sort));
         int max = Math.clamp(limit, 1, 100);
 
         if (!near) {
@@ -114,15 +114,88 @@ public class PublicJobController {
         return withDistance.limit(max).toList();
     }
 
+    /**
+     * UC01, UC02: như /jobs nhưng trả từng trang, kèm tổng số tin, cho trang danh sách việc làm.
+     * Database chỉ đọc đúng số tin của trang đang xem. Không dùng cho "Việc gần tôi"
+     * (bản đồ cần mọi tin trong bán kính nên vẫn gọi /jobs).
+     */
+    @GetMapping("/jobs/page")
+    @Transactional(readOnly = true)
+    public JobPage searchPage(@RequestParam(required = false) String q,
+                              @RequestParam(required = false) String city,
+                              @RequestParam(required = false) String category,
+                              @RequestParam(required = false) EmploymentType employmentType,
+                              @RequestParam(required = false) JobTier tier,
+                              @RequestParam(required = false) Boolean cvRequired,
+                              @RequestParam(required = false) Integer minHourly,
+                              @RequestParam(required = false) List<JobShift> shifts,
+                              @RequestParam(defaultValue = "new") String sort,
+                              @RequestParam(defaultValue = "1") int page,
+                              @RequestParam(defaultValue = "10") int size) {
+        int pageSize = Math.clamp(size, 1, 50);
+        Specification<Job> spec = filters(q, city, category, employmentType, tier, cvRequired, minHourly, shifts, null);
+        // Thêm id vào cuối thứ tự sắp xếp để hai tin giống nhau mọi tiêu chí không đổi chỗ giữa các trang
+        Sort stable = order(sort).and(Sort.by(Sort.Order.desc("id")));
+        Page<Job> found = jobs.findAll(spec, PageRequest.of(Math.max(page, 1) - 1, pageSize, stable));
+        return new JobPage(found.map(JobSummary::from).getContent(), found.getTotalElements(),
+                found.getNumber() + 1, pageSize, found.getTotalPages());
+    }
+
+    /** Ghép các điều kiện tìm có giá trị; điều kiện nào trống (null) thì bỏ qua. Luôn chỉ lấy tin đang tuyển. */
+    private static Specification<Job> filters(String q, String city, String category, EmploymentType employmentType,
+                                              JobTier tier, Boolean cvRequired, Integer minHourly,
+                                              List<JobShift> shifts, Specification<Job> nearBox) {
+        return Stream.of(
+                        JobSearch.open(LocalDate.now()), JobSearch.keyword(q), JobSearch.city(city),
+                        JobSearch.category(category), JobSearch.employmentType(employmentType), JobSearch.tier(tier),
+                        JobSearch.cvRequired(cvRequired),
+                        JobSearch.minHourly(minHourly), JobSearch.anyShift(shifts), nearBox)
+                .filter(Objects::nonNull)
+                .reduce(Specification::and)
+                .orElseThrow();
+    }
+
+    /** Mặc định: tin tuyển gấp, rồi tin nổi bật, rồi tin thường; cùng loại thì tin mới trước. */
+    private static Sort order(String sort) {
+        return "deadline".equals(sort)
+                ? Sort.by("deadline").ascending()
+                : Sort.by(Sort.Order.desc("tier"), Sort.Order.desc("createdAt"));
+    }
+
     /** UC03: chi tiết tin. Tin chưa duyệt / bị từ chối không xem công khai được. */
     @GetMapping("/jobs/{id}")
-    @Transactional(readOnly = true)
-    public JobDetail detail(@PathVariable Long id) {
+    @Transactional
+    public JobDetail detail(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         Job job = jobs.findById(id)
                 .filter(j -> j.getStatus() == JobStatus.approved || j.getStatus() == JobStatus.closed)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         boolean filled = applications.countByJob_IdAndStatus(job.getId(), ApplicationStatus.accepted) >= job.getSlots();
-        return JobDetail.from(job, filled);
+        JobDetail detail = JobDetail.from(job, filled);
+        countView(job, jwt, request);
+        return detail;
+    }
+
+    /**
+     * Tính một lượt xem cho tin đang hiển thị. Không tính khi người xem là chủ tin hoặc quản trị viên
+     * (họ mở tin để kiểm tra, không phải ứng viên).
+     */
+    private void countView(Job job, Jwt jwt, HttpServletRequest request) {
+        if (job.getStatus() != JobStatus.approved) {
+            return;
+        }
+        String viewer;
+        if (jwt != null) {
+            String role = jwt.getClaimAsString(JwtConstants.ROLE);
+            if ("admin".equals(role) || jwt.getSubject().equals(String.valueOf(job.getCompany().getUserId()))) {
+                return;
+            }
+            viewer = "u" + jwt.getSubject();
+        } else {
+            // Khách: phân biệt theo địa chỉ IP. Yêu cầu đi qua Gateway nên IP thật nằm trong X-Forwarded-For
+            String forwarded = request.getHeader("X-Forwarded-For");
+            viewer = "ip" + (forwarded == null || forwarded.isBlank() ? request.getRemoteAddr() : forwarded.split(",")[0].trim());
+        }
+        views.record(job.getId(), viewer);
     }
 
     /** UC04: thông tin nhà tuyển dụng và các tin đang tuyển. */

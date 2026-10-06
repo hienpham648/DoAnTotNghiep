@@ -49,8 +49,11 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/talent-posts/*/contact", "/api/talent-posts/*/cv")
                                 .hasAnyRole("employer", "admin", "student")
                         // Xem, tìm việc làm, trang công ty, danh mục, tin tìm việc: ai cũng xem được
-                        .pathMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*",
+                        .pathMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*", "/api/companies/*/reviews",
                                 "/api/categories", "/api/cities", "/api/talent-posts", "/api/talent-posts/*").permitAll()
+                        // Ảnh đại diện: chỉ sinh viên, nhà tuyển dụng đổi ảnh của mình; xem ảnh thì ai cũng xem được
+                        .pathMatchers("/api/avatars/me").hasAnyRole("student", "employer")
+                        .pathMatchers(HttpMethod.GET, "/api/avatars/*").permitAll()
                         // Cổng thanh toán báo tiền về: không có token, recruitment-service kiểm tra chữ ký
                         .pathMatchers(HttpMethod.POST, "/api/payments/payos/webhook").permitAll()
                         // Phân quyền theo vai trò (lấy từ claim "role" trong access token)

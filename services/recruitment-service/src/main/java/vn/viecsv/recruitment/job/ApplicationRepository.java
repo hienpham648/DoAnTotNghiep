@@ -8,6 +8,11 @@ import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
 
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
+    /** Đơn theo trạng thái của một nhà tuyển dụng / một sinh viên, cho trang Đánh giá (đơn đã được nhận). */
+    List<Application> findByJob_Company_UserIdAndStatusOrderByReviewedAtDesc(Long companyId, ApplicationStatus status);
+
+    List<Application> findByStudent_UserIdAndStatusOrderByReviewedAtDesc(Long studentId, ApplicationStatus status);
+
     List<Application> findByStudent_UserIdOrderByCreatedAtDesc(Long studentId);
 
     List<Application> findByJob_IdAndStatusNotOrderByCreatedAtAsc(Long jobId, ApplicationStatus excluded);

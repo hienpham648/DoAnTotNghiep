@@ -16,6 +16,8 @@ public final class Topics {
     public static final String IDENTITY_COMPANY = "identity.company";
     /** identity, recruitment phát; communication nhận: yêu cầu tạo thông báo cho người dùng. */
     public static final String NOTIFICATION_REQUESTED = "notification.requested";
+    /** recruitment phát; identity, communication nhận: danh mục thành phố được thêm, đổi tên, xóa. */
+    public static final String RECRUITMENT_CITY = "recruitment.city";
     /** identity phát, communication nhận: yêu cầu gửi email (mã OTP). */
     public static final String EMAIL_REQUESTED = "email.requested";
 }

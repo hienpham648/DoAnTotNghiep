@@ -25,7 +25,7 @@ function ConversationList({ items, activeId, base }: { items: Conversation[]; ac
               className={`flex gap-3 px-4 py-3 ${active ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
               aria-current={active ? 'page' : undefined}
             >
-              <Avatar role={c.partnerCompanyId ? 'employer' : 'student'} name={c.partnerName} />
+              <Avatar role={c.partnerCompanyId ? 'employer' : 'student'} userId={c.partnerId} name={c.partnerName} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className={`truncate text-sm ${c.unread ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>{c.partnerName}</span>
@@ -62,7 +62,7 @@ function Thread({ conversation, base, onActivity }: { conversation: Conversation
         <ArrowLeft className="h-5 w-5" />
         <span className="sr-only">Danh sách trò chuyện</span>
       </Link>
-      <Avatar role={conversation.partnerCompanyId ? 'employer' : 'student'} name={conversation.partnerName} />
+      <Avatar role={conversation.partnerCompanyId ? 'employer' : 'student'} userId={conversation.partnerId} name={conversation.partnerName} />
       <div className="min-w-0 flex-1">
         {partnerLink
           ? <Link to={partnerLink} className="block truncate font-semibold text-slate-900 hover:text-brand-700">{conversation.partnerName}</Link>

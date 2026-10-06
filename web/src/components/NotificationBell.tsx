@@ -1,6 +1,7 @@
-import { Bell, CheckCircle2, Clock, Flag, Info, UserCheck, UserPlus, Wallet, XCircle, type LucideIcon } from 'lucide-react'
+import { Bell, CheckCircle2, Clock, Flag, Info, Lightbulb, Star, UserCheck, UserPlus, Wallet, XCircle, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../lib/api'
 import { refreshUnread, useUnread } from '../lib/chat'
 import { notificationApi } from '../lib/endpoints'
@@ -29,6 +30,15 @@ const ICONS: Record<string, { icon: LucideIcon; cls: string }> = {
   job_removed: { icon: XCircle, cls: 'text-red-500' },
   report_resolved: { icon: CheckCircle2, cls: 'text-emerald-600' },
   report_dismissed: { icon: Info, cls: 'text-slate-500' },
+  feedback_new: { icon: Lightbulb, cls: 'text-amber-600' },
+  feedback_accepted: { icon: CheckCircle2, cls: 'text-emerald-600' },
+  feedback_declined: { icon: Info, cls: 'text-slate-500' },
+  work_confirmed: { icon: CheckCircle2, cls: 'text-brand-600' },
+  review_received: { icon: Star, cls: 'text-amber-600' },
+  review_hidden: { icon: Info, cls: 'text-slate-500' },
+  review_reported: { icon: Flag, cls: 'text-red-500' },
+  review_report_kept: { icon: Info, cls: 'text-slate-500' },
+  review_report_removed: { icon: CheckCircle2, cls: 'text-emerald-600' },
 }
 
 /** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước", quá 7 ngày thì ghi ngày */
@@ -53,6 +63,9 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<AppNotification[] | null>(null)
   const [error, setError] = useState('')
+  // Lựa chọn nhận email khi có việc quan trọng (quản trị viên không nhận email nên không hiện)
+  const { user } = useAuth()
+  const [mail, setMail] = useState<{ enabled: boolean; email: string | null } | null>(null)
   const box = useRef<HTMLDivElement>(null)
 
   // Bấm ra ngoài hoặc nhấn Esc thì đóng
@@ -75,6 +88,7 @@ export default function NotificationBell() {
     try {
       const list = await notificationApi.list()
       setItems(list)
+      if (user?.role !== 'admin') notificationApi.emailSetting().then(setMail).catch(() => { /* không tải được thì ẩn công tắc */ })
       // Đã mở chuông là đã xem: báo backend, tắt dấu đỏ
       if (list.some(n => !n.read)) {
         await notificationApi.readAll()
@@ -107,7 +121,27 @@ export default function NotificationBell() {
 
       {open && (
         <div className="fixed inset-x-4 top-16 z-30 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96">
-          <div className="sticky top-0 border-b border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900">Thông báo</div>
+          <div className="sticky top-0 border-b border-slate-200 bg-white px-4 py-3">
+            <div className="font-semibold text-slate-900">Thông báo</div>
+            {mail && (
+              <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={mail.enabled}
+                  onChange={e => {
+                    const enabled = e.target.checked
+                    setMail({ ...mail, enabled })
+                    notificationApi.setEmailSetting(enabled).then(setMail).catch(() => setMail({ ...mail, enabled: !enabled }))
+                  }}
+                />
+                <span>
+                  Gửi email khi có việc quan trọng
+                  {mail.email && <span className="block text-slate-500">Tới {mail.email}</span>}
+                </span>
+              </label>
+            )}
+          </div>
           {error ? (
             <p className="px-4 py-6 text-center text-sm text-red-600">{error}</p>
           ) : items === null ? (

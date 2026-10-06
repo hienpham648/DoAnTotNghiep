@@ -55,7 +55,7 @@ export function DashboardLayout({ items, banner, lockedPaths = [], replaceConten
     <div className="min-h-screen">
       <Header />
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:flex-row md:py-8">
-        <aside className="md:w-56 md:shrink-0">
+        <aside className="md:w-56 md:shrink-0 print:hidden">
           <nav className="flex gap-1 overflow-x-auto md:sticky md:top-24 md:flex-col">
             {items.map(({ to, label, icon: Icon, end, badge }) => (
               <NavLink

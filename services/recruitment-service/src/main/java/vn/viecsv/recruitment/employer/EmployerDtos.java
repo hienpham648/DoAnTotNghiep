@@ -2,7 +2,6 @@ package vn.viecsv.recruitment.employer;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -35,6 +34,17 @@ public final class EmployerDtos {
     public record TierPrice(String tier, int price) {
     }
 
+    /**
+     * Một tin để nhà tuyển dụng sửa: dữ liệu đang có và những gì được phép đổi.
+     *
+     * @param requirements yêu cầu, mỗi dòng một ý (nguyên văn như lúc nhập)
+     * @param feeLocked    tin đã tính phí (đã thanh toán hoặc dùng lượt miễn phí): không đổi được loại tin và hạn nộp
+     * @param accepted     số người đã nhận; số lượng cần tuyển không được nhỏ hơn số này
+     */
+    public record JobEdit(JobSummary job, String description, String requirements, String benefits,
+                          boolean feeLocked, long accepted) {
+    }
+
     /** Tin của nhà tuyển dụng kèm số ứng viên. */
     public record MyJob(JobSummary job, long applicants, long accepted) {
     }
@@ -60,12 +70,15 @@ public final class EmployerDtos {
             // Loại tin; bỏ trống thì là tin thường
             @Pattern(regexp = "standard|featured|urgent", message = "Loại tin không hợp lệ.")
             String tier,
+            // Tin yêu cầu ứng viên có file CV; bỏ trống thì là việc không cần CV
+            Boolean cvRequired,
             @NotEmpty(message = "Chọn ít nhất một ca làm việc.")
             List<@Pattern(regexp = "morning|afternoon|evening|night", message = "Ca làm việc không hợp lệ.") String> shifts,
             @NotNull(message = "Vui lòng nhập số lượng cần tuyển.")
             @Min(value = 1, message = "Số lượng cần tuyển từ 1 đến 500.") @Max(value = 500, message = "Số lượng cần tuyển từ 1 đến 500.")
             Integer slots,
-            @NotNull(message = "Vui lòng chọn hạn nộp hồ sơ.") @Future(message = "Hạn nộp phải sau hôm nay.")
+            // Hạn nộp phải sau hôm nay; kiểm tra trong EmployerService vì khi sửa tin đã tính phí thì hạn nộp giữ nguyên
+            @NotNull(message = "Vui lòng chọn hạn nộp hồ sơ.")
             LocalDate deadline,
             @NotBlank(message = "Vui lòng nhập mô tả công việc.") @Size(max = 5000, message = "Mô tả tối đa 5000 ký tự.")
             String description,
@@ -80,10 +93,14 @@ public final class EmployerDtos {
             Double longitude) {
     }
 
-    /** Ứng viên của một tin (thông tin hồ sơ sinh viên kèm theo đơn). */
+    /**
+     * Ứng viên của một tin (thông tin hồ sơ sinh viên kèm theo đơn).
+     * rating, reviewCount: điểm trung bình và số lượt nhà tuyển dụng đã đánh giá sinh viên này (rating null khi chưa có).
+     */
     public record Applicant(Long id, String status, String message, String feedback, Instant appliedAt,
                             String studentName, String email, String phone, String school, String major,
-                            List<String> availability, String cvFileName) {
+                            List<String> availability, String cvFileName,
+                            Long studentId, Double rating, long reviewCount) {
     }
 
     public record JobApplicants(JobSummary job, long accepted, List<Applicant> applicants) {

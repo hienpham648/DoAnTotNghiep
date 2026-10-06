@@ -1,4 +1,4 @@
-import type { ApplicationStatus, CompanySize, EmploymentType, JobStatus, JobTier, ReportStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
+import type { ApplicationStatus, CompanySize, EmploymentType, FeedbackKind, FeedbackStatus, JobStatus, JobTier, PaymentStatus, ReportStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
 
 export type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue'
 
@@ -53,6 +53,25 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone
   cancelled: { label: 'Đã hủy', tone: 'slate' },
 }
 
+export const FEEDBACK_STATUS: Record<FeedbackStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Chờ xem xét', tone: 'amber' },
+  accepted: { label: 'Đã tiếp nhận', tone: 'green' },
+  declined: { label: 'Không tiếp nhận', tone: 'slate' },
+}
+
+export const FEEDBACK_KIND_LABEL: Record<FeedbackKind, string> = {
+  category: 'Đề xuất ngành nghề mới',
+  city: 'Đề xuất địa điểm mới',
+  other: 'Góp ý khác',
+}
+
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Đang chờ', tone: 'blue' },
+  paid: { label: 'Đã thanh toán', tone: 'green' },
+  expired: { label: 'Hết hạn', tone: 'slate' },
+  cancelled: { label: 'Đã hủy', tone: 'slate' },
+}
+
 export const REPORT_STATUS: Record<ReportStatus, { label: string; tone: Tone }> = {
   pending: { label: 'Chờ xem xét', tone: 'amber' },
   resolved: { label: 'Đã gỡ tin', tone: 'green' },
@@ -71,8 +90,16 @@ export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Quản trị viên',
 }
 
+// Trang quản lý của từng vai trò (có menu bên trái: hồ sơ, đổi mật khẩu, đăng xuất...), mở khi bấm vào tên trên thanh đầu trang
+export const ACCOUNT_HOME: Record<Role, string> = {
+  student: '/student/profile',
+  employer: '/employer',
+  admin: '/admin',
+}
+
+// Trang mở ra sau khi đăng nhập
 export const ROLE_HOME: Record<Role, string> = {
-  student: '/student/recommended',
+  student: '/jobs',
   employer: '/employer',
   admin: '/admin',
 }

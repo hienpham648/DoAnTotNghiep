@@ -4,12 +4,14 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -22,6 +24,7 @@ import vn.viecsv.recruitment.post.PostDtos.PostCreateRequest;
 import vn.viecsv.recruitment.post.PostDtos.PostSummary;
 import vn.viecsv.common.storage.FileDownload;
 import vn.viecsv.common.storage.FileStorage;
+import vn.viecsv.common.web.Paging;
 
 /**
  * API tin tìm việc của sinh viên. Phân quyền theo đường dẫn (xem SecurityConfig):
@@ -50,13 +53,21 @@ public class PostController {
 
     // ---------------------------------------------------------------- công khai
 
+    /** Gửi page (từ 1) thì trả một trang kèm tổng số tin trong header X-Total-Count; không gửi thì lấy tối đa limit tin. */
     @GetMapping("/api/talent-posts")
-    public List<PostSummary> search(@RequestParam(required = false) String q,
-                                    @RequestParam(required = false) String city,
-                                    @RequestParam(required = false) String category,
-                                    @RequestParam(required = false) List<JobShift> shifts,
-                                    @RequestParam(defaultValue = "50") int limit) {
-        return service.search(q, city, category, shifts, limit);
+    public ResponseEntity<List<PostSummary>> search(@RequestParam(required = false) String q,
+                                                    @RequestParam(required = false) String city,
+                                                    @RequestParam(required = false) String category,
+                                                    @RequestParam(required = false) List<JobShift> shifts,
+                                                    @RequestParam(defaultValue = "50") int limit,
+                                                    @RequestParam(required = false) Integer page,
+                                                    @RequestParam(defaultValue = "10") int size) {
+        if (page == null) {
+            List<PostSummary> list = service.search(q, city, category, shifts, limit);
+            return Paging.of(list, list.size());
+        }
+        Page<PostSummary> found = service.searchPage(q, city, category, shifts, page, size);
+        return Paging.of(found.getContent(), found.getTotalElements());
     }
 
     /** Ai cũng xem được; có đăng nhập thì báo thêm tin này có phải của mình không. */
@@ -89,6 +100,13 @@ public class PostController {
         return service.create(me(jwt), req);
     }
 
+    /** Sinh viên sửa tin tìm việc của mình; sửa xong tin quay về chờ duyệt. */
+    @PutMapping("/api/student/posts/{id}")
+    public PostSummary update(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                              @Valid @RequestBody PostCreateRequest req) {
+        return service.update(me(jwt), id, req);
+    }
+
     @PostMapping("/api/student/posts/{id}/close")
     public PostSummary close(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.close(me(jwt), id);
@@ -97,8 +115,15 @@ public class PostController {
     // ---------------------------------------------------------------- quản trị
 
     @GetMapping("/api/admin/posts")
-    public List<PostSummary> byStatus(@RequestParam(defaultValue = "pending") JobStatus status) {
-        return service.byStatus(status);
+    public ResponseEntity<List<PostSummary>> byStatus(@RequestParam(defaultValue = "pending") JobStatus status,
+                                                      @RequestParam(required = false) Integer page,
+                                                      @RequestParam(defaultValue = "10") int size) {
+        if (page == null) {
+            List<PostSummary> all = service.byStatus(status);
+            return Paging.of(all, all.size());
+        }
+        Page<PostSummary> found = service.byStatusPage(status, page, size);
+        return Paging.of(found.getContent(), found.getTotalElements());
     }
 
     @PostMapping("/api/admin/posts/{id}/approve")

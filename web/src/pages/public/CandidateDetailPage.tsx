@@ -2,10 +2,11 @@ import { FileText, GraduationCap, Mail, MapPin, MessageCircle, Phone, UserCheck,
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { expectedSalaryText } from '../../components/PostCard'
+import { ReviewsSection } from '../../components/Stars'
 import { Avatar, Chip, EmptyState, Loading, Notice } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { errorMessage } from '../../lib/api'
-import { employerApi, talentApi } from '../../lib/endpoints'
+import { employerApi, reviewApi, talentApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
@@ -137,7 +138,7 @@ export default function CandidateDetailPage() {
         <div className="min-w-0 flex-1 space-y-6">
           <section className="card p-6">
             <div className="flex gap-4">
-              <Avatar role="student" name={p.studentName} size="lg" />
+              <Avatar role="student" userId={p.studentId} name={p.studentName} size="lg" />
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-bold">{p.title}</h1>
                 <p className="text-slate-600">{p.studentName}</p>
@@ -181,6 +182,15 @@ export default function CandidateDetailPage() {
             )}
             <p className="text-xs text-slate-500">Đăng ngày {formatDate(p.postedAt)}</p>
           </section>
+
+          {/* Đánh giá của các nhà tuyển dụng trước: chỉ nhà tuyển dụng, quản trị viên và chính sinh viên này xem được */}
+          {canSeeContact && (
+            <ReviewsSection
+              title="Đánh giá từ nhà tuyển dụng đã thuê"
+              load={() => reviewApi.ofStudent(p.studentId)}
+              emptyText="Chưa có nhà tuyển dụng nào đánh giá sinh viên này."
+            />
+          )}
         </div>
 
         <aside className="lg:w-80 lg:shrink-0">

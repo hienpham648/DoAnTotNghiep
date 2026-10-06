@@ -1,14 +1,14 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { employerApi, publicApi } from '../../lib/endpoints'
 import type { LatLng } from '../../lib/geo'
 import { formatMoney } from '../../lib/format'
-import { JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
+import { JOB_STATUS, JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
-import type { EmploymentType, JobTier, SalaryUnit, Shift } from '../../types'
+import type { EmploymentType, JobEdit, JobTier, SalaryUnit, Shift } from '../../types'
 
 // Bản đồ chỉ tải khi mở trang này (thư viện bản đồ khá nặng)
 const LocationPicker = lazy(() => import('../../components/map/LocationPicker'))
@@ -22,6 +22,8 @@ function tomorrow() {
 
 /** Doanh nghiệp đã được xác minh mới hiện form đăng tin; chưa thì báo và dẫn sang hồ sơ doanh nghiệp. */
 export default function JobFormPage() {
+  // Có mã tin trên đường dẫn (/employer/jobs/:id/edit) là sửa tin, không có là đăng tin mới
+  const { id: editId } = useParams()
   const profile = useApi(() => employerApi.profile(), [])
   if (profile.loading) return <Loading />
   if (profile.error || !profile.data) return <ErrorBox message={profile.error} onRetry={profile.reload} />
@@ -49,18 +51,40 @@ export default function JobFormPage() {
       </>
     )
   }
-  return <JobForm />
+  return editId ? <EditJob id={editId} /> : <JobForm />
 }
 
-function JobForm() {
+/** Sửa tin: tải dữ liệu tin rồi mở form đã điền sẵn. */
+function EditJob({ id }: { id: string }) {
+  const job = useApi(() => employerApi.job(id), [id])
+  if (job.loading) return <Loading />
+  if (job.error || !job.data) return <ErrorBox message={job.error} onRetry={job.reload} />
+  if (job.data.job.status === 'closed') {
+    return (
+      <>
+        <PageHeader title="Sửa tin tuyển dụng" />
+        <Notice tone="amber">Tin đã đóng không sửa được. Bạn có thể đăng tin mới.</Notice>
+      </>
+    )
+  }
+  return <JobForm key={id} initial={job.data} />
+}
+
+/** initial: tin đang sửa (bỏ trống khi đăng tin mới). */
+function JobForm({ initial }: { initial?: JobEdit }) {
   const navigate = useNavigate()
+  const old = initial?.job
+  // Tin đã tính phí: không đổi được loại tin và hạn nộp
+  const feeLocked = initial?.feeLocked ?? false
   const categories = useApi(() => publicApi.categories(), [])
   const pricing = useApi(() => employerApi.pricing(), [])
-  const [tier, setTier] = useState<JobTier>('standard')
-  const [shifts, setShifts] = useState<Shift[]>([])
-  const [city, setCity] = useState('')
-  const [address, setAddress] = useState('')
-  const [position, setPosition] = useState<LatLng | null>(null)
+  const [tier, setTier] = useState<JobTier>(old?.tier ?? 'standard')
+  const [shifts, setShifts] = useState<Shift[]>(old?.shifts ?? [])
+  const [city, setCity] = useState(old?.city ?? '')
+  const [address, setAddress] = useState(old?.address ?? '')
+  const [position, setPosition] = useState<LatLng | null>(
+    old?.latitude != null && old.longitude != null ? { lat: old.latitude, lng: old.longitude } : null,
+  )
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -74,7 +98,7 @@ function JobForm() {
     setError('')
     setSaving(true)
     try {
-      await employerApi.createJob({
+      const body = {
         title: String(f.get('title')),
         categoryId: Number(f.get('categoryId')),
         city,
@@ -86,14 +110,17 @@ function JobForm() {
         salaryUnit: f.get('salaryUnit') as SalaryUnit,
         employmentType: f.get('employmentType') as EmploymentType,
         tier,
+        cvRequired: f.get('cvRequired') === 'true',
         shifts,
         slots: Number(f.get('slots')),
         deadline: String(f.get('deadline')),
         description: String(f.get('description')),
         requirements: String(f.get('requirements')),
         benefits: String(f.get('benefits')),
-      })
-      navigate('/employer/jobs', { state: { created: true } })
+      }
+      if (old) await employerApi.updateJob(old.id, body)
+      else await employerApi.createJob(body)
+      navigate('/employer/jobs', { state: old ? { updated: true } : { created: true } })
     } catch (err) {
       setError(errorMessage(err))
       setSaving(false)
@@ -102,29 +129,57 @@ function JobForm() {
 
   return (
     <>
-      <PageHeader title="Đăng tin tuyển dụng" description="Tin được quản trị viên kiểm duyệt, sau đó bạn thanh toán phí đăng tin để tin hiển thị." />
+      <PageHeader
+        title={old ? 'Sửa tin tuyển dụng' : 'Đăng tin tuyển dụng'}
+        description={old
+          ? `Tin đang ở trạng thái "${JOB_STATUS[old.status].label.toLowerCase()}". Sửa xong tin được quản trị viên duyệt lại.`
+          : 'Tin được quản trị viên kiểm duyệt, sau đó bạn thanh toán phí đăng tin để tin hiển thị.'}
+      />
+      {old?.status === 'approved' && (
+        <div className="mb-4">
+          <Notice tone="amber">
+            Tin này đang hiển thị. Khi bạn lưu, tin sẽ <b>tạm ẩn</b> cho tới khi quản trị viên duyệt lại nội dung mới; duyệt lại không mất thêm phí.
+            Hồ sơ ứng viên đã nộp vẫn giữ nguyên.
+          </Notice>
+        </div>
+      )}
+      {old?.status === 'rejected' && old.rejectReason && (
+        <div className="mb-4"><Notice tone="amber">Tin bị từ chối với lý do: <b>{old.rejectReason}</b>. Sửa lại rồi gửi để được xét lại.</Notice></div>
+      )}
+      {old?.status === 'awaiting_payment' && (
+        <div className="mb-4"><Notice tone="amber">Tin đang chờ thanh toán. Nếu bạn sửa, tin phải duyệt lại rồi mới thanh toán được, và mã thanh toán cũ không còn dùng được.</Notice></div>
+      )}
       <form onSubmit={onSubmit} className="card space-y-5 p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="jf-title" className="label">Vị trí tuyển dụng</label>
-            <input id="jf-title" name="title" required maxLength={200} className="input" placeholder="Ví dụ: Nhân viên phục vụ ca tối" />
+            <input id="jf-title" name="title" required maxLength={200} className="input" defaultValue={old?.title} placeholder="Ví dụ: Nhân viên phục vụ ca tối" />
           </div>
           <div>
             <label htmlFor="jf-cat" className="label">Ngành nghề</label>
-            <select id="jf-cat" name="categoryId" required className="input">
+            {/* key: vẽ lại ô chọn khi danh sách ngành nghề tải xong, để ngành của tin đang sửa được chọn đúng */}
+            <select id="jf-cat" key={categories.data ? 'loaded' : 'loading'} name="categoryId" required className="input" defaultValue={old?.categoryId}>
               {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="jf-type" className="label">Hình thức làm việc</label>
-            <select id="jf-type" name="employmentType" required className="input" defaultValue="part_time">
+            <select id="jf-type" name="employmentType" required className="input" defaultValue={old?.employmentType ?? 'part_time'}>
               <option value="part_time">Bán thời gian (làm lâu dài theo ca)</option>
               <option value="seasonal">Thời vụ (làm ngắn hạn theo đợt)</option>
             </select>
           </div>
           <div>
+            <label htmlFor="jf-cv" className="label">Hồ sơ ứng tuyển</label>
+            <select id="jf-cv" name="cvRequired" required className="input" defaultValue={String(old?.cvRequired ?? false)}>
+              <option value="false">Không cần CV (chỉ cần thông tin trong hồ sơ)</option>
+              <option value="true">Yêu cầu CV (ứng viên phải có file CV)</option>
+            </select>
+          </div>
+          <div>
             <label htmlFor="jf-slots" className="label">Số lượng cần tuyển</label>
-            <input id="jf-slots" name="slots" type="number" min={1} max={500} defaultValue={1} required className="input" />
+            <input id="jf-slots" name="slots" type="number" min={Math.max(1, initial?.accepted ?? 0)} max={500} defaultValue={old?.slots ?? 1} required className="input" />
+            {!!initial?.accepted && <p className="mt-1 text-xs text-slate-500">Đã nhận {initial.accepted} người, không giảm xuống thấp hơn được.</p>}
           </div>
           <div>
             <label htmlFor="jf-city" className="label">Thành phố</label>
@@ -149,9 +204,9 @@ function JobForm() {
         <fieldset>
           <legend className="label">Mức lương</legend>
           <div className="grid gap-3 sm:grid-cols-3">
-            <input id="jf-min" name="salaryMin" type="number" min={1000} step={1000} required className="input" placeholder="Tối thiểu" aria-label="Lương tối thiểu" />
-            <input id="jf-max" name="salaryMax" type="number" min={1000} step={1000} required className="input" placeholder="Tối đa" aria-label="Lương tối đa" />
-            <select id="jf-unit" name="salaryUnit" className="input" aria-label="Đơn vị">
+            <input id="jf-min" name="salaryMin" type="number" min={1000} step={1000} required className="input" defaultValue={old?.salaryMin} placeholder="Tối thiểu" aria-label="Lương tối thiểu" />
+            <input id="jf-max" name="salaryMax" type="number" min={1000} step={1000} required className="input" defaultValue={old?.salaryMax} placeholder="Tối đa" aria-label="Lương tối đa" />
+            <select id="jf-unit" name="salaryUnit" className="input" aria-label="Đơn vị" defaultValue={old?.salaryUnit ?? 'hour'}>
               <option value="hour">đ / giờ</option>
               <option value="shift">đ / ca</option>
               <option value="month">đ / tháng</option>
@@ -181,26 +236,32 @@ function JobForm() {
 
         <div>
           <label htmlFor="jf-deadline" className="label">Hạn nộp hồ sơ</label>
-          <input id="jf-deadline" name="deadline" type="date" min={tomorrow()} required className="input sm:w-60" />
+          {/* Tin đã tính phí: hạn nộp chỉ xem (readOnly vẫn gửi giá trị đi cùng form, khác với disabled) */}
+          <input id="jf-deadline" name="deadline" type="date" min={feeLocked ? undefined : tomorrow()} required readOnly={feeLocked} defaultValue={old?.deadline} className="input sm:w-60" />
+          {feeLocked && <p className="mt-1 text-xs text-slate-500">Tin đã tính phí theo hạn nộp nên không đổi được hạn nộp.</p>}
         </div>
         <div>
           <label htmlFor="jf-desc" className="label">Mô tả công việc</label>
-          <textarea id="jf-desc" name="description" rows={4} maxLength={5000} required className="input" />
+          <textarea id="jf-desc" name="description" rows={4} maxLength={5000} required className="input" defaultValue={initial?.description} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="jf-req" className="label">Yêu cầu (mỗi dòng một ý)</label>
-            <textarea id="jf-req" name="requirements" rows={4} maxLength={3000} className="input" placeholder={"Rảnh ít nhất 3 buổi tối mỗi tuần\nGiao tiếp tốt, đúng giờ"} />
+            <textarea id="jf-req" name="requirements" rows={4} maxLength={3000} className="input" defaultValue={initial?.requirements ?? ''} placeholder={"Rảnh ít nhất 3 buổi tối mỗi tuần\nGiao tiếp tốt, đúng giờ"} />
           </div>
           <div>
             <label htmlFor="jf-ben" className="label">Quyền lợi (mỗi dòng một ý)</label>
-            <textarea id="jf-ben" name="benefits" rows={4} maxLength={3000} className="input" />
+            <textarea id="jf-ben" name="benefits" rows={4} maxLength={3000} className="input" defaultValue={initial?.benefits ?? ''} />
           </div>
         </div>
 
         <fieldset>
           <legend className="label">Loại tin</legend>
-          {pricing.error ? (
+          {feeLocked ? (
+            <p className="text-sm text-slate-600">
+              <b className="text-slate-900">{JOB_TIER[tier].label}</b>. Tin đã tính phí theo loại tin nên không đổi được loại tin.
+            </p>
+          ) : pricing.error ? (
             <ErrorBox message={pricing.error} onRetry={pricing.reload} />
           ) : !pricing.data ? (
             <Loading />
@@ -238,7 +299,7 @@ function JobForm() {
 
         {error && <ErrorBox message={error} />}
         <div className="flex gap-2">
-          <button className="btn btn-primary" disabled={saving}>{saving ? 'Đang gửi…' : 'Gửi duyệt'}</button>
+          <button className="btn btn-primary" disabled={saving}>{saving ? 'Đang gửi…' : old ? 'Lưu và gửi duyệt lại' : 'Gửi duyệt'}</button>
           <button type="button" className="btn btn-outline" onClick={() => navigate(-1)}>Hủy</button>
         </div>
       </form>

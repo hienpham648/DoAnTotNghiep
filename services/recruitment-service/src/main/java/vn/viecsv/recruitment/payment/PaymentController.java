@@ -1,5 +1,6 @@
 package vn.viecsv.recruitment.payment;
 
+import java.util.List;
 import java.util.Map;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -8,11 +9,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.viecsv.recruitment.payment.Payment.PaymentStatus;
 import vn.viecsv.recruitment.payment.PaymentDtos.PaymentInfo;
+import vn.viecsv.recruitment.payment.PaymentDtos.PaymentList;
+import vn.viecsv.recruitment.payment.PaymentDtos.PaymentRow;
 
 /**
- * API thanh toán phí đăng tin. Hai API đầu chỉ nhà tuyển dụng gọi được;
+ * API thanh toán phí đăng tin. Các API /employer/** chỉ nhà tuyển dụng gọi được, /admin/** chỉ quản trị viên;
  * API webhook do cổng thanh toán gọi, không có token (xem SecurityConfig).
  */
 @RestController
@@ -29,6 +34,18 @@ public class PaymentController {
     @PostMapping("/employer/jobs/{jobId}/payment")
     public PaymentInfo start(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jobId) {
         return service.start(Long.valueOf(jwt.getSubject()), jobId);
+    }
+
+    /** Lịch sử thanh toán của nhà tuyển dụng đang đăng nhập. */
+    @GetMapping("/employer/payments")
+    public List<PaymentRow> history(@AuthenticationPrincipal Jwt jwt) {
+        return service.history(Long.valueOf(jwt.getSubject()));
+    }
+
+    /** Quản trị viên xem giao dịch của mọi nhà tuyển dụng; status bỏ trống là mọi trạng thái. */
+    @GetMapping("/admin/payments")
+    public PaymentList all(@RequestParam(required = false) PaymentStatus status) {
+        return service.all(status);
     }
 
     /** Trạng thái một giao dịch; web gọi định kỳ khi đang mở mã QR. */

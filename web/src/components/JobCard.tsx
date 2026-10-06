@@ -58,8 +58,8 @@ export function TierTag({ tier }: { tier: JobTier }) {
 /** footer: nội dung thêm ở cuối thẻ (ví dụ điểm phù hợp và lý do gợi ý). */
 export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode }) {
   return (
-    <article className="card flex gap-4 p-4 transition-shadow hover:shadow-md sm:p-5">
-      <Avatar role="employer" name={job.companyName} />
+    <article className="card flex min-w-0 gap-4 p-4 transition-shadow hover:shadow-md sm:p-5">
+      <Avatar role="employer" userId={job.companyId} name={job.companyName} />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -85,6 +85,7 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           <Chip>{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</Chip>
+          <Chip>{job.cvRequired ? 'Yêu cầu CV' : 'Không cần CV'}</Chip>
           {job.shifts.map(s => <Chip key={s}>Ca {SHIFT_LABEL[s].toLowerCase()}</Chip>)}
         </div>
         {footer && <div className="mt-3 border-t border-slate-100 pt-3">{footer}</div>}
@@ -104,7 +105,7 @@ export function CompactJobCard({ job }: { job: Job }) {
         <div className="-m-2 shrink-0"><SaveButton jobId={job.id} /></div>
       </div>
       <div className="mt-2 flex gap-3">
-        <Avatar role="employer" name={job.companyName} />
+        <Avatar role="employer" userId={job.companyId} name={job.companyName} />
         <div className="min-w-0 text-sm">
           <p className="truncate text-slate-500">{job.companyName}</p>
           <p className="mt-1 flex items-center gap-1.5 font-medium text-brand-700">

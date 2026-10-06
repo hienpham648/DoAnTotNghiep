@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.viecsv.common.MessageResponse;
+import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.report.JobReport.ReportStatus;
 import vn.viecsv.recruitment.report.ReportService.NoteRequest;
+import vn.viecsv.recruitment.report.ReportService.RemoveRequest;
 import vn.viecsv.recruitment.report.ReportService.ReportRequest;
 import vn.viecsv.recruitment.report.ReportService.ReportState;
 import vn.viecsv.recruitment.report.ReportService.ReportView;
@@ -62,6 +64,13 @@ public class ReportController {
                                      @Valid @RequestBody(required = false) NoteRequest req) {
         service.removeJob(me(jwt), id, req == null ? null : req.note());
         return new MessageResponse("Đã gỡ tin tuyển dụng.");
+    }
+
+    /** Quản trị viên gỡ thẳng một tin đang hiển thị, không cần báo xấu. */
+    @PostMapping("/api/admin/jobs/{jobId}/remove")
+    public JobSummary removeDirectly(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jobId,
+                                     @Valid @RequestBody RemoveRequest req) {
+        return service.removeJobDirectly(me(jwt), jobId, req.reason());
     }
 
     @PostMapping("/api/admin/reports/{id}/dismiss")

@@ -3,15 +3,20 @@ package vn.viecsv.recruitment.admin;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.common.web.Paging;
 import vn.viecsv.recruitment.admin.AdminDtos.CategoryCount;
 import vn.viecsv.recruitment.admin.AdminDtos.Dashboard;
 import vn.viecsv.recruitment.admin.AdminDtos.ReviewJob;
 import vn.viecsv.recruitment.job.ApplicationRepository;
 import vn.viecsv.recruitment.job.Job;
+import vn.viecsv.recruitment.job.JobChanges;
 import vn.viecsv.recruitment.job.JobDtos.CompanyInfo;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
@@ -41,10 +46,12 @@ public class AdminService {
     private final StudentPostRepository posts;
     private final NotificationService notifications;
     private final PaymentRepository payments;
+    private final JobChanges jobChanges;
 
     public AdminService(StudentProfileRepository students, CompanyRepository companies, JobRepository jobs,
                         ApplicationRepository applications, StudentPostRepository posts,
-                        NotificationService notifications, PaymentRepository payments) {
+                        NotificationService notifications, PaymentRepository payments,
+                        JobChanges jobChanges) {
         this.students = students;
         this.companies = companies;
         this.jobs = jobs;
@@ -52,6 +59,7 @@ public class AdminService {
         this.posts = posts;
         this.notifications = notifications;
         this.payments = payments;
+        this.jobChanges = jobChanges;
     }
 
     /** Số sinh viên, số doanh nghiệp và danh sách chờ xác minh lấy từ bản sao hồ sơ trong schema recruitment. */
@@ -83,21 +91,37 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<ReviewJob> jobs(JobStatus status) {
-        return jobs.findByStatusOrderByCreatedAtDesc(status).stream()
-                .map(j -> new ReviewJob(JobSummary.from(j), j.getDescription()))
-                .toList();
+        return jobs.findByStatusOrderByCreatedAtDesc(status).stream().map(this::reviewJob).toList();
+    }
+
+    /** Một trang tin theo trạng thái, mới nhất trước; database chỉ đọc đúng số tin của trang đó. */
+    @Transactional(readOnly = true)
+    public Page<ReviewJob> jobsPage(JobStatus status, int page, int size) {
+        return jobs.findByStatus(status, PageRequest.of(Paging.index(page), Paging.size(size),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")))).map(this::reviewJob);
+    }
+
+    private ReviewJob reviewJob(Job j) {
+        return new ReviewJob(JobSummary.from(j), j.getDescription(), j.getRequirements(), j.getBenefits(),
+                j.getPreviousVersion() != null, jobChanges.since(j));
     }
 
     /**
      * Duyệt nội dung tin. Tin thường đầu tiên của tài khoản được đăng miễn phí và hiển thị ngay;
      * các tin khác chuyển sang "chờ thanh toán", thanh toán xong mới hiển thị (xem PaymentService).
      * Duyệt trước, thu phí sau nên tin bị từ chối không mất tiền và không mất lượt miễn phí.
+     * Tin đã tính phí rồi (được sửa và gửi duyệt lại) thì hiển thị ngay.
      */
     @Transactional
     public JobSummary approveJob(Long adminId, Long jobId) {
         Job job = pendingJob(jobId);
         Long companyId = job.getCompany().getUserId();
-        if (job.getTier() == JobTier.standard && !jobs.existsByCompany_UserIdAndFreePostTrue(companyId)) {
+        if (job.isPaidFor()) {
+            // Tin đã hiển thị trước đó, được sửa rồi gửi duyệt lại: không thu phí lần nữa
+            job.approve(adminId, Instant.now());
+            notifications.notify(companyId, "job_approved", "Tin tuyển dụng đã được duyệt lại",
+                    "\"" + job.getTitle() + "\" đang hiển thị công khai trở lại.", "/jobs/" + job.getId());
+        } else if (job.getTier() == JobTier.standard && !jobs.existsByCompany_UserIdAndFreePostTrue(companyId)) {
             job.approveFree(adminId, Instant.now());
             notifications.notify(companyId, "job_approved", "Tin tuyển dụng đã được duyệt",
                     "\"" + job.getTitle() + "\" đang hiển thị công khai. Đây là tin miễn phí của tài khoản.",

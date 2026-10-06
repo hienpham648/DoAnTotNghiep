@@ -190,13 +190,16 @@ public class ChatService {
         String partnerName;
         String partnerDetail;
         Long partnerCompanyId;
+        Long partnerId;
         if (student) {
             Company co = c.getCompany();
+            partnerId = co.getUserId();
             partnerName = co.getCompanyName();
             partnerDetail = co.getCity();
             partnerCompanyId = co.getUserId();
         } else {
             StudentProfile s = c.getStudent();
+            partnerId = s.getUserId();
             partnerName = s.getFullName();
             partnerDetail = Stream.of(s.getMajor(), s.getSchool())
                     .filter(x -> x != null && !x.isBlank())
@@ -204,7 +207,7 @@ public class ChatService {
             partnerCompanyId = null;
         }
         // Hồ sơ có thể chưa điền thành phố / trường / ngành: để trống thì trả null, không lỗi
-        return new ConversationSummary(c.getId(), partnerName,
+        return new ConversationSummary(c.getId(), partnerId, partnerName,
                 partnerDetail == null || partnerDetail.isBlank() ? null : partnerDetail,
                 partnerCompanyId, c.getTopic(),
                 last == null ? null : last.getContent(),

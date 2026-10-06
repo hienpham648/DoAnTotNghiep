@@ -1,6 +1,7 @@
 package vn.viecsv.recruitment.employer;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -13,11 +14,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.recruitment.job.Cities;
 import vn.viecsv.recruitment.notification.NotificationService;
+import vn.viecsv.recruitment.payment.PaymentService;
+import vn.viecsv.recruitment.review.ReviewStats;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.recruitment.employer.EmployerDtos.Applicant;
 import vn.viecsv.recruitment.employer.EmployerDtos.Dashboard;
 import vn.viecsv.recruitment.employer.EmployerDtos.JobApplicants;
 import vn.viecsv.recruitment.employer.EmployerDtos.JobCreateRequest;
+import vn.viecsv.recruitment.employer.EmployerDtos.JobEdit;
 import vn.viecsv.recruitment.employer.EmployerDtos.MyJob;
 import vn.viecsv.recruitment.employer.EmployerDtos.Pricing;
 import vn.viecsv.recruitment.employer.EmployerDtos.TierPrice;
@@ -28,6 +32,7 @@ import vn.viecsv.recruitment.job.ApplicationRepository;
 import vn.viecsv.recruitment.job.Category;
 import vn.viecsv.recruitment.job.CategoryRepository;
 import vn.viecsv.recruitment.job.Job;
+import vn.viecsv.recruitment.job.JobChanges;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
 import vn.viecsv.recruitment.job.JobEnums.EmploymentType;
@@ -59,15 +64,25 @@ public class EmployerService {
 
     private final Cities cities;
 
+    private final ReviewStats reviewStats;
+
+    private final PaymentService payments;
+
+    private final JobChanges jobChanges;
+
     public EmployerService(CompanyRepository companies, CategoryRepository categories, JobRepository jobs,
                            ApplicationRepository applications,
-                           NotificationService notifications, Cities cities) {
+                           NotificationService notifications, Cities cities, ReviewStats reviewStats,
+                           PaymentService payments, JobChanges jobChanges) {
         this.companies = companies;
         this.categories = categories;
         this.jobs = jobs;
         this.applications = applications;
         this.notifications = notifications;
         this.cities = cities;
+        this.reviewStats = reviewStats;
+        this.payments = payments;
+        this.jobChanges = jobChanges;
     }
 
     private Company company(Long companyId) {
@@ -135,12 +150,8 @@ public class EmployerService {
      */
     @Transactional
     public JobSummary createJob(Long companyId, JobCreateRequest req) {
-        if (req.salaryMax() < req.salaryMin()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu.");
-        }
-        if ((req.latitude() == null) != (req.longitude() == null)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Vị trí trên bản đồ thiếu vĩ độ hoặc kinh độ.");
-        }
+        checkContent(req);
+        requireFutureDeadline(req.deadline());
         Company company = company(companyId);
         if (company.getVerificationStatus() != VerificationStatus.verified) {
             throw new ApiException(HttpStatus.FORBIDDEN,
@@ -156,11 +167,80 @@ public class EmployerService {
                 trimToNull(req.requirements()), trimToNull(req.benefits()), cities.require(req.city()), req.address().trim(),
                 req.salaryMin(), req.salaryMax(), SalaryUnit.valueOf(req.salaryUnit()), req.slots(), req.deadline(),
                 req.latitude(), req.longitude(), shifts, EmploymentType.valueOf(req.employmentType()),
-                req.tier() == null ? JobTier.standard : JobTier.valueOf(req.tier()), Instant.now());
+                req.tier() == null ? JobTier.standard : JobTier.valueOf(req.tier()),
+                Boolean.TRUE.equals(req.cvRequired()), Instant.now());
         Job saved = jobs.save(job);
         notifications.notifyAdmins("job_pending", "Tin tuyển dụng mới chờ duyệt",
                 company.getCompanyName() + ": " + saved.getTitle(), "/admin/jobs");
         return JobSummary.from(saved);
+    }
+
+    /** Dữ liệu của một tin để đưa vào form sửa. */
+    @Transactional(readOnly = true)
+    public JobEdit jobForEdit(Long companyId, Long jobId) {
+        Job job = ownJob(companyId, jobId);
+        return new JobEdit(JobSummary.from(job), job.getDescription(), job.getRequirements(), job.getBenefits(),
+                job.isPaidFor(), applications.countByJob_IdAndStatus(jobId, ApplicationStatus.accepted));
+    }
+
+    /**
+     * Sửa tin. Sửa xong tin luôn quay về "chờ duyệt": tin bị từ chối được xét lại, tin đang hiển thị tạm ẩn
+     * cho tới khi quản trị viên duyệt lại (để nội dung mới cũng qua kiểm duyệt).
+     * - Tin đã tính phí (đã thanh toán hoặc dùng lượt miễn phí): không đổi được loại tin và hạn nộp, vì phí
+     *   đã tính theo hai thứ đó; duyệt lại thì hiển thị ngay, không thu phí lần nữa.
+     * - Tin đang chờ thanh toán: mã thanh toán đang chờ bị bỏ, vì loại tin và số tiền có thể đổi.
+     * - Tin đã đóng: không sửa được.
+     */
+    @Transactional
+    public JobSummary updateJob(Long companyId, Long jobId, JobCreateRequest req) {
+        // Khóa dòng tin: sửa tin và các thao tác khác trên tin đó (thanh toán, nhận ứng viên) không chạy chồng nhau
+        Job job = jobs.findByIdForUpdate(jobId)
+                .filter(j -> j.getCompany().getUserId().equals(companyId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
+        if (job.getStatus() == JobStatus.closed) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin đã đóng không sửa được. Bạn có thể đăng tin mới.");
+        }
+        checkContent(req);
+        if (job.getStatus() == JobStatus.awaiting_payment) {
+            // Nếu tiền vừa về đúng lúc này thì tin thành "đã thanh toán" và đi theo nhánh tin đã tính phí bên dưới
+            payments.closePending(jobId);
+        }
+        long accepted = applications.countByJob_IdAndStatus(jobId, ApplicationStatus.accepted);
+        if (req.slots() < accepted) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Tin đã nhận " + accepted + " người nên số lượng cần tuyển không được nhỏ hơn " + accepted + ".");
+        }
+        // Tin mà quản trị viên đã xem (đã duyệt hoặc từ chối): giữ lại nội dung cũ để họ thấy mục nào đã đổi.
+        // Tin mới đăng đang chờ duyệt lần đầu thì quản trị viên chưa xem bản nào, không cần so sánh.
+        if (job.getStatus() != JobStatus.pending) {
+            job.rememberVersion(jobChanges.snapshot(job));
+        }
+        JobTier tier = req.tier() == null ? job.getTier() : JobTier.valueOf(req.tier());
+        if (job.isPaidFor()) {
+            if (tier != job.getTier() || !req.deadline().equals(job.getDeadline())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Tin đã tính phí theo loại tin và hạn nộp nên không đổi được hai mục này.", "JOB_FEE_LOCKED");
+            }
+        } else {
+            requireFutureDeadline(req.deadline());
+            job.changeTierAndDeadline(tier, req.deadline());
+        }
+        Category category = categories.findById(req.categoryId())
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Ngành nghề không hợp lệ."));
+        Set<JobShift> shifts = new LinkedHashSet<>();
+        req.shifts().forEach(s -> shifts.add(JobShift.valueOf(s)));
+        job.update(category, req.title().trim(), req.description().trim(), trimToNull(req.requirements()),
+                trimToNull(req.benefits()), cities.require(req.city()), req.address().trim(), req.salaryMin(),
+                req.salaryMax(), SalaryUnit.valueOf(req.salaryUnit()), req.slots(), req.latitude(), req.longitude(),
+                shifts, EmploymentType.valueOf(req.employmentType()), Boolean.TRUE.equals(req.cvRequired()));
+        boolean wasPending = job.getStatus() == JobStatus.pending;
+        job.resubmit();
+        // Tin vốn đang chờ duyệt thì quản trị viên đã có thông báo rồi, không báo thêm
+        if (!wasPending) {
+            notifications.notifyAdmins("job_pending", "Tin tuyển dụng sửa lại chờ duyệt",
+                    job.getCompany().getCompanyName() + ": " + job.getTitle(), "/admin/jobs");
+        }
+        return JobSummary.from(job);
     }
 
     @Transactional
@@ -170,6 +250,11 @@ public class EmployerService {
         if (job.getStatus() != JobStatus.approved && job.getStatus() != JobStatus.awaiting_payment) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ đóng được tin đang tuyển hoặc đang chờ thanh toán.");
         }
+        if (job.getStatus() == JobStatus.awaiting_payment) {
+            // Hủy mã thanh toán đang chờ, để không ai trả tiền cho một tin đã đóng. Nếu tiền vừa về đúng lúc này
+            // thì tin thành "đang tuyển" trước khi bị đóng, giao dịch vẫn được ghi nhận là đã thanh toán.
+            payments.closePending(jobId);
+        }
         job.close();
         return JobSummary.from(job);
     }
@@ -177,10 +262,11 @@ public class EmployerService {
     @Transactional(readOnly = true)
     public JobApplicants applicants(Long companyId, Long jobId) {
         Job job = ownJob(companyId, jobId);
-        List<Applicant> list = applications
-                .findByJob_IdAndStatusNotOrderByCreatedAtAsc(jobId, ApplicationStatus.cancelled).stream()
-                .map(this::toApplicant)
-                .toList();
+        List<Application> found = applications.findByJob_IdAndStatusNotOrderByCreatedAtAsc(jobId, ApplicationStatus.cancelled);
+        // Điểm đánh giá của mọi ứng viên lấy bằng một câu truy vấn
+        Map<Long, ReviewStats.Stat> stats = reviewStats.ofStudents(
+                found.stream().map(a -> a.getStudent().getUserId()).toList());
+        List<Applicant> list = found.stream().map(a -> toApplicant(a, stats)).toList();
         long accepted = list.stream().filter(a -> a.status().equals(ApplicationStatus.accepted.name())).count();
         return new JobApplicants(JobSummary.from(job), accepted, list);
     }
@@ -206,16 +292,19 @@ public class EmployerService {
             throw new ApiException(HttpStatus.CONFLICT, "Tin đã nhận đủ " + job.getSlots() + " người, không nhận thêm được.");
         }
         a.review(decision, trimToNull(req.feedback()), Instant.now());
-        String what = "\"" + job.getTitle() + "\" - " + job.getCompany().getCompanyName()
-                + (a.getFeedback() != null ? ". Phản hồi: " + a.getFeedback() : "");
+        // Viết thành câu đầy đủ: nội dung này hiện ở cái chuông và cả trong email gửi cho sinh viên
+        String company = job.getCompany().getCompanyName();
+        String feedback = a.getFeedback() != null ? " Phản hồi của nhà tuyển dụng: " + a.getFeedback() : "";
         if (decision == ApplicationStatus.accepted) {
             notifications.notify(a.getStudent().getUserId(), "application_accepted", "Hồ sơ của bạn được nhận",
-                    what, "/student/applications");
+                    company + " đã nhận bạn vào vị trí \"" + job.getTitle() + "\". Bạn có thể nhắn tin với nhà tuyển dụng để trao đổi lịch làm việc."
+                            + feedback, "/student/applications");
         } else {
             notifications.notify(a.getStudent().getUserId(), "application_rejected", "Hồ sơ chưa phù hợp",
-                    what, "/student/applications");
+                    company + " chưa chọn hồ sơ của bạn cho vị trí \"" + job.getTitle() + "\"." + feedback
+                            + " Bạn có thể tìm các việc khác đang tuyển.", "/student/applications");
         }
-        return toApplicant(a);
+        return toApplicant(a, reviewStats.ofStudents(List.of(a.getStudent().getUserId())));
     }
 
     /** UC20: CV ứng viên đã gửi kèm đơn; chỉ nhà tuyển dụng của tin đó xem được. */
@@ -232,17 +321,33 @@ public class EmployerService {
 
     // ----------------------------------------------------------------
 
+    private static void checkContent(JobCreateRequest req) {
+        if (req.salaryMax() < req.salaryMin()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu.");
+        }
+        if ((req.latitude() == null) != (req.longitude() == null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Vị trí trên bản đồ thiếu vĩ độ hoặc kinh độ.");
+        }
+    }
+
+    private static void requireFutureDeadline(LocalDate deadline) {
+        if (!deadline.isAfter(LocalDate.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hạn nộp phải sau hôm nay.");
+        }
+    }
+
     private Job ownJob(Long companyId, Long jobId) {
         return jobs.findById(jobId)
                 .filter(j -> j.getCompany().getUserId().equals(companyId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
     }
 
-    private Applicant toApplicant(Application a) {
+    private Applicant toApplicant(Application a, Map<Long, ReviewStats.Stat> stats) {
         StudentProfile s = a.getStudent();
+        ReviewStats.Stat stat = stats.get(s.getUserId());
         return new Applicant(a.getId(), a.getStatus().name(), a.getMessage(), a.getFeedback(), a.getCreatedAt(),
                 s.getFullName(), s.getEmail(), s.getPhone(), s.getSchool(), s.getMajor(), availabilityShifts(s),
-                a.getCvFileName());
+                a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count());
     }
 
     /** Tóm tắt lịch rảnh thành các ca: sáng / chiều / tối / đêm. */

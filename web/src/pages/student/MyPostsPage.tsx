@@ -8,6 +8,7 @@ import { errorMessage } from '../../lib/api'
 import { studentApi } from '../../lib/endpoints'
 import { POST_STATUS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
+import { usePaged } from '../../lib/usePaged'
 import type { TalentPost } from '../../types'
 
 function PostFooter({ post, onClosed }: { post: TalentPost; onClosed: (p: TalentPost) => void }) {
@@ -34,11 +35,14 @@ function PostFooter({ post, onClosed }: { post: TalentPost; onClosed: (p: Talent
       <div className="flex flex-wrap items-center gap-3">
         <Badge tone={s.tone}>{s.label}</Badge>
         {post.status === 'pending' && <span className="text-sm text-slate-500">Quản trị viên sẽ duyệt trước khi tin hiển thị công khai.</span>}
-        {canClose && (
-          <button type="button" className="btn btn-outline btn-sm ml-auto" disabled={busy} onClick={() => void close()}>
-            {busy ? 'Đang đóng…' : 'Đóng tin'}
-          </button>
-        )}
+        <div className="ml-auto flex gap-2">
+          {post.status !== 'closed' && <Link to={`/student/posts/${post.id}/edit`} className="btn btn-outline btn-sm">Sửa</Link>}
+          {canClose && (
+            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => void close()}>
+              {busy ? 'Đang đóng…' : 'Đóng tin'}
+            </button>
+          )}
+        </div>
       </div>
       {post.rejectReason && <p className="text-sm text-red-600">Lý do từ chối: {post.rejectReason}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -48,6 +52,7 @@ function PostFooter({ post, onClosed }: { post: TalentPost; onClosed: (p: Talent
 
 export default function MyPostsPage() {
   const list = useApi(() => studentApi.myPosts(), [])
+  const paged = usePaged(list.data)
 
   return (
     <>
@@ -63,7 +68,7 @@ export default function MyPostsPage() {
         <ErrorBox message={list.error} onRetry={list.reload} />
       ) : list.data?.length ? (
         <div className="grid gap-4">
-          {list.data.map(p => (
+          {paged.shown.map(p => (
             <PostCard
               key={p.id}
               post={p}
@@ -78,6 +83,7 @@ export default function MyPostsPage() {
           action={<Link to="/student/posts/new" className="btn btn-primary">Đăng tin đầu tiên</Link>}
         />
       )}
+      {paged.pager}
     </>
   )
 }

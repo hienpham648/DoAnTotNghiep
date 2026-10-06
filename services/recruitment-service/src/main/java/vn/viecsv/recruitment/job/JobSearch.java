@@ -66,6 +66,11 @@ public final class JobSearch {
         return type == null ? null : (root, query, cb) -> cb.equal(root.get("employmentType"), type);
     }
 
+    /** true: chỉ tin yêu cầu CV; false: chỉ việc không cần CV. */
+    public static Specification<Job> cvRequired(Boolean required) {
+        return required == null ? null : (root, query, cb) -> cb.equal(root.get("cvRequired"), required);
+    }
+
     /** Loại tin: thường, nổi bật, tuyển gấp. */
     public static Specification<Job> tier(JobTier tier) {
         return tier == null ? null : (root, query, cb) -> cb.equal(root.get("tier"), tier);

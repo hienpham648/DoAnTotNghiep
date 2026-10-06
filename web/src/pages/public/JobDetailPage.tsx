@@ -13,6 +13,7 @@ import { publicApi, studentApi } from '../../lib/endpoints'
 import { daysLeft, deadlineText, formatDate, formatSalary } from '../../lib/format'
 import { APPLICATION_STATUS, EMPLOYMENT_TYPE_LABEL, SALARY_UNIT_LABEL, SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
+import { CompanyRating } from '../../components/Stars'
 import { missingProfileFields } from '../../lib/profile'
 import { useApi } from '../../lib/useApi'
 import type { Job } from '../../types'
@@ -103,7 +104,11 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
               </button>
             </div>
           ) : (
-            <p className="text-amber-700">Chưa có file CV. Bạn vẫn ứng tuyển được, nhưng nên tải CV để tăng cơ hội.</p>
+            <p className="text-amber-700">
+              {job.cvRequired
+                ? 'Tin này yêu cầu CV mà hồ sơ của bạn chưa có file CV. Hãy tải CV lên rồi quay lại ứng tuyển.'
+                : 'Chưa có file CV. Tin này không cần CV nên bạn vẫn ứng tuyển được.'}
+            </p>
           )}
         </div>
         <Link to="/student/profile" state={{ from: `/jobs/${job.id}` }} className="mt-1 inline-block text-xs text-brand-700 hover:underline">
@@ -124,7 +129,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn btn-primary flex-1" disabled={sending}>{sending ? 'Đang gửi…' : 'Gửi hồ sơ'}</button>
+        <button className="btn btn-primary flex-1" disabled={sending || (job.cvRequired && !cv)}>{sending ? 'Đang gửi…' : 'Gửi hồ sơ'}</button>
         <button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>Hủy</button>
       </div>
     </form>
@@ -255,7 +260,7 @@ export default function JobDetailPage() {
       {scrolledPast && (
         <div className="fixed inset-x-0 top-16 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
-            <Avatar role="employer" name={company.name} />
+            <Avatar role="employer" userId={company.id} name={company.name} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-slate-900">{job.title}</p>
               <p className="text-sm font-medium text-brand-700">{formatSalary(job)}</p>
@@ -359,6 +364,7 @@ export default function JobDetailPage() {
                 <InfoCell label="Ngày đăng">{formatDate(job.postedAt)}</InfoCell>
                 <InfoCell label="Hình thức làm việc">{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</InfoCell>
                 <InfoCell label="Hạn nộp hồ sơ">{formatDate(job.deadline)}</InfoCell>
+                <InfoCell label="Yêu cầu CV">{job.cvRequired ? 'Phải có file CV' : 'Không cần CV'}</InfoCell>
                 <InfoCell label="Trả lương theo">{SALARY_UNIT_LABEL[job.salaryUnit].replace(/^./, c => c.toUpperCase())}</InfoCell>
                 <InfoCell label="Số lượng tuyển">{job.slots}</InfoCell>
                 <InfoCell label="Ca làm việc">{shifts}</InfoCell>
@@ -409,9 +415,10 @@ export default function JobDetailPage() {
 
           <aside className="space-y-6 lg:w-96 lg:shrink-0">
             <section className="card flex flex-col items-center p-6 text-center">
-              <Avatar role="employer" name={company.name} size="lg" />
+              <Avatar role="employer" userId={company.id} name={company.name} size="lg" />
               <h2 className="mt-3 text-lg font-semibold">{company.name}</h2>
               {company.verified && <div className="mt-1"><Badge tone="green">Đã xác minh</Badge></div>}
+              <CompanyRating companyId={company.id} />
               <dl className="mt-4 w-full space-y-3 text-left text-sm text-slate-700">
                 {(company.address || company.city) && (
                   <div className="flex gap-2">

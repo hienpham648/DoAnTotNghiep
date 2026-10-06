@@ -6,14 +6,17 @@ import PaymentDialog from '../../components/PaymentDialog'
 import { Badge, EmptyState, ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
-import { formatDate, formatMoney, formatSalary } from '../../lib/format'
+import { daysLeft, formatDate, formatMoney, formatSalary } from '../../lib/format'
 import { JOB_STATUS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
+import { usePaged } from '../../lib/usePaged'
 
 export default function EmployerJobsPage() {
   const jobs = useApi(() => employerApi.jobs(), [])
+  const paged = usePaged(jobs.data)
   const location = useLocation()
   const justCreated = (location.state as { created?: boolean } | null)?.created
+  const justUpdated = (location.state as { updated?: boolean } | null)?.updated
   const [actionError, setActionError] = useState('')
   // Tin đang mở hộp thoại thanh toán
   const [payingJobId, setPayingJobId] = useState<number | null>(null)
@@ -48,6 +51,9 @@ export default function EmployerJobsPage() {
           <Notice>Đã gửi tin tuyển dụng. Khi quản trị viên duyệt xong, bạn sẽ nhận thông báo để thanh toán phí đăng tin (tin miễn phí thì hiển thị ngay).</Notice>
         </div>
       )}
+      {justUpdated && (
+        <div className="mb-4"><Notice>Đã lưu thay đổi. Tin đang chờ quản trị viên duyệt lại.</Notice></div>
+      )}
       {actionError && <div className="mb-4"><ErrorBox message={actionError} /></div>}
 
       {jobs.loading ? (
@@ -69,8 +75,10 @@ export default function EmployerJobsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {jobs.data.map(({ job, applicants, accepted }) => {
-                const s = JOB_STATUS[job.status]
+              {paged.shown.map(({ job, applicants, accepted }) => {
+                // Tin đã duyệt nhưng quá hạn nộp thì không còn hiển thị cho sinh viên: ghi rõ là hết hạn
+                const expired = job.status === 'approved' && daysLeft(job.deadline) < 0
+                const s = expired ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
                 const isPublic = job.status === 'approved' || job.status === 'closed'
                 const awaiting = job.status === 'awaiting_payment'
                 return (
@@ -96,15 +104,17 @@ export default function EmployerJobsPage() {
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{formatDate(job.deadline)}</td>
                     <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2 *:whitespace-nowrap">
                         {awaiting ? (
                           <>
                             <button type="button" className="btn btn-primary btn-sm" onClick={() => setPayingJobId(job.id)}>Thanh toán</button>
+                            <Link to={`/employer/jobs/${job.id}/edit`} className="btn btn-outline btn-sm">Sửa</Link>
                             <button type="button" className="btn btn-outline btn-sm" onClick={() => void close(job.id)}>Hủy tin</button>
                           </>
                         ) : (
                           <>
                             <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-outline btn-sm">Ứng viên</Link>
+                            {job.status !== 'closed' && <Link to={`/employer/jobs/${job.id}/edit`} className="btn btn-outline btn-sm">Sửa</Link>}
                             {job.status === 'approved' && (
                               <button type="button" className="btn btn-danger btn-sm" onClick={() => void close(job.id)}>Đóng tin</button>
                             )}
@@ -128,6 +138,7 @@ export default function EmployerJobsPage() {
           onPaid={jobs.reload}
         />
       )}
+      {paged.pager}
     </>
   )
 }

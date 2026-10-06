@@ -39,6 +39,9 @@ public class SecurityConfig {
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/resend-otp",
                                 "/api/auth/forgot-password", "/api/auth/forgot-password/verify", "/api/auth/reset-password",
                                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        // Ảnh đại diện: chỉ sinh viên, nhà tuyển dụng đổi ảnh của mình; xem ảnh thì ai cũng xem được
+                        .requestMatchers("/api/avatars/me").hasAnyRole("student", "employer")
+                        .requestMatchers(HttpMethod.GET, "/api/avatars/*").permitAll()
                         // Phân quyền theo vai trò (lấy từ claim "role" trong access token)
                         .requestMatchers("/api/student/**").hasRole("student")
                         .requestMatchers("/api/employer/**").hasRole("employer")

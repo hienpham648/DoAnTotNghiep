@@ -16,8 +16,8 @@ export function expectedSalaryText(p: Pick<TalentPost, 'expectedSalary' | 'salar
 export default function PostCard({ post, footer }: { post: TalentPost; footer?: ReactNode }) {
   const study = [post.major, post.studyYear && `năm ${post.studyYear}`, post.school].filter(Boolean).join(' · ')
   return (
-    <article className="card flex gap-4 p-4 transition-shadow hover:shadow-md sm:p-5">
-      <Avatar role="student" name={post.studentName} />
+    <article className="card flex min-w-0 gap-4 p-4 transition-shadow hover:shadow-md sm:p-5">
+      <Avatar role="student" userId={post.studentId} name={post.studentName} />
       <div className="min-w-0 flex-1">
         {/* Chỉ tin đã duyệt mới có trang chi tiết công khai */}
         {post.status === 'approved'

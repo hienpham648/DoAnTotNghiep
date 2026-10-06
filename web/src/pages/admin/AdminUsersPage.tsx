@@ -6,7 +6,7 @@ import { errorMessage } from '../../lib/api'
 import { adminApi, adminSupportApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { ROLE_LABEL, USER_STATUS } from '../../lib/labels'
-import { useApi } from '../../lib/useApi'
+import { usePagedApi } from '../../lib/usePaged'
 import type { Role, UserRow } from '../../types'
 
 /** Nút khóa / mở khóa tài khoản (dùng ở trang Người dùng và hộp thư hỗ trợ). */
@@ -143,7 +143,7 @@ export default function AdminUsersPage() {
     return () => clearTimeout(t)
   }, [qInput])
 
-  const users = useApi(() => adminApi.users(role || undefined, q), [role, q])
+  const users = usePagedApi((page, size) => adminApi.usersPage(role || undefined, q, page, size), [role, q])
 
   return (
     <>
@@ -213,6 +213,7 @@ export default function AdminUsersPage() {
           </table>
         </div>
       )}
+      {users.pager}
     </>
   )
 }

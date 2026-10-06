@@ -3,6 +3,7 @@ package vn.viecsv.recruitment.payment;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +18,8 @@ import vn.viecsv.recruitment.job.JobRepository;
 import vn.viecsv.recruitment.notification.NotificationService;
 import vn.viecsv.recruitment.payment.Payment.PaymentStatus;
 import vn.viecsv.recruitment.payment.PaymentDtos.PaymentInfo;
+import vn.viecsv.recruitment.payment.PaymentDtos.PaymentList;
+import vn.viecsv.recruitment.payment.PaymentDtos.PaymentRow;
 import vn.viecsv.recruitment.payment.PaymentGateway.GatewayStatus;
 
 /**
@@ -99,6 +102,69 @@ public class PaymentService {
         String back = webUrl + "/employer/jobs?payment=" + payment.getId();
         payment.attachLink(gateway.createLink(orderCode, amount, description, back, back, expiresAt));
         return PaymentInfo.from(payment);
+    }
+
+    /**
+     * Bỏ các mã thanh toán đang chờ của một tin, gọi khi nhà tuyển dụng sửa tin đang chờ thanh toán
+     * (tin phải duyệt lại, loại tin và số tiền có thể đổi). Trước khi bỏ có hỏi cổng thanh toán lần cuối:
+     * nếu tiền vừa về thì ghi nhận, tin thành "đã thanh toán" và bên gọi xử lý theo trạng thái mới.
+     */
+    @Transactional
+    public void closePending(Long jobId) {
+        for (Payment p : payments.findByJob_IdAndStatus(jobId, PaymentStatus.pending)) {
+            try {
+                retire(p);
+            } catch (ApiException e) {
+                // Không hỏi được cổng thanh toán (mất mạng, chưa cấu hình): vẫn bỏ mã, mã tự hết hạn sau 15 phút
+                log.warn("Không kiểm tra được mã thanh toán {} trước khi bỏ: {}", p.getId(), e.getMessage());
+                p.close(PaymentStatus.cancelled);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- lịch sử giao dịch
+
+    /** Lịch sử thanh toán của một nhà tuyển dụng, mới nhất trước. */
+    @Transactional
+    public List<PaymentRow> history(Long companyId) {
+        List<Payment> list = payments.findByCompanyIdOrderByCreatedAtDesc(companyId);
+        settleExpired(list);
+        return list.stream().map(PaymentRow::from).toList();
+    }
+
+    /** Giao dịch của mọi nhà tuyển dụng cho quản trị viên (300 giao dịch gần nhất), lọc theo trạng thái nếu có. */
+    @Transactional
+    public PaymentList all(PaymentStatus status) {
+        // Chốt các giao dịch quá hạn trước khi lọc, để giao dịch vừa chuyển sang "hết hạn" nằm đúng tab
+        settleExpired(payments.findTop300ByStatusOrderByCreatedAtDesc(PaymentStatus.pending));
+        List<Payment> list = status == null
+                ? payments.findTop300ByOrderByCreatedAtDesc()
+                : payments.findTop300ByStatusOrderByCreatedAtDesc(status);
+        return new PaymentList(list.stream().map(PaymentRow::from).toList(),
+                payments.sumAmountByStatus(PaymentStatus.paid), payments.countByStatus(PaymentStatus.paid), payments.count());
+    }
+
+    /**
+     * Giao dịch còn ghi "đang chờ" nhưng mã đã quá hạn (người dùng tắt trang giữa chừng nên không ai hỏi lại):
+     * hỏi cổng thanh toán một lần để chốt là đã trả hay hết hạn. Mỗi lần gọi chốt tối đa 5 giao dịch, để một trang
+     * lịch sử không kéo theo quá nhiều lời gọi ra ngoài; cổng thanh toán không trả lời thì để lần sau.
+     */
+    private void settleExpired(List<Payment> list) {
+        Instant now = Instant.now();
+        list.stream()
+                .filter(p -> p.isPending() && p.getExpiresAt().isBefore(now))
+                .limit(5)
+                .forEach(p -> {
+                    try {
+                        sync(p);
+                        // Cổng thanh toán vẫn báo "đang chờ" dù đã quá hạn từ lâu: coi là hết hạn
+                        if (p.isPending() && p.getExpiresAt().isBefore(now.minus(Duration.ofMinutes(10)))) {
+                            p.close(PaymentStatus.expired);
+                        }
+                    } catch (ApiException e) {
+                        log.warn("Chưa chốt được giao dịch quá hạn {}: {}", p.getId(), e.getMessage());
+                    }
+                });
     }
 
     /** Web hỏi định kỳ khi đang mở mã QR: giao dịch đã được thanh toán chưa. */

@@ -1,5 +1,5 @@
-import { Briefcase, ChevronRight, FileX, Flame, MapPinned, Search, Sparkles, TrendingUp } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { Briefcase, ChevronRight, FileX, Flame, MapPinned, Search, Star, TrendingUp } from 'lucide-react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompactJobCard } from '../../components/JobCard'
 import PostCard from '../../components/PostCard'
@@ -8,6 +8,58 @@ import { useAuth } from '../../context/AuthContext'
 import CitySelect, { useCities } from '../../components/CitySelect'
 import { publicApi, talentApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
+import type { JobTier } from '../../types'
+
+/**
+ * Một mục tin trả phí ở trang chủ: tiêu đề, dải chọn thành phố và tối đa 9 thẻ việc làm của loại tin đó.
+ * Tin tuyển gấp xếp tin sắp hết hạn trước; tin nổi bật xếp tin mới trước.
+ */
+function TierSection({ tier, title, icon, cities }: { tier: JobTier; title: string; icon: ReactNode; cities: string[] }) {
+  const [city, setCity] = useState('')
+  const jobs = useApi(
+    () => publicApi.jobs({ tier, sort: tier === 'urgent' ? 'deadline' : 'new', city, limit: 9 }),
+    [tier, city],
+  )
+  const name = title.toLowerCase()
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-10">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl">{icon}{title}</h2>
+        <Link to={`/jobs?tier=${tier}`} className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
+      </div>
+
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Lọc theo địa điểm">
+        {['', ...cities].map(c => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={city === c}
+            onClick={() => setCity(c)}
+            className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+              city === c
+                ? 'border-brand-600 bg-brand-600 text-on-brand'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50'
+            }`}
+          >
+            {c || 'Tất cả'}
+          </button>
+        ))}
+      </div>
+
+      {jobs.loading && !jobs.data ? (
+        <Loading />
+      ) : jobs.error ? (
+        <ErrorBox message={jobs.error} onRetry={jobs.reload} />
+      ) : jobs.data?.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {jobs.data.map(job => <CompactJobCard key={job.id} job={job} />)}
+        </div>
+      ) : (
+        <EmptyState title={city ? `Chưa có ${name} nào ở ${city}` : `Chưa có ${name} nào`} />
+      )}
+    </section>
+  )
+}
 
 export default function HomePage() {
   const { user } = useAuth()
@@ -16,9 +68,6 @@ export default function HomePage() {
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
-  // Thành phố đang lọc ở khối "Việc làm tuyển gấp"
-  const [urgentCity, setUrgentCity] = useState('')
-  const urgent = useApi(() => publicApi.jobs({ tier: 'urgent', sort: 'deadline', city: urgentCity, limit: 9 }), [urgentCity])
   const categories = useApi(() => publicApi.categories(), [])
   const talents = useApi(() => talentApi.search({ limit: 4 }), [])
 
@@ -72,11 +121,7 @@ export default function HomePage() {
 
           <div className="flex gap-3 lg:row-span-2 lg:flex-col">
             <Link to="/jobs/near" className={quickLink}><MapPinned className="h-5 w-5" />Việc gần tôi</Link>
-            {user?.role === 'student' ? (
-              <Link to="/student/recommended" className={quickLink}><Sparkles className="h-5 w-5" />Gợi ý cho bạn</Link>
-            ) : (
-              <Link to="/jobs" className={quickLink}><FileX className="h-5 w-5" />Việc không cần CV</Link>
-            )}
+            <Link to="/jobs?cv=none" className={quickLink}><FileX className="h-5 w-5" />Việc không cần CV</Link>
           </div>
 
           {/* Chỉ hiện những nút vừa một hàng: nút không đủ chỗ rớt xuống hàng dưới và bị ẩn (cao đúng một hàng) */}
@@ -126,45 +171,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Việc làm tuyển gấp: tin loại "tuyển gấp" (nhà tuyển dụng trả phí), tin sắp hết hạn xếp trước */}
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl">
-            <Flame className="h-6 w-6 text-amber-700" />Việc làm tuyển gấp
-          </h2>
-          <Link to="/jobs?tier=urgent" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
-        </div>
-
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Lọc theo địa điểm">
-          {['', ...cities].map(c => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={urgentCity === c}
-              onClick={() => setUrgentCity(c)}
-              className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                urgentCity === c
-                  ? 'border-brand-600 bg-brand-600 text-on-brand'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50'
-              }`}
-            >
-              {c || 'Tất cả'}
-            </button>
-          ))}
-        </div>
-
-        {urgent.loading && !urgent.data ? (
-          <Loading />
-        ) : urgent.error ? (
-          <ErrorBox message={urgent.error} onRetry={urgent.reload} />
-        ) : urgent.data?.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {urgent.data.map(job => <CompactJobCard key={job.id} job={job} />)}
-          </div>
-        ) : (
-          <EmptyState title={urgentCity ? `Chưa có tin tuyển gấp nào ở ${urgentCity}` : 'Chưa có tin tuyển gấp nào'} />
-        )}
-      </section>
+      {/* Hai mục tin trả phí: tuyển gấp (tin sắp hết hạn xếp trước) và nổi bật (tin mới xếp trước) */}
+      <TierSection tier="urgent" title="Việc làm tuyển gấp" icon={<Flame className="h-6 w-6 text-amber-700" />} cities={cities} />
+      <TierSection tier="featured" title="Việc làm nổi bật" icon={<Star className="h-6 w-6 text-amber-700" />} cities={cities} />
 
       {/* Tin tìm việc sinh viên tự đăng (đã duyệt) */}
       <section className="mx-auto max-w-6xl px-4 pb-12">

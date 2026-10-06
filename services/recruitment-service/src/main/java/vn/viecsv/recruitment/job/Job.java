@@ -89,6 +89,14 @@ public class Job {
     @Column(name = "employment_type", nullable = false)
     private EmploymentType employmentType = EmploymentType.part_time;
 
+    /** Số lượt xem trang chi tiết tin (JobViews tăng số này, đã lọc xem lại trong 30 phút) */
+    @Column(name = "view_count", nullable = false)
+    private int viewCount;
+
+    /** Tin yêu cầu ứng viên có file CV trong hồ sơ; false là việc không cần CV */
+    @Column(name = "cv_required", nullable = false)
+    private boolean cvRequired;
+
     /** Loại tin: thường, nổi bật, tuyển gấp */
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -116,6 +124,10 @@ public class Job {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    /** Nội dung tin (JSON) ngay trước khi nhà tuyển dụng sửa, để quản trị viên so sánh khi duyệt lại; xem JobChanges */
+    @Column(name = "previous_version")
+    private String previousVersion;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -133,7 +145,7 @@ public class Job {
     public Job(Company company, Category category, String title, String description, String requirements,
                String benefits, String city, String address, int salaryMin, int salaryMax, SalaryUnit salaryUnit,
                int slots, LocalDate deadline, Double latitude, Double longitude, Set<JobShift> shifts,
-               EmploymentType employmentType, JobTier tier, Instant createdAt) {
+               EmploymentType employmentType, JobTier tier, boolean cvRequired, Instant createdAt) {
         this.company = company;
         this.category = category;
         this.title = title;
@@ -152,12 +164,76 @@ public class Job {
         this.shifts = new LinkedHashSet<>(shifts);
         this.employmentType = employmentType;
         this.tier = tier;
+        this.cvRequired = cvRequired;
         this.createdAt = createdAt;
     }
 
     /** Đang tuyển và còn hạn nộp: sinh viên thấy và ứng tuyển được. */
     public boolean isOpen(LocalDate today) {
         return status == JobStatus.approved && !deadline.isBefore(today);
+    }
+
+    /** Tin đã trả phí hoặc dùng lượt miễn phí: duyệt lại sau khi sửa thì không thu phí lần nữa. */
+    public boolean isPaidFor() {
+        return freePost || paidAt != null;
+    }
+
+    /** Nhà tuyển dụng sửa nội dung tin. Loại tin và hạn nộp đổi bằng changeTierAndDeadline (chỉ khi tin chưa tính phí). */
+    public void update(Category category, String title, String description, String requirements, String benefits,
+                       String city, String address, int salaryMin, int salaryMax, SalaryUnit salaryUnit, int slots,
+                       Double latitude, Double longitude, Set<JobShift> shifts, EmploymentType employmentType,
+                       boolean cvRequired) {
+        this.category = category;
+        this.title = title;
+        this.description = description;
+        this.requirements = requirements;
+        this.benefits = benefits;
+        this.city = city;
+        this.address = address;
+        this.salaryMin = salaryMin;
+        this.salaryMax = salaryMax;
+        this.salaryUnit = salaryUnit;
+        this.slots = (short) slots;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.shifts.retainAll(shifts);
+        this.shifts.addAll(shifts);
+        this.employmentType = employmentType;
+        this.cvRequired = cvRequired;
+    }
+
+    public void changeTierAndDeadline(JobTier tier, LocalDate deadline) {
+        this.tier = tier;
+        this.deadline = deadline;
+    }
+
+    /**
+     * Ghi nhớ nội dung trước khi sửa. Chỉ ghi lần đầu: sửa tiếp nhiều lần trước khi được duyệt lại thì
+     * vẫn giữ bản mà quản trị viên đã xem.
+     */
+    public void rememberVersion(String snapshot) {
+        if (previousVersion == null) {
+            previousVersion = snapshot;
+        }
+    }
+
+    public String getPreviousVersion() { return previousVersion; }
+
+    /** Sau khi sửa: tin quay về chờ quản trị viên duyệt (tin đang hiển thị thì tạm ẩn cho tới khi được duyệt lại). */
+    public void resubmit() {
+        status = JobStatus.pending;
+        rejectReason = null;
+        reviewedBy = null;
+        reviewedAt = null;
+    }
+
+    /** Duyệt lại một tin đã tính phí: hiển thị ngay. */
+    public void approve(Long adminId, Instant now) {
+        status = JobStatus.approved;
+        rejectReason = null;
+        reviewedBy = adminId;
+        reviewedAt = now;
+        previousVersion = null;
     }
 
     /** Duyệt và hiển thị ngay, không thu phí: tin dùng lượt miễn phí của tài khoản. */
@@ -167,6 +243,7 @@ public class Job {
         rejectReason = null;
         reviewedBy = adminId;
         reviewedAt = now;
+        previousVersion = null;
     }
 
     /** Duyệt nội dung; tin chỉ hiển thị sau khi nhà tuyển dụng thanh toán phí đăng tin. */
@@ -175,6 +252,7 @@ public class Job {
         rejectReason = null;
         reviewedBy = adminId;
         reviewedAt = now;
+        previousVersion = null;
     }
 
     /** Đã nhận tiền: tin bắt đầu hiển thị (trừ khi nhà tuyển dụng đã tự đóng tin trước đó). */
@@ -190,6 +268,7 @@ public class Job {
         rejectReason = reason;
         reviewedBy = adminId;
         reviewedAt = now;
+        previousVersion = null;
     }
 
     public void close() {
@@ -213,6 +292,8 @@ public class Job {
     public Double getLatitude() { return latitude; }
     public Double getLongitude() { return longitude; }
     public EmploymentType getEmploymentType() { return employmentType; }
+    public int getViewCount() { return viewCount; }
+    public boolean isCvRequired() { return cvRequired; }
     public JobTier getTier() { return tier; }
     public boolean isFreePost() { return freePost; }
     public Instant getPaidAt() { return paidAt; }

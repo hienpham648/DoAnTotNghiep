@@ -6,6 +6,7 @@ import { adminApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { JOB_STATUS, REPORT_STATUS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
+import { usePaged } from '../../lib/usePaged'
 import type { JobReport, ReportStatus } from '../../types'
 
 function ReportCard({ report, onDone }: { report: JobReport; onDone: () => void }) {
@@ -106,6 +107,7 @@ const TABS: ReportStatus[] = ['pending', 'resolved', 'dismissed']
 export default function AdminReportsPage() {
   const [tab, setTab] = useState<ReportStatus>('pending')
   const list = useApi(() => adminApi.reports(tab), [tab])
+  const paged = usePaged(list.data, 10, tab)
 
   return (
     <>
@@ -134,11 +136,12 @@ export default function AdminReportsPage() {
         <ErrorBox message={list.error} onRetry={list.reload} />
       ) : list.data?.length ? (
         <ul className="space-y-3">
-          {list.data.map(r => <ReportCard key={r.id} report={r} onDone={list.reload} />)}
+          {paged.shown.map(r => <ReportCard key={r.id} report={r} onDone={list.reload} />)}
         </ul>
       ) : (
         <EmptyState title="Không có báo xấu nào" />
       )}
+      {paged.pager}
     </>
   )
 }

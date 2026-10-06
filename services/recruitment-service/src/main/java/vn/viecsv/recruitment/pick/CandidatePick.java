@@ -37,6 +37,10 @@ public class CandidatePick {
     @JoinColumn(name = "post_id")
     private StudentPost post;
 
+    /** Thời điểm nhà tuyển dụng xác nhận sinh viên đã làm xong; có rồi thì hai bên mới đánh giá nhau được */
+    @Column(name = "employer_done_at")
+    private Instant employerDoneAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -49,6 +53,12 @@ public class CandidatePick {
         this.post = post;
         this.createdAt = createdAt;
     }
+
+    public void confirmDone(Instant now) {
+        employerDoneAt = now;
+    }
+
+    public Instant getEmployerDoneAt() { return employerDoneAt; }
 
     public Long getId() { return id; }
     public Company getCompany() { return company; }

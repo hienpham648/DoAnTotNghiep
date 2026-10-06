@@ -19,13 +19,41 @@ public class NotificationService {
                                    Instant createdAt) {
     }
 
+    /** email: địa chỉ sẽ nhận thư (email đăng nhập của tài khoản). */
+    public record EmailSettingView(boolean enabled, String email) {
+    }
+
+    public record EmailSettingRequest(boolean enabled) {
+    }
+
     private final NotificationRepository notifications;
     private final UserRepository users;
+    private final EmailSettingRepository emailSettings;
 
-    public NotificationService(NotificationRepository notifications, UserRepository users) {
+    public NotificationService(NotificationRepository notifications, UserRepository users,
+                               EmailSettingRepository emailSettings) {
         this.notifications = notifications;
         this.users = users;
+        this.emailSettings = emailSettings;
     }
+
+    // ---------------------------------------------------------------- email khi có việc quan trọng
+
+    @Transactional(readOnly = true)
+    public EmailSettingView emailSetting(Long userId) {
+        boolean enabled = emailSettings.findById(userId).map(EmailSetting::isEnabled).orElse(true);
+        return new EmailSettingView(enabled, users.findById(userId).map(u -> u.getEmail()).orElse(null));
+    }
+
+    @Transactional
+    public EmailSettingView setEmailSetting(Long userId, boolean enabled) {
+        Instant now = Instant.now();
+        emailSettings.findById(userId).ifPresentOrElse(s -> s.set(enabled, now),
+                () -> emailSettings.save(new EmailSetting(userId, enabled, now)));
+        return new EmailSettingView(enabled, users.findById(userId).map(u -> u.getEmail()).orElse(null));
+    }
+
+    // ---------------------------------------------------------------- thông báo ở cái chuông
 
     /** Gửi thông báo cho một người. */
     @Transactional

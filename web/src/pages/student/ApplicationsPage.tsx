@@ -7,6 +7,7 @@ import { studentApi } from '../../lib/endpoints'
 import { formatDate, formatSalary } from '../../lib/format'
 import { APPLICATION_STATUS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
+import { usePaged } from '../../lib/usePaged'
 import type { ApplicationStatus } from '../../types'
 
 const TABS: { value: ApplicationStatus | 'all'; label: string }[] = [
@@ -33,6 +34,7 @@ export default function ApplicationsPage() {
 
   const mine = apps.data ?? []
   const shown = tab === 'all' ? mine : mine.filter(a => a.status === tab)
+  const paged = usePaged(shown, 10, tab)
 
   return (
     <>
@@ -70,12 +72,12 @@ export default function ApplicationsPage() {
         />
       ) : (
         <ul className="space-y-3">
-          {shown.map(app => {
+          {paged.shown.map(app => {
             const status = APPLICATION_STATUS[app.status]
             return (
               <li key={app.id} className="card p-4 sm:p-5">
                 <div className="flex gap-4">
-                  <Avatar role="employer" name={app.job.companyName} />
+                  <Avatar role="employer" userId={app.job.companyId} name={app.job.companyName} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -109,6 +111,7 @@ export default function ApplicationsPage() {
           })}
         </ul>
       )}
+      {paged.pager}
     </>
   )
 }

@@ -29,7 +29,26 @@ function pin(color: string, size = 28) {
   })
 }
 
-export const jobIcon = pin('#1a66cc')
+// Ghim việc làm màu đỏ, để nổi trên nền bản đồ và không lẫn với chấm xanh "vị trí của tôi"
+const JOB_COLOR = '#dc2626'
+export const jobIcon = pin(JOB_COLOR)
+
+/**
+ * Ghim cho một địa điểm có nhiều việc làm (cùng tọa độ): to hơn và có số việc ở giữa,
+ * để người xem biết ở đó có mấy việc thay vì chỉ thấy một ghim che các ghim khác.
+ */
+export function jobCountIcon(count: number) {
+  const size = 36
+  return L.divIcon({
+    className: '',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size],
+    popupAnchor: [0, -size],
+    html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${JOB_COLOR}" stroke="white" stroke-width="1.2">
+      <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>
+      <text x="12" y="13.2" text-anchor="middle" font-size="${count > 9 ? 6.5 : 8}" font-weight="700" font-family="Arial, sans-serif" fill="white" stroke="none">${count > 99 ? '99+' : count}</text></svg>`,
+  })
+}
 export const selectedIcon = pin('#dc2626', 34)
 
 // Chấm xanh dương cho "vị trí của tôi"

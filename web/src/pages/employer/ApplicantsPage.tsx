@@ -2,6 +2,7 @@ import { ArrowLeft, FileText, Mail, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
+import { StudentRating } from '../../components/Stars'
 import { Badge, EmptyState, Loading, Notice, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
@@ -9,6 +10,7 @@ import { formatDate } from '../../lib/format'
 import { APPLICATION_STATUS } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
+import { usePaged } from '../../lib/usePaged'
 import type { Applicant } from '../../types'
 
 function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean; onReviewed: () => void }) {
@@ -34,6 +36,7 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold text-slate-900">{app.studentName}</p>
+          <StudentRating studentId={app.studentId} average={app.rating} count={app.reviewCount} />
           <p className="text-sm text-slate-500">{[app.major, app.school].filter(Boolean).join(' · ') || 'Chưa cập nhật trường, ngành'}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -64,8 +67,9 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
       )}
       {/* Nhận (chốt) ứng viên rồi mới nhắn tin trước được; sinh viên nhắn trước thì trả lời ở mục Tin nhắn */}
       {app.status === 'accepted' && (
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap gap-2">
           <ChatButton applicationId={app.id} label="Nhắn tin cho ứng viên" className="btn btn-primary btn-sm" />
+          <Link to="/employer/reviews" className="btn btn-outline btn-sm">Xác nhận làm xong, đánh giá</Link>
         </div>
       )}
 
@@ -99,6 +103,7 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
 export default function ApplicantsPage() {
   const { id } = useParams()
   const data = useApi(() => employerApi.applicants(id!), [id])
+  const paged = usePaged(data.data?.applicants)
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) {
@@ -117,11 +122,12 @@ export default function ApplicantsPage() {
       {full && <div className="mb-4"><Notice tone="amber">Tin đã nhận đủ người. Bạn có thể đóng tin để không nhận thêm hồ sơ.</Notice></div>}
       {applicants.length ? (
         <ul className="space-y-3">
-          {applicants.map(a => <ApplicantRow key={a.id} app={a} full={full} onReviewed={data.reload} />)}
+          {paged.shown.map(a => <ApplicantRow key={a.id} app={a} full={full} onReviewed={data.reload} />)}
         </ul>
       ) : (
         <EmptyState title="Chưa có ứng viên" description="Hồ sơ ứng tuyển sẽ hiển thị tại đây." />
       )}
+      {paged.pager}
     </>
   )
 }

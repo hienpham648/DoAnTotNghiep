@@ -12,8 +12,9 @@ public final class PickDtos {
     }
 
     /** conversationId: cuộc trò chuyện với sinh viên này (null khi dịch vụ nhắn tin tạm thời không trả lời). */
-    public record PickView(Long id, String studentName, String school, String major, Long postId, String postTitle,
-                           boolean postOpen, Instant pickedAt, Long conversationId) {
+    public record PickView(Long id, Long studentId, String studentName, String school, String major, Long postId, String postTitle,
+                           boolean postOpen, Instant pickedAt, Long conversationId,
+                           Double rating, long reviewCount) {
     }
 
     /**

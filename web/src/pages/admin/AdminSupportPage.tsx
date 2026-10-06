@@ -25,7 +25,7 @@ function ThreadList({ items, activeId }: { items: SupportThread[]; activeId?: nu
               className={`flex gap-3 px-4 py-3 ${active ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
               aria-current={active ? 'page' : undefined}
             >
-              <Avatar role={t.role === 'employer' ? 'employer' : 'student'} name={t.userName} />
+              <Avatar role={t.role === 'employer' ? 'employer' : 'student'} userId={t.userId} name={t.userName} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className={`truncate text-sm ${t.unread ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>{t.userName}</span>
@@ -61,7 +61,7 @@ function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () =>
           <ArrowLeft className="h-5 w-5" />
           <span className="sr-only">Danh sách</span>
         </Link>
-        <Avatar role={thread.role === 'employer' ? 'employer' : 'student'} name={thread.userName} />
+        <Avatar role={thread.role === 'employer' ? 'employer' : 'student'} userId={thread.userId} name={thread.userName} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words text-slate-900">{thread.userName}</p>
           <p className="text-xs break-all text-slate-500">{ROLE_LABEL[thread.role]} · {thread.email}</p>

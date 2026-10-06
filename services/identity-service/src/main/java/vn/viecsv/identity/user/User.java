@@ -62,6 +62,13 @@ public class User {
     private String chatLockReason;
 
     // Database tự đặt khi thêm dòng
+    /** Khóa file ảnh đại diện trong kho lưu file; null là dùng hình mặc định theo vai trò */
+    @Column(name = "avatar_key")
+    private String avatarKey;
+
+    @Column(name = "avatar_type")
+    private String avatarType;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -113,6 +120,18 @@ public class User {
     public boolean isChatLocked() { return chatLockedAt != null; }
     public String getChatLockReason() { return chatLockReason; }
 
+    public void setAvatar(String key, String type) {
+        this.avatarKey = key;
+        this.avatarType = type;
+    }
+
+    public void clearAvatar() {
+        this.avatarKey = null;
+        this.avatarType = null;
+    }
+
+    public String getAvatarKey() { return avatarKey; }
+    public String getAvatarType() { return avatarType; }
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }

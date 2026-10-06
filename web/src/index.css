@@ -22,8 +22,17 @@
  * không phải sửa từng trang: "trắng" thành nền thẻ tối, thang xám đảo chiều,
  * các màu nền nhạt (xanh, vàng, đỏ) thành nền tối, màu chữ đậm thành màu sáng hơn.
  */
+/* Màu của các chuỗi số liệu trong biểu đồ (components/ColumnChart.tsx). Chế độ tối dùng bậc màu riêng bên dưới. */
+:root {
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+}
+
 .dark {
   color-scheme: dark;
+
+  --viz-1: #3987e5;
+  --viz-2: #d95926;
 
   --color-white: #161c24;
 

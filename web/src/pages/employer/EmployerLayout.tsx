@@ -7,7 +7,7 @@ import { employerApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 
 /** Các trang vẫn dùng được khi doanh nghiệp chưa được xác minh. */
-const ALWAYS_OPEN = ['/employer', '/employer/profile', '/employer/support', '/employer/password']
+const ALWAYS_OPEN = ['/employer', '/employer/profile', '/employer/support', '/employer/feedback', '/employer/password']
 
 const CompanyStatusContext = createContext<{ reload: () => void } | null>(null)
 

@@ -12,6 +12,11 @@ function loadCities() {
   return cache
 }
 
+/** Bỏ danh sách đã tải, để lần dùng sau lấy lại từ server (gọi sau khi quản trị viên sửa danh mục). */
+export function resetCities() {
+  cache = null
+}
+
 export function useCities() {
   const [cities, setCities] = useState<string[]>([])
   useEffect(() => {

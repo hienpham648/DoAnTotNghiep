@@ -2,6 +2,7 @@ package vn.viecsv.identity.admin;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.viecsv.common.web.Paging;
 import vn.viecsv.common.MessageResponse;
 import vn.viecsv.identity.admin.AdminDtos.CompanyInfo;
 import vn.viecsv.identity.admin.AdminDtos.LockRequest;
@@ -46,10 +48,17 @@ public class AdminUserController {
         return service.rejectCompany(me(jwt), id, req.reason());
     }
 
+    /**
+     * Danh sách người dùng, lọc theo vai trò và từ khóa. Gửi page (từ 1) thì trả một trang kèm tổng số người
+     * trong header X-Total-Count. Tên hiển thị nằm ở ba bảng hồ sơ khác nhau nên việc lọc theo tên làm bằng mã Java,
+     * rồi mới cắt trang.
+     */
     @GetMapping("/users")
-    public List<UserRow> users(@RequestParam(required = false) UserRole role,
-                               @RequestParam(required = false) String q) {
-        return service.users(role, q);
+    public ResponseEntity<List<UserRow>> users(@RequestParam(required = false) UserRole role,
+                                               @RequestParam(required = false) String q,
+                                               @RequestParam(required = false) Integer page,
+                                               @RequestParam(defaultValue = "10") int size) {
+        return Paging.slice(service.users(role, q), page, size);
     }
 
     @PostMapping("/users/{id}/lock")

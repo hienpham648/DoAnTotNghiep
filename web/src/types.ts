@@ -13,6 +13,9 @@ export type PaymentStatus = 'pending' | 'paid' | 'cancelled' | 'expired'
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled'
 // Báo xấu tin tuyển dụng: chờ xem xét, đã xử lý (gỡ tin), đã bỏ qua
 export type ReportStatus = 'pending' | 'resolved' | 'dismissed'
+// Góp ý của nhà tuyển dụng: đề xuất ngành nghề mới hoặc góp ý khác; chờ xem, đã tiếp nhận, không tiếp nhận
+export type FeedbackKind = 'category' | 'city' | 'other'
+export type FeedbackStatus = 'pending' | 'accepted' | 'declined'
 export type UserStatus = 'active' | 'locked' | 'unverified'
 
 export interface CurrentUser {
@@ -79,6 +82,17 @@ export interface Job {
   price: number
   // Tin dùng lượt miễn phí của tài khoản
   freePost: boolean
+  // Tin yêu cầu ứng viên có file CV; false là việc không cần CV
+  cvRequired: boolean
+}
+
+/** Một trang kết quả tìm việc. total: tổng số tin khớp trên mọi trang; page bắt đầu từ 1. */
+export interface JobPage {
+  items: Job[]
+  total: number
+  page: number
+  size: number
+  totalPages: number
 }
 
 export interface JobDetail {
@@ -161,6 +175,10 @@ export interface Applicant {
   major: string | null
   availability: Shift[]
   cvFileName: string | null
+  studentId: number
+  // Điểm trung bình các nhà tuyển dụng đã đánh giá sinh viên này (null khi chưa có) và số lượt
+  rating: number | null
+  reviewCount: number
 }
 
 export interface EmployerDashboard {
@@ -220,19 +238,6 @@ export interface UserRow {
   chatLockReason: string | null
 }
 
-// Việc làm gợi ý cho sinh viên: điểm phù hợp (0–100) và lý do
-export interface Recommendation {
-  job: Job
-  score: number
-  reasons: string[]
-}
-
-export interface Recommendations {
-  // Thông tin hồ sơ còn thiếu làm gợi ý kém chính xác
-  missing: ('city' | 'major')[]
-  items: Recommendation[]
-}
-
 // Tin tìm việc của sinh viên (không có email, SĐT, CV: nhà tuyển dụng lấy qua API riêng)
 export interface TalentPost {
   id: number
@@ -248,6 +253,7 @@ export interface TalentPost {
   postedAt: string
   status: JobStatus
   rejectReason: string | null
+  studentId: number
   studentName: string
   school: string | null
   major: string | null
@@ -265,6 +271,7 @@ export interface TalentContact {
 // Nhắn tin giữa sinh viên và nhà tuyển dụng (nhìn từ phía người đang đăng nhập)
 export interface Conversation {
   id: number
+  partnerId: number
   partnerName: string
   partnerDetail: string | null
   partnerCompanyId: number | null // sinh viên xem: id nhà tuyển dụng để mở trang công ty
@@ -286,6 +293,7 @@ export interface ChatMessage {
 // Ứng viên nhà tuyển dụng đã chốt từ tin tìm việc
 export interface CandidatePick {
   id: number
+  studentId: number
   studentName: string
   school: string | null
   major: string | null
@@ -294,6 +302,8 @@ export interface CandidatePick {
   postOpen: boolean
   pickedAt: string
   conversationId: number | null
+  rating: number | null
+  reviewCount: number
 }
 
 // Liên hệ quản trị viên
@@ -346,4 +356,198 @@ export interface JobReport {
   reporterName: string
   reporterEmail: string | null
   reportsOnJob: number
+}
+
+/** Một góp ý của nhà tuyển dụng gửi quản trị viên. suggestedName: tên ngành nghề / địa điểm đề xuất. */
+export interface Feedback {
+  id: number
+  kind: FeedbackKind
+  suggestedName: string | null
+  content: string
+  status: FeedbackStatus
+  // Phản hồi của quản trị viên
+  adminNote: string | null
+  createdAt: string
+  handledAt: string | null
+  companyId: number
+  companyName: string
+}
+
+/** Một ngành nghề trong trang quản lý danh mục, kèm số tin đang dùng (có tin dùng thì không xóa được). */
+export interface CategoryRow {
+  id: number
+  name: string
+  jobs: number
+  posts: number
+}
+
+/** Một thành phố trong trang quản lý địa điểm. profiles: số hồ sơ sinh viên và doanh nghiệp đang chọn. */
+export interface CityRow {
+  id: number
+  name: string
+  jobs: number
+  posts: number
+  profiles: number
+}
+
+/**
+ * Một đánh giá sau khi làm việc. to_student: nhà tuyển dụng đánh giá sinh viên; to_employer: ngược lại.
+ * authorName null khi người viết được giấu tên (sinh viên đánh giá nhà tuyển dụng, xem công khai).
+ * context: việc mà đánh giá nói tới (tên tin tuyển dụng hoặc tin tìm việc).
+ */
+export interface Review {
+  id: number
+  direction: 'to_student' | 'to_employer'
+  rating: number
+  comment: string | null
+  createdAt: string
+  authorId: number | null
+  authorName: string | null
+  subjectId: number
+  subjectName: string
+  context: string
+  // Đã bị quản trị viên gỡ
+  hidden: boolean
+  hiddenReason: string | null
+  // Báo cáo của người bị đánh giá (chỉ người bị đánh giá và quản trị viên nhận được):
+  // pending = chờ quản trị viên xem, removed = đã gỡ đánh giá, kept = quản trị viên giữ lại
+  reportState: 'pending' | 'removed' | 'kept' | null
+  reportReason: string | null
+  reportNote: string | null
+  reportedAt: string | null
+}
+
+/** Điểm trung bình, số lượt và các đánh giá còn hiển thị về một người. */
+export interface ReviewSummary {
+  average: number
+  count: number
+  items: Review[]
+}
+
+/**
+ * Một lần làm việc chưa được mình đánh giá: đơn ứng tuyển đã được nhận (application) hoặc lần chốt ứng viên (pick).
+ * ready: nhà tuyển dụng đã xác nhận làm xong, hai bên đánh giá được.
+ */
+export interface ReviewEngagement {
+  kind: 'application' | 'pick'
+  id: number
+  partnerId: number
+  partnerName: string
+  context: string
+  since: string
+  ready: boolean
+}
+
+/** Trang "Đánh giá": đánh giá nhận được, các lần làm việc chờ đánh giá, đánh giá đã viết. */
+export interface ReviewBoard {
+  received: ReviewSummary
+  pending: ReviewEngagement[]
+  given: Review[]
+}
+
+/** Tổng số liệu trong một kỳ thống kê. */
+export interface StatsTotals {
+  jobs: number
+  applications: number
+  students: number
+  employers: number
+  payments: number
+  revenue: number
+}
+
+/**
+ * Thống kê hoạt động của hệ thống trong một khoảng ngày (trang Thống kê của quản trị viên).
+ * bucket: mỗi phần tử của points là một ngày (day) hay một tháng (month, date là ngày đầu tháng).
+ * previous: tổng của kỳ liền trước có cùng độ dài, để so sánh tăng giảm.
+ */
+export interface AdminStats {
+  from: string
+  to: string
+  bucket: 'day' | 'month'
+  points: (StatsTotals & { date: string })[]
+  totals: StatsTotals
+  previous: StatsTotals
+  byCategory: { name: string; jobs: number; applications: number }[]
+  jobsByCity: { name: string; count: number }[]
+  jobsByStatus: { name: string; count: number }[]
+  jobsByTier: { name: string; count: number }[]
+  applicationsByStatus: { name: string; count: number }[]
+  topCompanies: { id: number; name: string; jobs: number; applications: number; accepted: number }[]
+}
+
+/**
+ * Theo dõi tuyển dụng của nhà tuyển dụng: tổng trên mọi tin, số hồ sơ nhận được mỗi ngày (days ngày gần nhất),
+ * và tiến độ từng tin (lượt xem, hồ sơ, đã nhận trên số cần tuyển).
+ */
+export interface EmployerStats {
+  totals: { openJobs: number; views: number; applications: number; pending: number; accepted: number }
+  days: number
+  daily: { date: string; applications: number }[]
+  jobs: {
+    id: number
+    title: string
+    status: JobStatus
+    tier: JobTier
+    deadline: string
+    postedAt: string
+    slots: number
+    views: number
+    // Số hồ sơ đã nhận (không tính đơn sinh viên tự hủy), trong đó pending là chưa xử lý
+    applications: number
+    pending: number
+    accepted: number
+    rejected: number
+  }[]
+}
+
+/**
+ * Một tin để nhà tuyển dụng sửa. requirements, benefits: nguyên văn nhiều dòng như lúc nhập.
+ * feeLocked: tin đã tính phí nên không đổi được loại tin và hạn nộp. accepted: số người đã nhận.
+ */
+export interface JobEdit {
+  job: Job
+  description: string
+  requirements: string | null
+  benefits: string | null
+  feeLocked: boolean
+  accepted: number
+}
+
+/**
+ * Một tin trong trang kiểm duyệt. edited: nhà tuyển dụng đã sửa tin sau lần quản trị viên xem gần nhất;
+ * changes: các mục đã đổi so với bản quản trị viên đã xem (field là tên mục, before / after là giá trị thô).
+ */
+export interface ReviewJob {
+  job: Job
+  description: string
+  requirements: string | null
+  benefits: string | null
+  edited: boolean
+  changes: { field: string; before: string | null; after: string | null }[]
+}
+
+/** Một dòng trong lịch sử giao dịch thanh toán phí đăng tin. orderCode: mã đơn bên cổng thanh toán. */
+export interface PaymentRow {
+  id: number
+  jobId: number
+  jobTitle: string
+  companyId: number
+  companyName: string
+  tier: JobTier
+  amount: number
+  status: PaymentStatus
+  // Nội dung chuyển khoản
+  description: string
+  orderCode: number
+  createdAt: string
+  paidAt: string | null
+  expiresAt: string
+}
+
+/** Giao dịch của mọi nhà tuyển dụng (trang Giao dịch của quản trị viên); các tổng tính trên mọi giao dịch. */
+export interface PaymentList {
+  items: PaymentRow[]
+  revenue: number
+  paidCount: number
+  totalCount: number
 }

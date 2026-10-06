@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.recruitment.job.JobEnums.JobStatus;
 import vn.viecsv.recruitment.notification.NotificationService;
+import vn.viecsv.recruitment.review.ReviewStats;
 import vn.viecsv.recruitment.pick.PickDtos.PickStatus;
 import vn.viecsv.recruitment.pick.PickDtos.PickView;
 import vn.viecsv.recruitment.post.StudentPost;
@@ -30,14 +31,16 @@ public class PickService {
     private final CompanyRepository companies;
     private final NotificationService notifications;
     private final ConversationClient conversations;
+    private final ReviewStats reviewStats;
 
     public PickService(CandidatePickRepository picks, StudentPostRepository posts, CompanyRepository companies,
-                       NotificationService notifications, ConversationClient conversations) {
+                       NotificationService notifications, ConversationClient conversations, ReviewStats reviewStats) {
         this.picks = picks;
         this.posts = posts;
         this.companies = companies;
         this.notifications = notifications;
         this.conversations = conversations;
+        this.reviewStats = reviewStats;
     }
 
     /** Chốt sinh viên của một tin tìm việc và mở cuộc trò chuyện. Chốt lại lần nữa không lỗi. */
@@ -65,14 +68,17 @@ public class PickService {
                     company.getCompanyName() + " quan tâm tin \"" + post.getTitle() + "\" và có thể nhắn tin cho bạn.",
                     conversationId == null ? "/student/messages" : "/student/messages/" + conversationId);
         }
-        return pickView(pick, conversationId);
+        return pickView(pick, conversationId, reviewStats.ofStudents(List.of(student.getUserId())));
     }
 
     @Transactional(readOnly = true)
     public List<PickView> picks(Long companyId) {
         Map<Long, Long> conversationByStudent = conversations.byCompany(companyId);
-        return picks.findByCompany_UserIdOrderByCreatedAtDesc(companyId).stream()
-                .map(p -> pickView(p, conversationByStudent.get(p.getStudent().getUserId())))
+        List<CandidatePick> found = picks.findByCompany_UserIdOrderByCreatedAtDesc(companyId);
+        Map<Long, ReviewStats.Stat> stats = reviewStats.ofStudents(
+                found.stream().map(p -> p.getStudent().getUserId()).toList());
+        return found.stream()
+                .map(p -> pickView(p, conversationByStudent.get(p.getStudent().getUserId()), stats))
                 .toList();
     }
 
@@ -88,12 +94,13 @@ public class PickService {
         return new PickStatus(picked, conversationId, verified);
     }
 
-    private static PickView pickView(CandidatePick p, Long conversationId) {
+    private static PickView pickView(CandidatePick p, Long conversationId, Map<Long, ReviewStats.Stat> stats) {
         StudentProfile s = p.getStudent();
+        ReviewStats.Stat stat = stats.get(s.getUserId());
         StudentPost post = p.getPost();
-        return new PickView(p.getId(), s.getFullName(), s.getSchool(), s.getMajor(),
+        return new PickView(p.getId(), s.getUserId(), s.getFullName(), s.getSchool(), s.getMajor(),
                 post == null ? null : post.getId(), post == null ? null : post.getTitle(),
                 post != null && post.getStatus() == JobStatus.approved,
-                p.getCreatedAt(), conversationId);
+                p.getCreatedAt(), conversationId, stat == null ? null : stat.average(), stat == null ? 0 : stat.count());
     }
 }

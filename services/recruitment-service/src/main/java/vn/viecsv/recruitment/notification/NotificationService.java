@@ -33,7 +33,16 @@ public class NotificationService {
             entry("job_reported", "JobReported"),
             entry("job_removed", "JobRemoved"),
             entry("report_resolved", "JobReportResolved"),
-            entry("report_dismissed", "JobReportDismissed"));
+            entry("report_dismissed", "JobReportDismissed"),
+            entry("feedback_new", "FeedbackSubmitted"),
+            entry("feedback_accepted", "FeedbackAccepted"),
+            entry("feedback_declined", "FeedbackDeclined"),
+            entry("work_confirmed", "WorkConfirmed"),
+            entry("review_received", "ReviewSubmitted"),
+            entry("review_hidden", "ReviewHidden"),
+            entry("review_reported", "ReviewReported"),
+            entry("review_report_kept", "ReviewReportResolved"),
+            entry("review_report_removed", "ReviewReportResolved"));
 
     private final EventPublisher publisher;
 

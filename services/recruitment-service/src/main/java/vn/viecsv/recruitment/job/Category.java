@@ -21,6 +21,14 @@ public class Category {
     protected Category() {
     }
 
+    public Category(String name) {
+        this.name = name;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
     public Integer getId() { return id; }
     public String getName() { return name; }
 }

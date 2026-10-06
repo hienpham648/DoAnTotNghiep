@@ -3,6 +3,7 @@ package vn.viecsv.recruitment.admin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import vn.viecsv.recruitment.job.JobChanges.Change;
 import vn.viecsv.recruitment.job.JobDtos.CompanyInfo;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 
@@ -21,8 +22,14 @@ public final class AdminDtos {
     public record CategoryCount(String name, long count) {
     }
 
-    /** Tin chờ / đã kiểm duyệt, kèm mô tả để quản trị viên đọc trước khi duyệt. */
-    public record ReviewJob(JobSummary job, String description) {
+    /**
+     * Tin chờ / đã kiểm duyệt, kèm nội dung để quản trị viên đọc trước khi duyệt.
+     *
+     * @param edited  tin đã được nhà tuyển dụng sửa sau lần quản trị viên xem gần nhất
+     * @param changes các mục đã đổi so với bản quản trị viên đã xem (rỗng nếu sửa mà không đổi gì)
+     */
+    public record ReviewJob(JobSummary job, String description, String requirements, String benefits,
+                            boolean edited, List<Change> changes) {
     }
 
     public record ReasonRequest(

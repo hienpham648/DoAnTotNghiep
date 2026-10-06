@@ -8,6 +8,7 @@ import CitySelect from '../../components/CitySelect'
 import { publicApi, talentApi } from '../../lib/endpoints'
 import { SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
+import { usePagedApi } from '../../lib/usePaged'
 import type { Shift } from '../../types'
 
 /** Danh sách tin tìm việc của sinh viên, bộ lọc giống trang tìm việc. */
@@ -31,7 +32,7 @@ export default function CandidatesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qInput])
 
-  const results = useApi(() => talentApi.search({ q, city, category, shifts }), [params.toString()])
+  const results = usePagedApi((page, size) => talentApi.searchPage({ q, city, category, shifts }, page, size), [params.toString()])
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params)
@@ -93,7 +94,7 @@ export default function CandidatesPage() {
 
         <section className="min-w-0 flex-1">
           <p className="mb-4 text-sm text-slate-600">
-            {results.loading ? 'Đang tìm…' : <><b className="text-slate-900">{results.data?.length ?? 0}</b> ứng viên đang tìm việc</>}
+            {results.loading ? 'Đang tìm…' : <><b className="text-slate-900">{results.total}</b> ứng viên đang tìm việc</>}
           </p>
           {results.error ? (
             <ErrorBox message={results.error} onRetry={results.reload} />
@@ -106,6 +107,7 @@ export default function CandidatesPage() {
           ) : (
             <EmptyState title="Chưa có tin tìm việc phù hợp" description="Thử bỏ bớt bộ lọc hoặc đổi từ khóa khác." />
           )}
+          {results.pager}
         </section>
       </div>
     </div>

@@ -41,6 +41,7 @@ public final class JobDtos {
      * @param tier       loại tin: standard, featured, urgent
      * @param price      phí đăng tin của loại này (đồng)
      * @param freePost   tin dùng lượt miễn phí của tài khoản
+     * @param cvRequired tin yêu cầu ứng viên có file CV; false là việc không cần CV
      */
     public record JobSummary(Long id, String title, Long companyId, String companyName, boolean companyVerified,
                              Integer categoryId, String category, String city, String address,
@@ -48,7 +49,7 @@ public final class JobDtos {
                              int salaryMin, int salaryMax, String salaryUnit, String employmentType,
                              List<String> shifts, int slots,
                              LocalDate deadline, Instant postedAt, String status, String rejectReason,
-                             String tier, int price, boolean freePost) {
+                             String tier, int price, boolean freePost, boolean cvRequired) {
         public static JobSummary from(Job j) {
             return from(j, null);
         }
@@ -62,7 +63,7 @@ public final class JobDtos {
                     j.getSalaryMin(), j.getSalaryMax(), j.getSalaryUnit().name(), j.getEmploymentType().name(),
                     j.getShifts().stream().sorted().map(Enum::name).toList(), j.getSlots(),
                     j.getDeadline(), j.getCreatedAt(), j.getStatus().name(), j.getRejectReason(),
-                    j.getTier().name(), j.getTier().price(), j.isFreePost());
+                    j.getTier().name(), j.getTier().price(), j.isFreePost(), j.isCvRequired());
         }
     }
 
@@ -74,6 +75,16 @@ public final class JobDtos {
             return new JobDetail(JobSummary.from(j), j.getDescription(), lines(j.getRequirements()),
                     lines(j.getBenefits()), CompanyInfo.from(j.getCompany()), filled);
         }
+    }
+
+    /**
+     * Một trang kết quả tìm việc.
+     *
+     * @param total      tổng số tin khớp điều kiện tìm (trên mọi trang)
+     * @param page       số thứ tự trang, bắt đầu từ 1
+     * @param size       số tin mỗi trang
+     */
+    public record JobPage(List<JobSummary> items, long total, int page, int size, int totalPages) {
     }
 
     /** Trang công ty: thông tin công ty và các tin đang tuyển. */

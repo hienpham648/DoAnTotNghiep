@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import avatarEmployer from '../assets/avatar-employer.png'
 import avatarStudent from '../assets/avatar-student.png'
+import { useAvatarUrl } from '../lib/avatar'
 import type { Tone } from '../lib/labels'
 
 const TONE_CLASS: Record<Tone, string> = {
@@ -27,19 +28,33 @@ export function Chip({ children }: { children: ReactNode }) {
   )
 }
 
+type AvatarProps = { role: 'student' | 'employer'; name: string; size?: 'sm' | 'md' | 'lg' | 'xl' }
+
+const AVATAR_SIZE = { sm: 'h-8 w-8', md: 'h-12 w-12', lg: 'h-16 w-16', xl: 'h-24 w-24' }
+
+// Nền trắng cố định (#fff) để chế độ tối vẫn thấy rõ hình mặc định màu đen
+const avatarCls = (size: keyof typeof AVATAR_SIZE) =>
+  `shrink-0 rounded-lg bg-[#fff] object-cover ring-1 ring-slate-200 ${AVATAR_SIZE[size]}`
+
 /**
- * Hình đại diện theo vai trò: sinh viên (hình người), nhà tuyển dụng (hình tòa nhà).
- * Nền trắng cố định (#fff) để chế độ tối vẫn thấy rõ hình đen.
+ * Ảnh đại diện. Có userId thì lấy ảnh của người đó từ server (ảnh họ tải lên, chưa tải thì server trả hình
+ * mặc định); không có userId thì hiện luôn hình mặc định theo vai trò: sinh viên hình người, nhà tuyển dụng hình tòa nhà.
  */
-export function Avatar({ role, name, size = 'md' }: { role: 'student' | 'employer'; name: string; size?: 'sm' | 'md' | 'lg' }) {
-  const cls = size === 'lg' ? 'h-16 w-16' : size === 'sm' ? 'h-8 w-8' : 'h-12 w-12'
+export function Avatar({ userId, ...props }: AvatarProps & { userId?: number | null }) {
+  return userId == null ? <DefaultAvatar {...props} /> : <UserAvatar userId={userId} {...props} />
+}
+
+function DefaultAvatar({ role, name, size = 'md' }: AvatarProps) {
+  return <img src={role === 'student' ? avatarStudent : avatarEmployer} alt={name} title={name} className={avatarCls(size)} />
+}
+
+function UserAvatar({ userId, ...props }: AvatarProps & { userId: number }) {
+  const url = useAvatarUrl(userId)
+  // Đường dẫn ảnh nào đã tải lỗi (mất mạng, dịch vụ tài khoản đang ngừng): hiện hình mặc định thay cho ảnh vỡ
+  const [failedUrl, setFailedUrl] = useState('')
+  if (failedUrl === url) return <DefaultAvatar {...props} />
   return (
-    <img
-      src={role === 'student' ? avatarStudent : avatarEmployer}
-      alt={name}
-      title={name}
-      className={`shrink-0 rounded-lg bg-[#fff] object-contain ring-1 ring-slate-200 ${cls}`}
-    />
+    <img src={url} alt={props.name} title={props.name} loading="lazy" className={avatarCls(props.size ?? 'md')} onError={() => setFailedUrl(url)} />
   )
 }
 
@@ -94,5 +109,40 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
         <button type="button" onClick={onRetry} className="ml-3 font-semibold underline">Thử lại</button>
       )}
     </div>
+  )
+}
+
+/**
+ * Thanh chuyển trang: nút trước / sau và các số trang. Nhiều trang thì chỉ hiện trang đầu, trang cuối
+ * và các trang quanh trang đang xem, phần bỏ qua thay bằng dấu "…". Chỉ có một trang thì không hiện gì.
+ */
+export function Pagination({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (page: number) => void }) {
+  if (totalPages <= 1) return null
+  const shown = new Set([1, totalPages, page - 1, page, page + 1])
+  const pages = [...shown].filter(p => p >= 1 && p <= totalPages).sort((a, b) => a - b)
+  const cell = 'flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm font-medium'
+  const idle = 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50'
+  return (
+    <nav aria-label="Chuyển trang" className="mt-6 flex flex-wrap items-center justify-center gap-1.5">
+      <button type="button" className={`${cell} ${idle} disabled:opacity-40`} disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        Trước
+      </button>
+      {pages.map((p, i) => (
+        <span key={p} className="flex items-center gap-1.5">
+          {i > 0 && p - pages[i - 1] > 1 && <span className="px-1 text-slate-400">…</span>}
+          <button
+            type="button"
+            aria-current={p === page ? 'page' : undefined}
+            className={`${cell} tabular-nums ${p === page ? 'border-brand-600 bg-brand-600 text-on-brand' : idle}`}
+            onClick={() => onChange(p)}
+          >
+            {p}
+          </button>
+        </span>
+      ))}
+      <button type="button" className={`${cell} ${idle} disabled:opacity-40`} disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
+        Sau
+      </button>
+    </nav>
   )
 }

@@ -24,7 +24,7 @@ public final class PostDtos {
     public record PostSummary(Long id, String title, String description, Integer categoryId, String category,
                               String city, Integer expectedSalary, String salaryUnit, List<String> shifts,
                               boolean hasCv, Instant postedAt, String status, String rejectReason,
-                              String studentName, String school, String major, Integer studyYear,
+                              Long studentId, String studentName, String school, String major, Integer studyYear,
                               List<String> skills, boolean mine) {
         /** mine: người đang xem là chủ tin (chỉ tính ở trang chi tiết; danh sách luôn là false). */
         public static PostSummary from(StudentPost p) {
@@ -38,7 +38,7 @@ public final class PostDtos {
                     p.getSalaryUnit() == null ? null : p.getSalaryUnit().name(),
                     p.getShifts().stream().sorted().map(Enum::name).toList(), p.getCvFileKey() != null,
                     p.getCreatedAt(), p.getStatus().name(), p.getRejectReason(),
-                    s.getFullName(), s.getSchool(), s.getMajor(), s.getStudyYear(),
+                    s.getUserId(), s.getFullName(), s.getSchool(), s.getMajor(), s.getStudyYear(),
                     s.getSkills().stream().map(Skill::getName).toList(), mine);
         }
     }

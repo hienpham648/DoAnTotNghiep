@@ -40,6 +40,12 @@ public class ReportService {
     public record NoteRequest(@Size(max = 500, message = "Ghi chú tối đa 500 ký tự.") String note) {
     }
 
+    public record RemoveRequest(
+            @NotBlank(message = "Vui lòng nhập lý do gỡ tin.")
+            @Size(min = 5, max = 500, message = "Lý do gỡ tin từ 5 đến 500 ký tự.")
+            String reason) {
+    }
+
     /** Sinh viên đang xem đã báo xấu tin này chưa. */
     public record ReportState(boolean reported) {
     }
@@ -121,6 +127,31 @@ public class ReportService {
             notifications.notify(r.getReporter().getUserId(), "report_resolved", "Báo xấu của bạn đã được xử lý",
                     "Tin \"" + job.getTitle() + "\" đã bị gỡ. Cảm ơn bạn đã báo cho quản trị viên.", null);
         }
+    }
+
+    /**
+     * Quản trị viên tự gỡ một tin đang hiển thị (không cần có ai báo xấu), bắt buộc nêu lý do cho nhà tuyển dụng.
+     * Tin thành "bị từ chối": không còn hiển thị, nhà tuyển dụng sửa rồi gửi duyệt lại được. Các báo xấu đang chờ
+     * của tin đó (nếu có) được đóng luôn và sinh viên đã báo được báo kết quả.
+     */
+    @Transactional
+    public JobSummary removeJobDirectly(Long adminId, Long jobId, String reason) {
+        Job job = jobs.findById(jobId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
+        if (job.getStatus() != JobStatus.approved) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ gỡ được tin đang hiển thị.");
+        }
+        String why = reason.trim();
+        Instant now = Instant.now();
+        job.reject(adminId, why, now);
+        notifications.notify(job.getCompany().getUserId(), "job_removed", "Tin tuyển dụng đã bị gỡ",
+                "\"" + job.getTitle() + "\". Lý do: " + why + " Bạn có thể sửa tin rồi gửi duyệt lại.", "/employer/jobs");
+        for (JobReport r : reports.findByJob_IdAndStatus(jobId, ReportStatus.pending)) {
+            r.handle(ReportStatus.resolved, adminId, why, now);
+            notifications.notify(r.getReporter().getUserId(), "report_resolved", "Báo xấu của bạn đã được xử lý",
+                    "Tin \"" + job.getTitle() + "\" đã bị gỡ. Cảm ơn bạn đã báo cho quản trị viên.", null);
+        }
+        return JobSummary.from(job);
     }
 
     /** Bỏ qua một báo xấu: đã xem xét và chưa thấy vi phạm, tin giữ nguyên. */

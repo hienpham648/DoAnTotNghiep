@@ -3,13 +3,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FlashNotice from '../../components/FlashNotice'
 import JobCard from '../../components/JobCard'
-import { EmptyState, ErrorBox, Loading } from '../../components/ui'
+import { EmptyState, ErrorBox, Loading, Pagination } from '../../components/ui'
 import CitySelect from '../../components/CitySelect'
-import { publicApi } from '../../lib/endpoints'
+import { publicApi, type JobQuery } from '../../lib/endpoints'
 import { getCurrentPosition, roundCoord, type LatLng } from '../../lib/geo'
 import { EMPLOYMENT_TYPE_LABEL, EMPLOYMENT_TYPES, SHIFT_LABEL, SHIFTS, JOB_TIER, JOB_TIERS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
-import type { EmploymentType, Shift } from '../../types'
+import type { EmploymentType, JobPage, Shift } from '../../types'
 
 // Bản đồ chỉ tải khi cần (thư viện bản đồ khá nặng)
 const JobsMap = lazy(() => import('../../components/map/JobsMap'))
@@ -22,6 +22,15 @@ const MIN_HOURLY = [
   { value: '30000', label: 'Từ 30.000 đ/giờ' },
 ]
 const RADII = [1, 3, 5, 10, 20]
+// Số việc làm trên mỗi trang của danh sách
+const PAGE_SIZE = 10
+
+/** Tham số trên đường dẫn, bỏ số trang: dùng làm khóa tải lại dữ liệu khi việc đổi trang không cần gọi server. */
+function withoutPage(params: URLSearchParams) {
+  const copy = new URLSearchParams(params)
+  copy.delete('page')
+  return copy.toString()
+}
 
 /** mapOnly: trang "Việc gần tôi" riêng (/jobs/near), chỉ có khung bản đồ, không có bộ lọc và danh sách bên dưới. */
 export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) {
@@ -34,6 +43,9 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
   const min = params.get('min') ?? ''
   const type = EMPLOYMENT_TYPES.find(t => t === params.get('type'))
   const tier = JOB_TIERS.find(t => t === params.get('tier'))
+  // Lọc theo yêu cầu CV: 'none' = việc không cần CV, 'required' = tin yêu cầu CV
+  const cv = params.get('cv') === 'none' ? 'none' : params.get('cv') === 'required' ? 'required' : ''
+  const cvRequired = cv === 'none' ? false : cv === 'required' ? true : undefined
   const shifts = (params.get('shifts')?.split(',').filter(Boolean) ?? []) as Shift[]
   const sort = params.get('sort') === 'deadline' ? 'deadline' : 'new'
   // Việc gần tôi: vị trí lưu trên đường dẫn để tải lại trang vẫn giữ
@@ -58,16 +70,37 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qInput])
 
-  const results = useApi(
-    () => publicApi.jobs({
-      q, city, category, minHourly: min ? Number(min) : undefined, employmentType: type, tier, shifts, sort,
-      ...(near ? { lat: near.lat, lng: near.lng, radiusKm: radius } : {}),
-    }),
-    [params.toString()],
+  const page = Math.max(1, Number(params.get('page')) || 1)
+  const filters: JobQuery = { q, city, category, minHourly: min ? Number(min) : undefined, employmentType: type, tier, cvRequired, shifts, sort }
+
+  // Việc gần tôi: lấy mọi tin trong bán kính (bản đồ cần đủ), danh sách bên dưới chia trang tại trình duyệt.
+  // Tìm thường: server trả đúng một trang kèm tổng số tin.
+  const results = useApi<JobPage>(
+    async () => {
+      if (!near) return publicApi.jobsPage({ ...filters, page, size: PAGE_SIZE })
+      const all = await publicApi.jobs({ ...filters, lat: near.lat, lng: near.lng, radiusKm: radius, limit: 100 })
+      return { items: all, total: all.length, page: 1, size: all.length, totalPages: 1 }
+    },
+    // Đổi trang khi đang tìm gần thì không cần gọi lại server
+    [near ? withoutPage(params) : params.toString()],
   )
+  // Tin để vẽ lên bản đồ và tin của trang đang xem
+  const allJobs = results.data?.items ?? []
+  const total = results.data?.total ?? 0
+  const totalPages = near ? Math.ceil(total / PAGE_SIZE) : results.data?.totalPages ?? 0
+  const current = Math.min(page, Math.max(totalPages, 1))
+  const pageJobs = near ? allJobs.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE) : allJobs
+  const listTop = useRef<HTMLDivElement>(null)
+
+  function goToPage(p: number) {
+    update({ page: p > 1 ? String(p) : '' })
+    listTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params)
+    // Đổi bộ lọc hay cách sắp xếp thì quay về trang 1
+    if (!('page' in changes)) next.delete('page')
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
       else next.delete(key)
@@ -124,7 +157,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
               <h2 className="font-semibold">Việc gần tôi</h2>
               <p className="text-sm text-slate-500">
                 {near ? `Đang tìm trong bán kính ${radius} km quanh vị trí đã chọn.` : 'Tìm việc quanh vị trí hiện tại hoặc một địa điểm bạn chọn.'}
-                {mapOnly && near && !results.loading && !results.error && ` Có ${results.data?.length ?? 0} việc làm.`}
+                {mapOnly && near && !results.loading && !results.error && ` Có ${total} việc làm.`}
               </p>
             </div>
           </div>
@@ -181,7 +214,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
             {results.error && mapOnly && <div className="mb-3"><ErrorBox message={results.error} onRetry={results.reload} /></div>}
             {(showMap || mapOnly) && (
               <Suspense fallback={<Loading text="Đang tải bản đồ…" />}>
-                <JobsMap center={near} radiusKm={radius} jobs={results.data ?? []} height={mapOnly ? 'max(420px, calc(100vh - 240px))' : 360} />
+                <JobsMap center={near} radiusKm={radius} jobs={allJobs} height={mapOnly ? 'max(420px, calc(100vh - 240px))' : 360} />
               </Suspense>
             )}
           </div>
@@ -211,6 +244,14 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
             <select id="f-type" className="input" value={type ?? ''} onChange={e => update({ type: e.target.value })}>
               <option value="">Tất cả</option>
               {EMPLOYMENT_TYPES.map((t: EmploymentType) => <option key={t} value={t}>{EMPLOYMENT_TYPE_LABEL[t]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-cv" className="label">Yêu cầu CV</label>
+            <select id="f-cv" className="input" value={cv} onChange={e => update({ cv: e.target.value })}>
+              <option value="">Tất cả</option>
+              <option value="none">Không cần CV</option>
+              <option value="required">Yêu cầu CV</option>
             </select>
           </div>
           <div>
@@ -250,9 +291,9 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
         </aside>
 
         <section className="min-w-0 flex-1">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div ref={listTop} className="mb-4 flex scroll-mt-20 flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-slate-600">
-              {results.loading ? 'Đang tìm…' : <><b className="text-slate-900">{results.data?.length ?? 0}</b> việc làm phù hợp</>}
+              {results.loading ? 'Đang tìm…' : <><b className="text-slate-900">{total}</b> việc làm phù hợp{totalPages > 1 && <>, trang {current}/{totalPages}</>}</>}
             </p>
             <select id="f-sort" className="input w-auto" value={sort} onChange={e => update({ sort: e.target.value === 'new' ? '' : e.target.value })}>
               <option value="new">{near ? 'Gần nhất' : 'Mới đăng nhất'}</option>
@@ -263,10 +304,13 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
             <ErrorBox message={results.error} onRetry={results.reload} />
           ) : results.loading && !results.data ? (
             <Loading />
-          ) : results.data?.length ? (
-            <div className={`grid gap-4 ${results.loading ? 'opacity-60' : ''}`}>
-              {results.data.map(job => <JobCard key={job.id} job={job} />)}
-            </div>
+          ) : pageJobs.length ? (
+            <>
+              <div className={`grid gap-4 ${results.loading ? 'opacity-60' : ''}`}>
+                {pageJobs.map(job => <JobCard key={job.id} job={job} />)}
+              </div>
+              <Pagination page={current} totalPages={totalPages} onChange={goToPage} />
+            </>
           ) : (
             <EmptyState
               title="Không có việc làm phù hợp"

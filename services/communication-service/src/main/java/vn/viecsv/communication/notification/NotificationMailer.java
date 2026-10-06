@@ -1,0 +1,104 @@
+package vn.viecsv.communication.notification;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
+import vn.viecsv.communication.mail.EmailSender;
+import vn.viecsv.communication.user.User;
+import vn.viecsv.communication.user.UserRepository;
+import vn.viecsv.communication.user.UserRole;
+
+/**
+ * Gửi thêm email cho những thông báo quan trọng, để người dùng không phải mở web mới biết
+ * (ví dụ sinh viên được nhận việc, nhà tuyển dụng có ứng viên mới, tin được duyệt).
+ *
+ * - Chỉ các loại trong IMPORTANT mới gửi email; các loại còn lại chỉ hiện ở cái chuông.
+ * - Người dùng tắt được trong cái chuông (bảng email_settings); quản trị viên không nhận email.
+ * - Sự kiện cũ được Kafka phát lại (dịch vụ vừa bật lại, đọc lại topic) thì không gửi email nữa,
+ *   tránh một việc xảy ra hôm qua mà hôm nay mới nhận thư.
+ * - Gửi email lỗi thì chỉ ghi log: thông báo ở cái chuông vẫn có, và không để Kafka giao lại sự kiện
+ *   (giao lại sẽ tạo trùng thông báo).
+ */
+@Component
+public class NotificationMailer {
+
+    private static final Logger log = LoggerFactory.getLogger(NotificationMailer.class);
+
+    /** Các loại thông báo có gửi email: kết quả ứng tuyển, việc cần người dùng làm tiếp, kết quả kiểm duyệt, thanh toán. */
+    static final Set<String> IMPORTANT = Set.of(
+            // sinh viên
+            "application_accepted", "application_rejected", "picked", "work_confirmed", "post_approved", "post_rejected",
+            // nhà tuyển dụng
+            "new_application", "job_approved", "job_rejected", "job_awaiting_payment", "job_removed", "payment_success",
+            "company_verified", "company_rejected",
+            // cả hai
+            "account_unlocked");
+
+    /** Sự kiện xảy ra lâu hơn khoảng này thì coi là sự kiện cũ được phát lại, không gửi email */
+    private static final Duration FRESH = Duration.ofMinutes(10);
+
+    private final EmailSender emailSender;
+    private final UserRepository users;
+    private final EmailSettingRepository settings;
+    private final String webUrl;
+
+    public NotificationMailer(EmailSender emailSender, UserRepository users, EmailSettingRepository settings,
+                              @Value("${app.web-url}") String webUrl) {
+        this.emailSender = emailSender;
+        this.users = users;
+        this.settings = settings;
+        this.webUrl = webUrl;
+    }
+
+    /** occurredAt: thời điểm sự kiện được phát lên Kafka. */
+    @Transactional(readOnly = true)
+    public void mail(Long userId, String type, String title, String body, String link, Instant occurredAt) {
+        if (userId == null || !IMPORTANT.contains(type)) {
+            return;
+        }
+        if (occurredAt.isBefore(Instant.now().minus(FRESH))) {
+            log.info("Bỏ qua email cho thông báo cũ được phát lại: {} tới người dùng {}", type, userId);
+            return;
+        }
+        User user = users.findById(userId).orElse(null);
+        if (user == null || user.getRole() == UserRole.admin || !isEnabled(userId)) {
+            return;
+        }
+        String url = link == null ? webUrl : webUrl + link;
+        try {
+            emailSender.send(user.getEmail(), title, html(title, body, url), title + " | " + body);
+            log.info("Đã gửi email thông báo \"{}\" tới người dùng {}", type, userId);
+        } catch (RuntimeException e) {
+            log.warn("Không gửi được email thông báo \"{}\" tới người dùng {}: {}", type, userId, e.getMessage());
+        }
+    }
+
+    /** Chưa từng chỉnh thì mặc định là có nhận email. */
+    public boolean isEnabled(Long userId) {
+        return settings.findById(userId).map(EmailSetting::isEnabled).orElse(true);
+    }
+
+    /** Nội dung email: tiêu đề, nội dung thông báo và một nút mở đúng trang liên quan trên web. */
+    private static String html(String title, String body, String url) {
+        return """
+                <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937">
+                  <p style="font-size:18px;font-weight:bold;color:#1553a8;margin:0 0 16px">ViệcSV</p>
+                  <h1 style="font-size:20px;margin:0 0 12px">%s</h1>
+                  <p style="font-size:15px;line-height:1.6;margin:0 0 24px">%s</p>
+                  <p style="margin:0 0 24px">
+                    <a href="%s" style="display:inline-block;background:#1a66cc;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px">Xem trên ViệcSV</a>
+                  </p>
+                  <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">
+                    Bạn nhận được thư này vì có việc quan trọng liên quan tới tài khoản ViệcSV của bạn.
+                    Không muốn nhận nữa, hãy đăng nhập, mở cái chuông thông báo và tắt mục "Gửi email khi có việc quan trọng".
+                  </p>
+                </div>
+                """.formatted(HtmlUtils.htmlEscape(title), HtmlUtils.htmlEscape(body), HtmlUtils.htmlEscape(url));
+    }
+}

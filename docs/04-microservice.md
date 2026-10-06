@@ -27,6 +27,7 @@ Web không đổi: vẫn gọi `/api/...` vào cổng 8080, giờ là Gateway.
 | `/api/auth/**` | identity |
 | `/api/student/profile`, `/api/student/cv` | identity |
 | `/api/employer/profile` | identity |
+| `/api/avatars/**` (ảnh đại diện; `GET /api/avatars/{userId}` công khai) | identity |
 | `/api/admin/users/**`, `/api/admin/companies/**` | identity |
 | `/api/chat/**`, `/api/support/**`, `/api/notifications/**`, `/api/admin/support/**` | communication |
 | Các đường dẫn `/api/**` còn lại (việc làm, ứng tuyển, tin tìm việc, chốt ứng viên, kiểm duyệt, thống kê, danh mục) | recruitment |
@@ -56,8 +57,9 @@ Một máy chủ PostgreSQL, database `viecsv`, mỗi dịch vụ một schema v
 | `identity.user` | identity | communication | Tài khoản được tạo / đổi tên / khóa / mở khóa (toàn bộ trạng thái hiển thị của tài khoản) |
 | `identity.student` | identity | recruitment, communication | Hồ sơ sinh viên thay đổi (toàn bộ hồ sơ) |
 | `identity.company` | identity | recruitment, communication | Hồ sơ doanh nghiệp thay đổi, được xác minh / từ chối |
-| `notification.requested` | identity, recruitment | communication | Yêu cầu tạo thông báo: UserRegistered, AccountLocked, ApplicationSubmitted, ApplicationStatusChanged, JobApproved, CandidatePicked... |
+| `notification.requested` | identity, recruitment | communication | Yêu cầu tạo thông báo: UserRegistered, AccountLocked, ApplicationSubmitted, ApplicationStatusChanged, JobApproved, CandidatePicked.... Với các loại quan trọng, communication gửi thêm email qua Brevo (người dùng tự tắt được) |
 | `email.requested` | identity | communication | Yêu cầu gửi email (mã OTP) |
+| `recruitment.city` | recruitment | identity, communication | Danh mục thành phố được thêm / đổi tên / xóa (quản trị viên sửa ở mục Địa điểm). identity cập nhật bản sao danh mục của mình, communication sửa tên thành phố trong bản sao doanh nghiệp |
 
 Sự kiện chỉ được phát sau khi transaction ghi database thành công. Bên nhận xử lý lặp lại được (nhận trùng không gây sai).
 
