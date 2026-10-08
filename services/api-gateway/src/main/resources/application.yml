@@ -75,6 +75,23 @@ spring:
                     name: communication-service
                     fallbackUri: forward:/fallback
 
+            # Trợ lý AI: AI trả lời chậm hơn API thường nhiều (có khi 20-30 giây) nên có thời gian chờ riêng
+            # và không qua bộ ngắt mạch 15 giây; giới hạn yêu cầu chặt hơn vì mỗi câu hỏi tốn hạn mức gọi AI.
+            - id: assistant
+              uri: lb://recruitment-service
+              predicates:
+                - Path=/api/assistant/**
+              metadata:
+                response-timeout: 90000
+                connect-timeout: 2000
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+
             # Mọi API còn lại: việc làm, ứng tuyển, tin tìm việc, chốt ứng viên, kiểm duyệt, thống kê, danh mục
             - id: recruitment
               uri: lb://recruitment-service

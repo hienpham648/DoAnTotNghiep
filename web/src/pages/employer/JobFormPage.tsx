@@ -41,11 +41,11 @@ export default function JobFormPage() {
           </Notice>
           <p className="text-sm text-slate-600">
             Hãy điền đầy đủ thông tin trong Hồ sơ doanh nghiệp (mã số thuế, địa chỉ, người phụ trách, số điện thoại)
-            {rejected ? ' rồi lưu lại để gửi xét lại.' : ' để được xác minh nhanh hơn.'} Bạn có thể nhắn cho quản trị viên nếu cần hỗ trợ.
+            {rejected ? ' rồi lưu lại để gửi xét lại.' : ' để được xác minh nhanh hơn.'} Cần hỏi thêm thì gửi ở mục Góp ý.
           </p>
           <div className="flex flex-wrap gap-2">
             <Link to="/employer/profile" className="btn btn-primary">Cập nhật hồ sơ doanh nghiệp</Link>
-            <Link to="/employer/support" className="btn btn-outline">Liên hệ quản trị viên</Link>
+            <Link to="/employer/feedback" className="btn btn-outline">Gửi góp ý</Link>
           </div>
         </div>
       </>

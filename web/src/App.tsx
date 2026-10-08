@@ -1,6 +1,7 @@
 import { BarChart3, Bookmark, BriefcaseBusiness, Building2, FileCheck2, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, Megaphone, MessageCircle, Receipt, ShieldCheck, Star, Tags, UserCheck, UserRound, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import AssistantWidget from './components/AssistantWidget'
 import { DashboardLayout, PublicLayout, RequireRole, type NavItem } from './components/Layouts'
 import { EmptyState } from './components/ui'
 import { useAuth } from './context/AuthContext'
@@ -37,6 +38,7 @@ import PicksPage from './pages/employer/PicksPage'
 import CandidateDetailPage from './pages/public/CandidateDetailPage'
 import CandidatesPage from './pages/public/CandidatesPage'
 import CompanyPage from './pages/public/CompanyPage'
+import GuidePage from './pages/public/GuidePage'
 import HomePage from './pages/public/HomePage'
 import JobDetailPage from './pages/public/JobDetailPage'
 import JobListPage from './pages/public/JobListPage'
@@ -46,7 +48,6 @@ import PostFormPage from './pages/student/PostFormPage'
 import ProfilePage from './pages/student/ProfilePage'
 import SavedJobsPage from './pages/student/SavedJobsPage'
 import LockedPage from './pages/support/LockedPage'
-import SupportPage from './pages/support/SupportPage'
 
 const STUDENT_NAV: NavItem[] = [
   { to: '/student/applications', label: 'Việc đã ứng tuyển', icon: FileCheck2 },
@@ -55,7 +56,6 @@ const STUDENT_NAV: NavItem[] = [
   { to: '/student/reviews', label: 'Đánh giá', icon: Star },
   { to: '/student/posts', label: 'Tin tìm việc của tôi', icon: Megaphone },
   { to: '/student/profile', label: 'Hồ sơ của tôi', icon: UserRound },
-  { to: '/student/support', label: 'Liên hệ quản trị viên', icon: LifeBuoy, badge: 'support' },
   { to: '/student/password', label: 'Đổi mật khẩu', icon: KeyRound },
 ]
 
@@ -68,7 +68,6 @@ const EMPLOYER_NAV: NavItem[] = [
   { to: '/employer/reviews', label: 'Đánh giá', icon: Star },
   { to: '/employer/messages', label: 'Tin nhắn', icon: MessageCircle, badge: 'messages' },
   { to: '/employer/profile', label: 'Hồ sơ doanh nghiệp', icon: Building2 },
-  { to: '/employer/support', label: 'Liên hệ quản trị viên', icon: LifeBuoy, badge: 'support' },
   { to: '/employer/feedback', label: 'Góp ý', icon: Lightbulb },
   { to: '/employer/password', label: 'Đổi mật khẩu', icon: KeyRound },
 ]
@@ -124,6 +123,9 @@ export default function App() {
         <Route path="companies/:id" element={<CompanyPage />} />
         <Route path="candidates" element={<CandidatesPage />} />
         <Route path="candidates/:id" element={<CandidateDetailPage />} />
+        <Route path="guide" element={<Navigate to="/guide/student" replace />} />
+        <Route path="guide/student" element={<GuidePage audience="student" />} />
+        <Route path="guide/employer" element={<GuidePage audience="employer" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
 
@@ -144,7 +146,7 @@ export default function App() {
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
         <Route path="profile" element={<ProfilePage />} />
-        <Route path="support" element={<SupportPage />} />
+        <Route path="support" element={<Navigate to="/jobs" replace />} />
         <Route path="password" element={<ChangePasswordPage />} />
       </Route>
 
@@ -161,7 +163,7 @@ export default function App() {
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
-        <Route path="support" element={<SupportPage />} />
+        <Route path="support" element={<Navigate to="/employer" replace />} />
         <Route path="feedback" element={<FeedbackPage />} />
         <Route path="password" element={<ChangePasswordPage />} />
       </Route>
@@ -183,6 +185,7 @@ export default function App() {
         <Route path="password" element={<ChangePasswordPage />} />
       </Route>
     </Routes>
+    <AssistantWidget />
     </LockGate>
   )
 }

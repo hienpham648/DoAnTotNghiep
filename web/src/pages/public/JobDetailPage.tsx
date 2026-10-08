@@ -32,7 +32,16 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
-  if (mine.loading) return <p className="text-sm text-slate-500">Đang tải…</p>
+  // Nút "Lưu công việc này" luôn đứng ngang hàng với nút chính của khối này (ứng tuyển, nhắn tin, cập nhật hồ sơ),
+  // kể cả khi phía trên nút chính có dòng trạng thái hay thông báo.
+  const withSave = (main: ReactNode) => (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="min-w-0 flex-1">{main}</div>
+      <SaveJobButton jobId={job.id} />
+    </div>
+  )
+
+  if (mine.loading) return withSave(<p className="text-sm text-slate-500">Đang tải…</p>)
   const existing = mine.data?.find(a => a.job.id === job.id && a.status !== 'cancelled')
 
   if (existing) {
@@ -42,7 +51,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
         <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
           Bạn đã ứng tuyển ngày {formatDate(existing.appliedAt)} <Badge tone={s.tone}>{s.label}</Badge>
         </p>
-        <ChatButton applicationId={existing.id} label="Nhắn tin với nhà tuyển dụng" className={applyBtn} />
+        {withSave(<ChatButton applicationId={existing.id} label="Nhắn tin với nhà tuyển dụng" className={applyBtn} />)}
         <Link to="/student/applications" className="block text-sm font-semibold text-brand-700 hover:underline">
           Xem hồ sơ đã ứng tuyển
         </Link>
@@ -52,25 +61,25 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
 
   // Sinh viên đã ứng tuyển vẫn xem được trạng thái ở trên; chưa ứng tuyển thì không nộp thêm được
   if (filled) {
-    return <Notice tone="amber">Tin này đã tuyển đủ người.</Notice>
+    return withSave(<Notice tone="amber">Tin này đã tuyển đủ người.</Notice>)
   }
 
-  if (profile.loading) return <p className="text-sm text-slate-500">Đang tải…</p>
+  if (profile.loading) return withSave(<p className="text-sm text-slate-500">Đang tải…</p>)
   const missing = profile.data ? missingProfileFields(profile.data) : []
   if (missing.length > 0) {
     return (
       <div className="space-y-3">
         <Notice tone="amber">Hãy cập nhật hồ sơ trước khi ứng tuyển. Còn thiếu: {missing.join(', ')}.</Notice>
-        <Link to="/student/profile" state={{ from: `/jobs/${job.id}` }} className={applyBtn}>Cập nhật hồ sơ</Link>
+        {withSave(<Link to="/student/profile" state={{ from: `/jobs/${job.id}` }} className={applyBtn}>Cập nhật hồ sơ</Link>)}
       </div>
     )
   }
 
   if (!open) {
-    return (
+    return withSave(
       <button type="button" className={applyBtn} onClick={() => setOpen(true)}>
         <Send className="h-5 w-5" />Ứng tuyển ngay
-      </button>
+      </button>,
     )
   }
 
@@ -89,7 +98,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   }
 
   const cv = profile.data?.cvFileName
-  return (
+  return withSave(
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-slate-200 p-4">
       <div>
         <span className="label">Hồ sơ gửi kèm</span>
@@ -132,7 +141,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
         <button className="btn btn-primary flex-1" disabled={sending || (job.cvRequired && !cv)}>{sending ? 'Đang gửi…' : 'Gửi hồ sơ'}</button>
         <button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>Hủy</button>
       </div>
-    </form>
+    </form>,
   )
 }
 
@@ -259,7 +268,7 @@ export default function JobDetailPage() {
       {/* Thanh tóm tắt dính dưới thanh đầu trang khi đã cuộn qua nút ứng tuyển */}
       {scrolledPast && (
         <div className="fixed inset-x-0 top-16 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
             <Avatar role="employer" userId={company.id} name={company.name} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-slate-900">{job.title}</p>
@@ -275,18 +284,8 @@ export default function JobDetailPage() {
         </div>
       )}
 
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="mx-auto max-w-7xl px-4 py-6">
         <FlashNotice />
-
-        <nav aria-label="Đường dẫn" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <Link to="/" className="font-medium text-slate-700 hover:text-brand-700">Trang chủ</Link>
-          <span className="text-slate-400">/</span>
-          <Link to="/jobs" className="font-medium text-slate-700 hover:text-brand-700">Việc làm</Link>
-          <span className="text-slate-400">/</span>
-          <Link to={`/jobs?category=${encodeURIComponent(job.category)}`} className="font-medium text-slate-700 hover:text-brand-700">{job.category}</Link>
-          <span className="text-slate-400">/</span>
-          <span className="text-slate-500">{job.title}</span>
-        </nav>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <article className="card min-w-0 flex-1 p-5 sm:p-6">
@@ -336,7 +335,8 @@ export default function JobDetailPage() {
                   <p className="text-sm text-slate-600">Chỉ tài khoản sinh viên mới ứng tuyển được.</p>
                 )}
               </div>
-              <SaveJobButton jobId={job.id} />
+              {/* Sinh viên đang xem khối ứng tuyển thì nút lưu đã nằm trong khối đó, ngang hàng với nút chính */}
+              {!(user?.role === 'student' && open && !isOwner) && <SaveJobButton jobId={job.id} />}
             </div>
 
             <section className="mt-8">

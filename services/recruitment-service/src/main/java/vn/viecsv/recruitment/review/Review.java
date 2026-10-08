@@ -1,5 +1,6 @@
 package vn.viecsv.recruitment.review;
 
+import java.util.List;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -91,6 +92,10 @@ public class Review {
     @Column(name = "report_note")
     private String reportNote;
 
+    /** Khóa các ảnh minh chứng kèm báo cáo trong kho lưu file, cách nhau bằng dấu phẩy; null là không kèm ảnh. */
+    @Column(name = "report_images")
+    private String reportImages;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -116,8 +121,10 @@ public class Review {
         this.hiddenAt = now;
     }
 
-    public void report(String reason, Instant now) {
+    /** imageKeys: khóa các ảnh minh chứng đã lưu vào kho file (có thể rỗng). */
+    public void report(String reason, List<String> imageKeys, Instant now) {
         this.reportReason = reason;
+        this.reportImages = imageKeys.isEmpty() ? null : String.join(",", imageKeys);
         this.reportedAt = now;
     }
 
@@ -166,6 +173,12 @@ public class Review {
     public boolean isHidden() { return hidden; }
     public String getHiddenReason() { return hiddenReason; }
     public String getReportReason() { return reportReason; }
+
+    /** Khóa các ảnh minh chứng kèm báo cáo, theo thứ tự người báo cáo đã chọn. */
+    public List<String> reportImageKeys() {
+        return reportImages == null || reportImages.isBlank() ? List.of() : List.of(reportImages.split(","));
+    }
+
     public Instant getReportedAt() { return reportedAt; }
     public String getReportNote() { return reportNote; }
     public Instant getCreatedAt() { return createdAt; }

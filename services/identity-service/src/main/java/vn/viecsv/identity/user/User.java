@@ -69,6 +69,10 @@ public class User {
     @Column(name = "avatar_type")
     private String avatarType;
 
+    /** Số thứ tự hình có sẵn (trong bộ hình của vai trò) được gán ngẫu nhiên lúc đăng ký; null là dùng hình mặc định chung */
+    @Column(name = "default_avatar")
+    private Integer defaultAvatar;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -130,6 +134,11 @@ public class User {
         this.avatarType = null;
     }
 
+    public void assignDefaultAvatar(Integer number) {
+        this.defaultAvatar = number;
+    }
+
+    public Integer getDefaultAvatar() { return defaultAvatar; }
     public String getAvatarKey() { return avatarKey; }
     public String getAvatarType() { return avatarType; }
     public Long getId() { return id; }

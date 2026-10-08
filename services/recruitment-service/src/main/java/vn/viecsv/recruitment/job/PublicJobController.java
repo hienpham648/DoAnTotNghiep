@@ -1,5 +1,7 @@
 package vn.viecsv.recruitment.job;
 
+import java.util.Map;
+import java.util.HashMap;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -63,7 +65,13 @@ public class PublicJobController {
     @GetMapping("/categories")
     @Transactional(readOnly = true)
     public List<CategoryInfo> categories() {
-        return categories.findAllByOrderByNameAsc().stream().map(CategoryInfo::from).toList();
+        Map<Integer, Long> open = new HashMap<>();
+        for (Object[] row : jobs.countByCategory(JobStatus.approved, LocalDate.now())) {
+            open.put((Integer) row[0], (Long) row[1]);
+        }
+        return categories.findAllByOrderByNameAsc().stream()
+                .map(c -> new CategoryInfo(c.getId(), c.getName(), open.getOrDefault(c.getId(), 0L)))
+                .toList();
     }
 
     /** Danh mục thành phố (bảng cities), cho các ô chọn thành phố trên web. */

@@ -21,7 +21,8 @@ import vn.viecsv.identity.user.UserRole;
 /**
  * Ảnh đại diện của sinh viên và nhà tuyển dụng: tải lên, thay, xóa, xem.
  *
- * Ai chưa tải ảnh thì dùng hình mặc định theo vai trò (hình người / hình tòa nhà). Ảnh đại diện hiện công khai
+ * Ai chưa tải ảnh thì dùng hình có sẵn được gán ngẫu nhiên lúc đăng ký, sinh viên và nhà tuyển dụng mỗi bên
+ * một bộ hình riêng (xem {@link DefaultAvatars}). Ảnh đại diện hiện công khai
  * (trên thẻ việc làm, trang công ty, khung chat...) nên API xem ảnh không cần đăng nhập.
  * File cũ chỉ bị xóa sau khi transaction lưu database thành công, để database không trỏ tới file đã mất.
  */
@@ -37,8 +38,10 @@ public class AvatarService {
 
     private final UserRepository users;
     private final FileStorage storage;
+    private final DefaultAvatars defaults;
 
-    public AvatarService(UserRepository users, FileStorage storage) {
+    public AvatarService(UserRepository users, FileStorage storage, DefaultAvatars defaults) {
+        this.defaults = defaults;
         this.users = users;
         this.storage = storage;
     }
@@ -84,6 +87,12 @@ public class AvatarService {
                 return new Image(file, MediaType.parseMediaType(user.getAvatarType()), true);
             }
         }
+        // Chưa tải ảnh: hình có sẵn đã gán ngẫu nhiên lúc đăng ký, lấy trong bộ hình của vai trò đó
+        Resource assigned = defaults.image(user.getRole(), user.getDefaultAvatar());
+        if (assigned != null) {
+            return new Image(assigned, MediaType.IMAGE_JPEG, false);
+        }
+        // Không có hình được gán (tài khoản cũ, hoặc bộ hình trống): hình mặc định chung theo vai trò
         String name = user.getRole() == UserRole.employer ? "employer" : "student";
         return new Image(new ClassPathResource("avatars/" + name + ".png"), MediaType.IMAGE_PNG, false);
     }

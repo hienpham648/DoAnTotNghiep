@@ -77,7 +77,7 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
           </span>
           <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-slate-400" />{job.city}</span>
           {job.distanceKm != null && (
-            <span className="inline-flex items-center gap-1.5 font-medium text-sky-700">
+            <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
               <Navigation className="h-4 w-4" />Cách {formatDistance(job.distanceKm)}
             </span>
           )}

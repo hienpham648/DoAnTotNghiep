@@ -1,5 +1,6 @@
 package vn.viecsv.identity.auth;
 
+import vn.viecsv.identity.profile.DefaultAvatars;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -45,12 +46,15 @@ public class AuthService {
     private final EmailSender emailSender;
     private final OtpProperties otpProps;
     private final IdentityEvents events;
+    private final DefaultAvatars defaultAvatars;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserRepository users, StudentProfileRepository students, CompanyRepository companies,
                        EmailOtpRepository otps, RefreshTokenRepository refreshTokens,
                        PasswordResetTokens resetTokens, PasswordEncoder encoder,
-                       EmailSender emailSender, OtpProperties otpProps, IdentityEvents events) {
+                       EmailSender emailSender, OtpProperties otpProps, IdentityEvents events,
+                       DefaultAvatars defaultAvatars) {
+        this.defaultAvatars = defaultAvatars;
         this.users = users;
         this.students = students;
         this.companies = companies;
@@ -92,7 +96,10 @@ public class AuthService {
             user.setPasswordHash(passwordHash);
             updateProfileNameAndPhone(user, name, phone);
         } else {
-            user = users.save(new User(email, passwordHash, role));
+            user = new User(email, passwordHash, role);
+            // Mỗi tài khoản mới được gán ngẫu nhiên một hình đại diện có sẵn, trong bộ hình của vai trò mình
+            user.assignDefaultAvatar(defaultAvatars.pick(role));
+            user = users.save(user);
             if (role == UserRole.student) {
                 students.save(new StudentProfile(user.getId(), name, phone));
             } else {

@@ -80,7 +80,7 @@ export default function ProfilePage() {
         </div>
       )}
 
-      <AvatarUploader hint="Hiện cạnh tên bạn trong tin tìm việc, tin nhắn và hồ sơ gửi nhà tuyển dụng." />
+      <AvatarUploader />
 
       <form onSubmit={onSubmit} className="space-y-6">
         <section className="card p-6">

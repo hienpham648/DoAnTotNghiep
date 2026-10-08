@@ -9,7 +9,8 @@ import { Avatar } from './ui'
  * Khối "Ảnh đại diện" trong trang hồ sơ của sinh viên và nhà tuyển dụng: xem ảnh hiện tại, tải ảnh mới, xóa ảnh.
  * Chưa tải ảnh thì dùng hình mặc định theo vai trò. Đổi ảnh có hiệu lực ngay, không cần bấm "Lưu" của form hồ sơ.
  */
-export default function AvatarUploader({ hint }: { hint: string }) {
+/** hint: dòng mô tả dưới tiêu đề; bỏ trống thì không hiện dòng nào. */
+export default function AvatarUploader({ hint }: { hint?: string }) {
   const { user } = useAuth()
   const state = useApi(() => avatarApi.state(), [])
   const input = useRef<HTMLInputElement>(null)
@@ -37,7 +38,7 @@ export default function AvatarUploader({ hint }: { hint: string }) {
       <Avatar role={user.role} userId={userId} name={user.name} size="xl" />
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">Ảnh đại diện</h2>
-        <p className="text-sm text-slate-500">{hint} Ảnh JPG, PNG hoặc WebP, tự cắt thành hình vuông.</p>
+        {hint && <p className="text-sm text-slate-500">{hint} Ảnh JPG, PNG hoặc WebP, tự cắt thành hình vuông.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <input
             ref={input}

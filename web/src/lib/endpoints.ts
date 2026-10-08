@@ -199,7 +199,7 @@ export const notificationApi = {
   setEmailSetting: (enabled: boolean) => put<{ enabled: boolean; email: string | null }>('/notifications/email-setting', { enabled }),
 }
 
-// Liên hệ quản trị viên (sinh viên, nhà tuyển dụng; dùng được cả khi tài khoản bị khóa)
+// Giải trình với quản trị viên: chỉ tài khoản sinh viên, nhà tuyển dụng đang bị khóa dùng (trang /locked)
 export const supportApi = {
   messages: (after = 0) => get<SupportMessage[]>('/support/messages', { after }),
   send: (content: string) => post<SupportMessage>('/support/messages', { content }),
@@ -268,6 +268,15 @@ export const adminApi = {
 }
 
 // Đánh giá sau khi làm việc, hai chiều (nhà tuyển dụng đánh giá sinh viên và ngược lại)
+// Trợ lý AI (sinh viên, nhà tuyển dụng). remaining: số câu còn được hỏi hôm nay
+export const assistantApi = {
+  status: () => get<{ available: boolean; remaining: number }>('/assistant/status'),
+  // AI trả lời chậm hơn API thường nên cho chờ lâu hơn
+  chat: (message: string) =>
+    api.post<{ reply: string; remaining: number }>('/assistant/chat', { message }, { timeout: 90_000 }).then(r => r.data),
+  reset: () => del('/assistant/conversation'),
+}
+
 export const reviewApi = {
   // Trang "Đánh giá" của tài khoản đang đăng nhập
   board: (role: 'student' | 'employer') => get<ReviewBoard>(`/${role}/reviews`),
@@ -277,7 +286,15 @@ export const reviewApi = {
   confirm: (body: { applicationId: number | null; pickId: number | null }) =>
     post<ReviewEngagement>('/employer/reviews/confirm', body),
   // Báo cáo một đánh giá về mình cho quản trị viên
-  report: (role: 'student' | 'employer', id: number, reason: string) => post<Review>(`/${role}/reviews/${id}/report`, { reason }),
+  // Báo cáo một đánh giá về mình: nội dung tường thuật và tối đa 3 ảnh minh chứng
+  report: (role: 'student' | 'employer', id: number, reason: string, images: File[] = []) => {
+    const form = new FormData()
+    form.append('reason', reason)
+    images.forEach(f => form.append('images', f))
+    return post<Review>(`/${role}/reviews/${id}/report`, form)
+  },
+  reportImage: (id: number, index: number) =>
+    api.get<Blob>(`/reviews/${id}/report-images/${index}`, { responseType: 'blob' }).then(r => r.data),
   // Đánh giá về một sinh viên (nhà tuyển dụng, quản trị viên xem) và về một nhà tuyển dụng (công khai)
   ofStudent: (studentId: number) => get<ReviewSummary>(`/reviews/students/${studentId}`),
   ofCompany: (companyId: number) => get<ReviewSummary>(`/companies/${companyId}/reviews`),

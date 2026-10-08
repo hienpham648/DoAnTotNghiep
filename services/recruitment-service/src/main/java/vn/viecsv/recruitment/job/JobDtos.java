@@ -16,10 +16,8 @@ public final class JobDtos {
     private JobDtos() {
     }
 
-    public record CategoryInfo(Integer id, String name) {
-        public static CategoryInfo from(Category c) {
-            return new CategoryInfo(c.getId(), c.getName());
-        }
+    /** openJobs: số tin đang hiển thị và còn hạn nộp của ngành đó, để trang chủ đưa ngành nhiều việc lên trước. */
+    public record CategoryInfo(Integer id, String name, long openJobs) {
     }
 
     /** Thông tin công ty hiển thị công khai (không có mã số thuế). */

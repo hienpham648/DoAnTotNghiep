@@ -47,10 +47,6 @@ public class PostController {
         return Long.valueOf(jwt.getSubject());
     }
 
-    private static boolean isStudent(Jwt jwt) {
-        return "student".equals(jwt.getClaimAsString("role"));
-    }
-
     // ---------------------------------------------------------------- công khai
 
     /** Gửi page (từ 1) thì trả một trang kèm tổng số tin trong header X-Total-Count; không gửi thì lấy tối đa limit tin. */
@@ -77,13 +73,13 @@ public class PostController {
     }
 
     @GetMapping("/api/talent-posts/{id}/contact")
-    public Contact contact(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return service.contact(id, me(jwt), isStudent(jwt));
+    public Contact contact(@PathVariable Long id) {
+        return service.contact(id);
     }
 
     @GetMapping("/api/talent-posts/{id}/cv")
-    public ResponseEntity<Resource> cv(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        StudentPost p = service.withCv(id, me(jwt), isStudent(jwt));
+    public ResponseEntity<Resource> cv(@PathVariable Long id) {
+        StudentPost p = service.withCv(id);
         return FileDownload.pdf(storage.load(p.getCvFileKey()), p.getCvFileName());
     }
 

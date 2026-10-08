@@ -94,21 +94,19 @@ public class PostService {
     }
 
     /**
-     * Liên hệ của sinh viên: nhà tuyển dụng, quản trị viên, và chính chủ tin (xem SecurityConfig).
-     * Sinh viên khác không xem được.
+     * Liên hệ của sinh viên trong một tin tìm việc đang hiển thị: công khai, ai xem tin cũng thấy
+     * (quyết định của nhóm ngày 08/10/2026; trước đó chỉ nhà tuyển dụng và quản trị viên xem được).
      */
     @Transactional(readOnly = true)
-    public Contact contact(Long id, Long viewerId, boolean viewerIsStudent) {
+    public Contact contact(Long id) {
         StudentPost p = publicPost(id);
-        requireOwnerIfStudent(p, viewerId, viewerIsStudent);
         StudentProfile s = p.getStudent();
         return new Contact(s.getFullName(), s.getEmail(), s.getPhone());
     }
 
     @Transactional(readOnly = true)
-    public StudentPost withCv(Long id, Long viewerId, boolean viewerIsStudent) {
+    public StudentPost withCv(Long id) {
         StudentPost p = publicPost(id);
-        requireOwnerIfStudent(p, viewerId, viewerIsStudent);
         if (p.getCvFileKey() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Sinh viên không đính kèm CV.");
         }
@@ -247,12 +245,6 @@ public class PostService {
         return posts.findById(id)
                 .filter(p -> p.getStatus() == JobStatus.approved)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tìm việc."));
-    }
-
-    private static void requireOwnerIfStudent(StudentPost p, Long viewerId, boolean viewerIsStudent) {
-        if (viewerIsStudent && !p.getStudent().getUserId().equals(viewerId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Chỉ nhà tuyển dụng mới xem được liên hệ và CV của sinh viên.");
-        }
     }
 
     private StudentPost pending(Long id) {

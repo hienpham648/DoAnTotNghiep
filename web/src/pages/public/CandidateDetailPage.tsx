@@ -13,17 +13,16 @@ import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
 import type { TalentContact } from '../../types'
 
-/** Liên hệ và CV: chỉ nhà tuyển dụng / quản trị viên xem được (backend cũng chặn). */
-function ContactPanel({ postId, hasCv, autoLoad = false }: { postId: number; hasCv: boolean; autoLoad?: boolean }) {
+/** Liên hệ và CV của sinh viên: công khai, ai xem tin cũng thấy ngay. */
+function ContactPanel({ postId, hasCv }: { postId: number; hasCv: boolean }) {
   const [contact, setContact] = useState<TalentContact | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // Chủ tin xem tin của mình: hiện thông tin ngay, không cần bấm
   useEffect(() => {
-    if (autoLoad) void showContact()
+    void showContact()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoLoad, postId])
+  }, [postId])
 
   async function showContact() {
     setError('')
@@ -46,7 +45,7 @@ function ContactPanel({ postId, hasCv, autoLoad = false }: { postId: number; has
         </dl>
       ) : (
         <button type="button" className="btn btn-outline w-full" disabled={busy} onClick={() => void showContact()}>
-          {busy ? 'Đang tải…' : 'Xem thông tin liên hệ'}
+          {busy ? 'Đang tải…' : 'Tải lại thông tin liên hệ'}
         </button>
       )}
       {hasCv ? (
@@ -130,10 +129,11 @@ export default function CandidateDetailPage() {
     )
   }
   const p = post.data
-  const canSeeContact = user?.role === 'employer' || user?.role === 'admin' || p.mine
+  // Đánh giá về sinh viên thì vẫn chỉ nhà tuyển dụng, quản trị viên và chính sinh viên đó xem được
+  const canSeeReviews = user?.role === 'employer' || user?.role === 'admin' || p.mine
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 py-8">
       <div className="flex flex-col gap-6 lg:flex-row">
         <div className="min-w-0 flex-1 space-y-6">
           <section className="card p-6">
@@ -184,7 +184,7 @@ export default function CandidateDetailPage() {
           </section>
 
           {/* Đánh giá của các nhà tuyển dụng trước: chỉ nhà tuyển dụng, quản trị viên và chính sinh viên này xem được */}
-          {canSeeContact && (
+          {canSeeReviews && (
             <ReviewsSection
               title="Đánh giá từ nhà tuyển dụng đã thuê"
               load={() => reviewApi.ofStudent(p.studentId)}
@@ -198,18 +198,13 @@ export default function CandidateDetailPage() {
             <h2 className="mb-3 font-semibold">{user?.role === 'employer' ? 'Chốt ứng viên, liên hệ và CV' : 'Liên hệ và CV'}</h2>
             {p.mine ? (
               <div className="space-y-3">
-                <p className="text-sm text-slate-500">Đây là tin của bạn. Nhà tuyển dụng sẽ thấy thông tin liên hệ và CV dưới đây.</p>
-                <ContactPanel postId={p.id} hasCv={p.hasCv} autoLoad />
-              </div>
-            ) : canSeeContact ? (
-              <div className="space-y-4">
-                {user?.role === 'employer' && <PickPanel postId={p.id} />}
+                <p className="text-sm text-slate-500">Đây là tin của bạn. Mọi người xem tin sẽ thấy thông tin liên hệ và CV dưới đây.</p>
                 <ContactPanel postId={p.id} hasCv={p.hasCv} />
               </div>
             ) : (
-              <div className="space-y-3">
-                <Notice tone="amber">Để bảo vệ thông tin cá nhân của sinh viên, chỉ tài khoản nhà tuyển dụng mới xem được số điện thoại, email và CV.</Notice>
-                {!user && <Link to="/login" state={{ from: `/candidates/${p.id}` }} className="btn btn-primary w-full">Đăng nhập nhà tuyển dụng</Link>}
+              <div className="space-y-4">
+                {user?.role === 'employer' && <PickPanel postId={p.id} />}
+                <ContactPanel postId={p.id} hasCv={p.hasCv} />
               </div>
             )}
           </div>

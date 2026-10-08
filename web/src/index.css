@@ -3,17 +3,23 @@
 @theme {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 
-  --color-brand-50: #eaf2fd;
-  --color-brand-100: #d2e3fb;
-  --color-brand-200: #a6c8f7;
-  --color-brand-500: #2a7de1;
-  --color-brand-600: #1a66cc;
-  --color-brand-700: #1553a8;
-  --color-brand-800: #11428a;
+  /* Màu chủ đạo: tím (đổi từ xanh dương ngày 08/10/2026, cho hợp với logo và hình bìa).
+     Bậc 600 là màu nút chính, đủ tương phản với chữ trắng (khoảng 5,9 : 1). */
+  --color-brand-50: #f3f0ff;
+  --color-brand-100: #e5dfff;
+  --color-brand-200: #cabfff;
+  --color-brand-500: #7c5cf0;
+  --color-brand-600: #6846e0;
+  --color-brand-700: #5636c2;
+  --color-brand-800: #44299c;
 
-  /* Hai màu giữ nguyên ở cả chế độ sáng và tối: chữ trên nền màu thương hiệu, và nền xanh dương đậm */
+  /* Tím nhạt: nền các khung ở trang hướng dẫn (chế độ tối đổi sang tím sẫm, xem .dark bên dưới) */
+  --color-lilac-50: #f5f1ff;
+  --color-lilac-200: #ddd3fb;
+
+  /* Hai màu giữ nguyên ở cả chế độ sáng và tối: chữ trên nền màu thương hiệu, và nền tím đậm */
   --color-on-brand: #ffffff;
-  --color-brand-deep: #1553a8;
+  --color-brand-deep: #5434c9;
 }
 
 /*
@@ -47,13 +53,16 @@
   --color-slate-800: #dde2ea;
   --color-slate-900: #eef1f5;
 
-  --color-brand-50: #10243f;
-  --color-brand-100: #16325a;
-  --color-brand-200: #1f4578;
-  --color-brand-500: #3b8cf0;
-  --color-brand-600: #2a7de1;
-  --color-brand-700: #6aaef6;
-  --color-brand-800: #93c5fa;
+  --color-brand-50: #1c1838;
+  --color-brand-100: #272052;
+  --color-brand-200: #362c70;
+  --color-brand-500: #8f73f5;
+  --color-brand-600: #7c5cf0;
+  --color-brand-700: #a892fa;
+  --color-brand-800: #c4b5fd;
+
+  --color-lilac-50: #1b1832;
+  --color-lilac-200: #332c58;
 
   --color-emerald-50: #0f2a22;
   --color-emerald-200: #1d4d3e;

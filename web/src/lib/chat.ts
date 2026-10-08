@@ -14,7 +14,7 @@ const UNREAD_POLL_MS = 20000
 /**
  * Các loại tin chưa đọc:
  * - messages: chat sinh viên - nhà tuyển dụng
- * - support: tin quản trị viên gửi cho mình (sinh viên, nhà tuyển dụng)
+ * - support: tin quản trị viên gửi cho mình (chỉ tài khoản sinh viên, nhà tuyển dụng đang bị khóa, ở trang giải trình)
  * - adminSupport: tin người dùng gửi vào hộp thư hỗ trợ (quản trị viên)
  * - notifications: thông báo chưa xem ở cái chuông (mọi vai trò)
  */
@@ -73,7 +73,7 @@ export function useUnread(kind: UnreadKind) {
   const { user } = useAuth()
   const member = user?.role === 'student' || user?.role === 'employer'
   const enabled = kind === 'messages' ? member && !user?.locked
-    : kind === 'support' ? member
+    : kind === 'support' ? member && !!user?.locked
     : kind === 'notifications' ? !!user && !user.locked
     : user?.role === 'admin'
   const store = stores[kind]

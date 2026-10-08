@@ -1,5 +1,11 @@
 package vn.viecsv.recruitment.review;
 
+import vn.viecsv.recruitment.review.ReviewService.Evidence;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.core.io.Resource;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -60,10 +66,19 @@ public class ReviewController {
         return service.confirm(me(jwt), ref);
     }
 
-    @PostMapping("/api/employer/reviews/{id}/report")
+    /** Báo cáo chỉ có nội dung (JSON). */
+    @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ReviewView employerReport(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
                                      @Valid @RequestBody ReportRequest req) {
-        return service.report(me(jwt), id, req.reason());
+        return service.report(me(jwt), id, req.reason(), List.of());
+    }
+
+    /** Báo cáo kèm ảnh minh chứng (form nhiều phần): trường reason và tối đa 3 file ở trường images. */
+    @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ReviewView employerReportWithImages(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                               @RequestParam("reason") String reason,
+                                               @RequestParam(value = "images", required = false) List<MultipartFile> images) {
+        return service.report(me(jwt), id, reason, images);
     }
 
     // ---------------------------------------------------------------- sinh viên
@@ -79,10 +94,27 @@ public class ReviewController {
         return service.review(me(jwt), false, req);
     }
 
-    @PostMapping("/api/student/reviews/{id}/report")
+    @PostMapping(path = "/api/student/reviews/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ReviewView studentReport(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
                                     @Valid @RequestBody ReportRequest req) {
-        return service.report(me(jwt), id, req.reason());
+        return service.report(me(jwt), id, req.reason(), List.of());
+    }
+
+    @PostMapping(path = "/api/student/reviews/{id}/report", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ReviewView studentReportWithImages(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                              @RequestParam("reason") String reason,
+                                              @RequestParam(value = "images", required = false) List<MultipartFile> images) {
+        return service.report(me(jwt), id, reason, images);
+    }
+
+    /** Ảnh minh chứng của một báo cáo: quản trị viên và chính người báo cáo xem được. index tính từ 0. */
+    @GetMapping("/api/reviews/{id}/report-images/{index}")
+    public ResponseEntity<Resource> evidence(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @PathVariable int index) {
+        Evidence e = service.evidence(me(jwt), jwt.getClaimAsString(JwtConstants.ROLE), id, index);
+        return ResponseEntity.ok()
+                .contentType(e.type())
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
+                .body(e.content());
     }
 
     // ---------------------------------------------------------------- xem đánh giá về người khác

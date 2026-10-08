@@ -34,6 +34,8 @@ export interface CurrentUser {
 export interface Category {
   id: number
   name: string
+  /** Số tin đang hiển thị và còn hạn của ngành này */
+  openJobs: number
 }
 
 export interface Company {
@@ -415,6 +417,8 @@ export interface Review {
   reportReason: string | null
   reportNote: string | null
   reportedAt: string | null
+  /** Số ảnh minh chứng kèm báo cáo */
+  reportImages: number
 }
 
 /** Điểm trung bình, số lượt và các đánh giá còn hiển thị về một người. */

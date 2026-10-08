@@ -1,5 +1,6 @@
 package vn.viecsv.recruitment.job;
 
+import java.time.LocalDate;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
@@ -41,4 +42,8 @@ public interface JobRepository extends JpaRepository<Job, Long>, JpaSpecificatio
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select j from Job j where j.id = :id")
     Optional<Job> findByIdForUpdate(@Param("id") Long id);
+
+    /** Số tin ở một trạng thái và còn hạn nộp, gộp theo ngành nghề: mỗi dòng là [mã ngành, số tin]. */
+    @Query("select j.category.id, count(j) from Job j where j.status = :status and j.deadline >= :today group by j.category.id")
+    List<Object[]> countByCategory(@Param("status") JobStatus status, @Param("today") LocalDate today);
 }

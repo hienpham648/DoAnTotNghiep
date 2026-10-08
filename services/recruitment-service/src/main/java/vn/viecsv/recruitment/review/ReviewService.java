@@ -1,5 +1,12 @@
 package vn.viecsv.recruitment.review;
 
+import vn.viecsv.common.storage.FileStorage;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
+import org.springframework.core.io.Resource;
+import java.util.UUID;
+import java.io.InputStream;
+import java.io.IOException;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -60,8 +67,12 @@ public class ReviewService {
 
     public record ReportRequest(
             @NotBlank(message = "Vui lòng nêu lý do báo cáo.")
-            @Size(min = 10, max = 500, message = "Lý do báo cáo từ 10 đến 500 ký tự.")
+            @Size(min = 10, max = 1000, message = "Nội dung báo cáo từ 10 đến 1000 ký tự.")
             String reason) {
+    }
+
+    /** Một ảnh minh chứng để trả về cho trình duyệt. */
+    public record Evidence(Resource content, MediaType type) {
     }
 
     /**
@@ -70,11 +81,13 @@ public class ReviewService {
      * @param reportState  tình trạng báo cáo (pending / removed / kept), chỉ trả cho người bị đánh giá và quản trị viên
      * @param reportReason lý do người bị đánh giá nêu khi báo cáo
      * @param reportNote   ghi chú của quản trị viên khi giữ lại đánh giá
+     * @param reportImages số ảnh minh chứng kèm báo cáo (tải từng ảnh qua /api/reviews/{id}/report-images/{thứ tự})
      */
     public record ReviewView(Long id, String direction, int rating, String comment, Instant createdAt,
                              Long authorId, String authorName, Long subjectId, String subjectName, String context,
                              boolean hidden, String hiddenReason,
-                             String reportState, String reportReason, String reportNote, Instant reportedAt) {
+                             String reportState, String reportReason, String reportNote, Instant reportedAt,
+                             int reportImages) {
     }
 
     /** Điểm trung bình, số lượt và các đánh giá còn hiển thị về một người. */
@@ -99,14 +112,20 @@ public class ReviewService {
     public record Board(Summary received, List<Engagement> pending, List<ReviewView> given) {
     }
 
+    private static final int MAX_EVIDENCE = 3;
+    private static final long MAX_EVIDENCE_BYTES = 5L * 1024 * 1024;
+    private static final String EVIDENCE_PREFIX = "recruitment/review-report/";
+
     private final ReviewRepository reviews;
     private final ApplicationRepository applications;
     private final CandidatePickRepository picks;
     private final CompanyRepository companies;
     private final NotificationService notifications;
+    private final FileStorage storage;
 
     public ReviewService(ReviewRepository reviews, ApplicationRepository applications, CandidatePickRepository picks,
-                         CompanyRepository companies, NotificationService notifications) {
+                         CompanyRepository companies, NotificationService notifications, FileStorage storage) {
+        this.storage = storage;
         this.reviews = reviews;
         this.applications = applications;
         this.picks = picks;
@@ -265,20 +284,89 @@ public class ReviewService {
      * đánh giá vẫn hiển thị cho tới khi quản trị viên quyết định.
      */
     @Transactional
-    public ReviewView report(Long userId, Long reviewId, String reason) {
+    public ReviewView report(Long userId, Long reviewId, String reason, List<MultipartFile> images) {
+        String why = reason == null ? "" : reason.trim();
+        if (why.length() < 10 || why.length() > 1000) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Nội dung báo cáo từ 10 đến 1000 ký tự.");
+        }
+        List<MultipartFile> files = images == null ? List.of() : images.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (files.size() > MAX_EVIDENCE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Gửi kèm tối đa " + MAX_EVIDENCE + " ảnh minh chứng.");
+        }
+        // Kiểm tra mọi ảnh trước khi lưu, để không lưu dở dang khi có một ảnh sai
+        List<String> types = files.stream().map(ReviewService::imageType).toList();
+
         Review r = reviews.findById(reviewId)
                 .filter(x -> x.subjectId().equals(userId) && !x.isHidden())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
         if (r.getReportedAt() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "Bạn đã báo cáo đánh giá này rồi. Quản trị viên sẽ xem xét.");
         }
-        String why = reason.trim();
-        r.report(why, Instant.now());
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < files.size(); i++) {
+            String type = types.get(i);
+            String key = EVIDENCE_PREFIX + reviewId + "/" + UUID.randomUUID() + "." + type.substring(type.indexOf('/') + 1);
+            try (InputStream in = files.get(i).getInputStream()) {
+                storage.save(key, in);
+            } catch (IOException e) {
+                throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Không lưu được ảnh minh chứng, vui lòng thử lại.");
+            }
+            keys.add(key);
+        }
+        r.report(why, keys, Instant.now());
         boolean toStudent = r.getDirection() == ReviewDirection.to_student;
         notifications.notifyAdmins("review_reported", "Có đánh giá bị báo cáo",
                 (toStudent ? r.getStudent().getFullName() : r.getCompany().getCompanyName())
-                        + " báo cáo một đánh giá " + r.getRating() + "/5 sao. Lý do: " + why, "/admin/reviews");
+                        + " báo cáo một đánh giá " + r.getRating() + "/5 sao"
+                        + (keys.isEmpty() ? "" : ", kèm " + keys.size() + " ảnh minh chứng")
+                        + ". Lý do: " + (why.length() > 200 ? why.substring(0, 200) + "…" : why), "/admin/reviews");
         return view(r, toStudent, true);
+    }
+
+    /**
+     * Một ảnh minh chứng của báo cáo. Chỉ quản trị viên và chính người đã báo cáo xem được,
+     * vì ảnh có thể chứa tin nhắn riêng hoặc thông tin cá nhân.
+     *
+     * @param index thứ tự ảnh, từ 0
+     */
+    @Transactional(readOnly = true)
+    public Evidence evidence(Long viewerId, String viewerRole, Long reviewId, int index) {
+        Review r = reviews.findById(reviewId)
+                .filter(x -> "admin".equals(viewerRole) || x.subjectId().equals(viewerId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh minh chứng."));
+        List<String> keys = r.reportImageKeys();
+        if (index < 0 || index >= keys.size()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh minh chứng.");
+        }
+        String key = keys.get(index);
+        MediaType type = key.endsWith(".png") ? MediaType.IMAGE_PNG
+                : key.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : MediaType.IMAGE_JPEG;
+        return new Evidence(storage.load(key), type);
+    }
+
+    /** Nhận JPG, PNG, WebP, mỗi ảnh tối đa 5 MB. Xác định loại bằng các byte đầu của file, không tin vào tên file. */
+    private static String imageType(MultipartFile file) {
+        if (file.getSize() > MAX_EVIDENCE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Mỗi ảnh minh chứng tối đa 5 MB.");
+        }
+        byte[] head = new byte[12];
+        int read;
+        try (InputStream in = file.getInputStream()) {
+            read = in.readNBytes(head, 0, head.length);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Không đọc được file ảnh.");
+        }
+        if (read >= 3 && (head[0] & 0xFF) == 0xFF && (head[1] & 0xFF) == 0xD8 && (head[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (read >= 8 && (head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G') {
+            return "image/png";
+        }
+        if (read >= 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
+                && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P') {
+            return "image/webp";
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "Ảnh minh chứng chỉ nhận JPG, PNG hoặc WebP.");
     }
 
     // ---------------------------------------------------------------- xem đánh giá về người khác
@@ -383,7 +471,8 @@ public class ReviewService {
                 toStudent ? s.getFullName() : c.getCompanyName(),
                 r.context(), r.isHidden(), r.getHiddenReason(),
                 showReport ? r.reportState() : null, showReport ? r.getReportReason() : null,
-                showReport ? r.getReportNote() : null, showReport ? r.getReportedAt() : null);
+                showReport ? r.getReportNote() : null, showReport ? r.getReportedAt() : null,
+                showReport ? r.reportImageKeys().size() : 0);
     }
 
     /** Mã đơn ứng tuyển (applications = true) hoặc mã lần chốt (false) của các đánh giá. */

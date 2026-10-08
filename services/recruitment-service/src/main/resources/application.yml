@@ -14,6 +14,11 @@ spring:
       # Database không trả lời trong 5 giây thì báo lỗi ngay, không để yêu cầu treo
       connection-timeout: 5000
       maximum-pool-size: 8
+  servlet:
+    multipart:
+      # Ảnh minh chứng khi báo cáo đánh giá: tối đa 3 ảnh, mỗi ảnh 5 MB (kiểm tra lại trong code)
+      max-file-size: 5MB
+      max-request-size: 17MB
   jpa:
     # Bảng do script trong thư mục database/ tạo, Hibernate không tự sửa cấu trúc
     hibernate:
@@ -46,6 +51,19 @@ app:
     dir: ${STORAGE_DIR:../uploads}
   # Địa chỉ trang web, để cổng thanh toán đưa người dùng quay lại sau khi trả tiền
   web-url: ${WEB_URL:http://localhost:5173}
+  ai:
+    # Trợ lý AI cho sinh viên và nhà tuyển dụng. Mỗi người dùng được hỏi tối đa daily-limit câu mỗi ngày.
+    daily-limit: 40
+    gemini:
+      # Khóa lấy ở https://aistudio.google.com, đặt trong services/local.properties: app.ai.gemini.api-key
+      # Để trống thì trợ lý tắt, các chức năng khác vẫn chạy bình thường.
+      api-key: ${GEMINI_API_KEY:}
+      # Dùng dòng Flash-Lite: ở gói miễn phí, gemini-3.8-flash chỉ được 20 lượt gọi mỗi ngày (đo ngày 08/10/2026)
+      # nên không dùng được cho trợ lý; Flash-Lite đủ cho việc tìm tin và giải đáp cách dùng web.
+      model: gemini-3.5-flash-lite
+      # Model chính báo quá tải thì thử model này (hạn mức tính riêng theo từng model)
+      fallback-model: gemini-3.1-flash-lite
+      base-url: https://generativelanguage.googleapis.com
   payment:
     payos:
       # Ba khóa của kênh thanh toán payOS, đặt trong services/local.properties:

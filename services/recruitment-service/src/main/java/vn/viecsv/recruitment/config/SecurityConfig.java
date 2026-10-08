@@ -28,19 +28,19 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        // Liên hệ và CV trong tin tìm việc: nhà tuyển dụng, quản trị viên; sinh viên chỉ xem
-                        // được tin của chính mình (kiểm tra trong PostService)
-                        .requestMatchers(HttpMethod.GET, "/api/talent-posts/*/contact", "/api/talent-posts/*/cv")
-                                .hasAnyRole("employer", "admin", "student")
                         // Xem, tìm việc làm, trang công ty, danh mục, tin tìm việc: ai cũng xem được
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*", "/api/companies/*/reviews",
-                                "/api/categories", "/api/cities", "/api/talent-posts", "/api/talent-posts/*").permitAll()
+                                "/api/categories", "/api/cities", "/api/talent-posts", "/api/talent-posts/*",
+                                // Liên hệ và CV trong tin tìm việc cũng công khai (trước 08/10/2026 chỉ nhà tuyển dụng xem được)
+                                "/api/talent-posts/*/contact", "/api/talent-posts/*/cv").permitAll()
                         // Cổng thanh toán báo tiền về: không có token, tính hợp lệ kiểm tra bằng chữ ký (PaymentService)
                         .requestMatchers(HttpMethod.POST, "/api/payments/payos/webhook").permitAll()
                         // Phân quyền theo vai trò (lấy từ claim "role" trong access token)
                         .requestMatchers("/api/student/**").hasRole("student")
                         .requestMatchers("/api/employer/**").hasRole("employer")
                         .requestMatchers("/api/admin/**").hasRole("admin")
+                        // Trợ lý AI: chỉ sinh viên và nhà tuyển dụng
+                        .requestMatchers("/api/assistant/**").hasAnyRole("student", "employer")
                         // API nội bộ giữa các dịch vụ: Gateway không cho bên ngoài gọi vào đường dẫn này
                         .requestMatchers("/internal/**").permitAll()
                         // Kiểm tra sức khỏe: Eureka và công cụ giám sát gọi, không cần token

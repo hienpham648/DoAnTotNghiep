@@ -192,7 +192,7 @@ function PostForm({ initial }: { initial?: TalentPost }) {
             </Notice>
           )}
           <p className="mt-2 text-xs text-slate-500">
-            Tên, trường, ngành, kỹ năng lấy từ hồ sơ của bạn. Số điện thoại, email và CV chỉ nhà tuyển dụng đã đăng nhập mới xem được.
+            Tên, trường, ngành, kỹ năng lấy từ hồ sơ của bạn. Số điện thoại, email và CV của bạn hiện công khai cho mọi người xem tin này.
           </p>
         </div>
 

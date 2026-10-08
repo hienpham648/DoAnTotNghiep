@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { EvidenceImages, EvidencePicker } from '../../components/ReportEvidence'
 import { RatingText, ReviewItem, StarInput } from '../../components/Stars'
 import { EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
@@ -123,11 +124,17 @@ function PendingCard({ item, employer, onDone }: { item: ReviewEngagement; emplo
 function ReportControl({ review, employer, onDone }: { review: Review; employer: boolean; onDone: () => void }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [images, setImages] = useState<File[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   if (review.reportState === 'pending') {
-    return <p className="mt-2 text-xs text-amber-700">Bạn đã báo cáo đánh giá này. Quản trị viên đang xem xét.</p>
+    return (
+      <div className="mt-2 text-xs text-amber-700">
+        <p>Bạn đã báo cáo đánh giá này. Quản trị viên đang xem xét.</p>
+        <EvidenceImages reviewId={review.id} count={review.reportImages} />
+      </div>
+    )
   }
   if (review.reportState === 'kept') {
     return (
@@ -142,7 +149,7 @@ function ReportControl({ review, employer, onDone }: { review: Review; employer:
     setError('')
     setBusy(true)
     try {
-      await reviewApi.report(employer ? 'employer' : 'student', review.id, reason.trim())
+      await reviewApi.report(employer ? 'employer' : 'student', review.id, reason.trim(), images)
       onDone()
     } catch (err) {
       setError(errorMessage(err))
@@ -159,18 +166,20 @@ function ReportControl({ review, employer, onDone }: { review: Review; employer:
   }
   return (
     <form onSubmit={onSubmit} className="mt-3 space-y-2">
-      <label htmlFor={`report-${review.id}`} className="label">Vì sao đánh giá này không đúng?</label>
+      <label htmlFor={`report-${review.id}`} className="label">Tường thuật: vì sao đánh giá này không đúng?</label>
       <textarea
         id={`report-${review.id}`}
         className="input"
-        rows={2}
+        rows={4}
         required
         minLength={10}
-        maxLength={500}
+        maxLength={1000}
         value={reason}
         onChange={e => setReason(e.target.value)}
-        placeholder="Nêu cụ thể để quản trị viên xem xét. Đánh giá vẫn hiển thị cho tới khi quản trị viên quyết định."
+        placeholder="Kể lại sự việc cụ thể (thời gian, công việc, điều gì trong đánh giá là sai) để quản trị viên xem xét. Đánh giá vẫn hiển thị cho tới khi quản trị viên quyết định."
       />
+      <p className="text-right text-xs text-slate-400">{reason.length}/1000</p>
+      <EvidencePicker files={images} onChange={setImages} />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button className="btn btn-danger btn-sm" disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi báo cáo'}</button>

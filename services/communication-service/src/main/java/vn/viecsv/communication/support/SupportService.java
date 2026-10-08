@@ -53,8 +53,14 @@ public class SupportService {
 
     @Transactional
     public MessageView send(Long uid, String content) {
-        // Bị khóa tin nhắn (spam / quấy rối quản trị viên): vẫn đọc được, không gửi được
         User me = user(uid);
+        // Chỉ tài khoản đang bị khóa mới nhắn được cho quản trị viên (để giải trình). Tài khoản bình thường
+        // dùng mục Góp ý (nhà tuyển dụng) hoặc Báo xấu (sinh viên).
+        if (me.getStatus() != UserStatus.locked) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Mục nhắn tin với quản trị viên chỉ dành cho tài khoản đang bị khóa.", "SUPPORT_CLOSED");
+        }
+        // Bị khóa tin nhắn (spam / quấy rối quản trị viên): vẫn đọc được, không gửi được
         if (me.isChatLocked()) {
             throw new ApiException(HttpStatus.FORBIDDEN,
                     "Bạn đã bị khóa nhắn tin với quản trị viên" + (me.getChatLockReason() != null ? " (lý do: " + me.getChatLockReason() + ")" : "") + ".",
@@ -91,7 +97,7 @@ public class SupportService {
         return summaryOf(thread(threadId));
     }
 
-    /** Quản trị viên chủ động nhắn cho một người dùng (chưa có cuộc trò chuyện thì tạo). */
+    /** Quản trị viên chủ động nhắn cho một người dùng (chưa có cuộc trò chuyện thì tạo). Web chỉ hiện nút này với tài khoản đang bị khóa. */
     @Transactional
     public ThreadSummary openForUser(Long userId) {
         User u = user(userId);

@@ -6,7 +6,7 @@ export default function AuthShell({ title, subtitle, children }: { title: string
   return (
     <div className="relative flex min-h-screen flex-col items-center bg-slate-50 px-4 py-10">
       <div className="absolute top-4 right-4"><ThemeToggle /></div>
-      <Logo />
+      <Logo large />
       <div className="card mt-8 w-full max-w-md p-6 sm:p-8">
         <h1 className="text-xl font-bold">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}

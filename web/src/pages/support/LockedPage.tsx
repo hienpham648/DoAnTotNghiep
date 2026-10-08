@@ -10,6 +10,7 @@ const STATUS_POLL_MS = 10000
 
 /**
  * Tài khoản bị khóa: đăng nhập được nhưng chỉ ở trang này, nhắn tin với quản trị viên để giải trình.
+ * Đây là chỗ duy nhất sinh viên, nhà tuyển dụng nhắn được cho quản trị viên (mục "Liên hệ quản trị viên" đã bỏ).
  * Hỏi định kỳ trạng thái tài khoản; quản trị viên mở khóa thì LockGate tự chuyển về trang chính.
  */
 export default function LockedPage() {

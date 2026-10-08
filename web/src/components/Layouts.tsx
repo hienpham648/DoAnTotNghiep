@@ -10,7 +10,7 @@ import Header from './Header'
 function Footer() {
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500">
+      <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500">
         <span>© 2026 ViệcSV · Đồ án tốt nghiệp</span>
         <span>Kết nối sinh viên với việc làm bán thời gian</span>
       </div>
@@ -35,7 +35,7 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   end?: boolean
-  badge?: 'messages' | 'support' | 'adminSupport' // hiện số tin chưa đọc loại này
+  badge?: 'messages' | 'adminSupport' // hiện số tin chưa đọc loại này
 }
 
 /**
@@ -50,11 +50,11 @@ export function DashboardLayout({ items, banner, lockedPaths = [], replaceConten
 }) {
   const { logout } = useAuth()
   // Gọi đủ 3 loại (hook không gọi có điều kiện được); loại không dùng với vai trò này luôn là 0, không hỏi server
-  const unread = { messages: useUnread('messages'), support: useUnread('support'), adminSupport: useUnread('adminSupport') }
+  const unread = { messages: useUnread('messages'), adminSupport: useUnread('adminSupport') }
   return (
     <div className="min-h-screen">
       <Header />
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:flex-row md:py-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row md:py-8">
         <aside className="md:w-56 md:shrink-0 print:hidden">
           <nav className="flex gap-1 overflow-x-auto md:sticky md:top-24 md:flex-col">
             {items.map(({ to, label, icon: Icon, end, badge }) => (

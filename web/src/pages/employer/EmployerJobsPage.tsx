@@ -93,7 +93,7 @@ export default function EmployerJobsPage() {
                         <div className="mt-1 text-xs text-red-600">Lý do: {job.rejectReason}</div>
                       )}
                       {awaiting && (
-                        <div className="mt-1 text-xs text-sky-700">Đã được duyệt. Thanh toán {formatMoney(job.price)} đ để tin hiển thị.</div>
+                        <div className="mt-1 text-xs text-brand-700">Đã được duyệt. Thanh toán {formatMoney(job.price)} đ để tin hiển thị.</div>
                       )}
                       {job.freePost && <div className="mt-1 text-xs text-slate-500">Tin miễn phí của tài khoản</div>}
                     </td>

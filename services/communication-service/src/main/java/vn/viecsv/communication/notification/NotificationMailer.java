@@ -88,11 +88,11 @@ public class NotificationMailer {
     private static String html(String title, String body, String url) {
         return """
                 <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937">
-                  <p style="font-size:18px;font-weight:bold;color:#1553a8;margin:0 0 16px">ViệcSV</p>
+                  <p style="font-size:18px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
                   <h1 style="font-size:20px;margin:0 0 12px">%s</h1>
                   <p style="font-size:15px;line-height:1.6;margin:0 0 24px">%s</p>
                   <p style="margin:0 0 24px">
-                    <a href="%s" style="display:inline-block;background:#1a66cc;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px">Xem trên ViệcSV</a>
+                    <a href="%s" style="display:inline-block;background:#6846e0;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px">Xem trên ViệcSV</a>
                   </p>
                   <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">
                     Bạn nhận được thư này vì có việc quan trọng liên quan tới tài khoản ViệcSV của bạn.

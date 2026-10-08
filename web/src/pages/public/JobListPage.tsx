@@ -144,7 +144,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 py-8">
       <FlashNotice />
       <h1 className={mapOnly ? 'sr-only' : 'text-2xl font-bold'}>{mapOnly ? 'Việc gần tôi' : 'Danh sách việc làm'}</h1>
 
@@ -152,7 +152,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
       <section className={`card p-5 ${mapOnly ? '' : 'mt-6'}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-700"><MapPinned className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><MapPinned className="h-5 w-5" /></span>
             <div>
               <h2 className="font-semibold">Việc gần tôi</h2>
               <p className="text-sm text-slate-500">

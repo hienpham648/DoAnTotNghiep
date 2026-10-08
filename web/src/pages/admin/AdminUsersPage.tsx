@@ -104,7 +104,7 @@ export function ChatLockCell({ user, onDone }: { user: Pick<UserRow, 'id' | 'rol
   )
 }
 
-/** Quản trị viên chủ động nhắn tin cho người dùng (mở hộp thư hỗ trợ của người đó). */
+/** Quản trị viên chủ động nhắn cho một tài khoản đang bị khóa (mở cuộc trò chuyện giải trình của người đó). */
 function MessageButton({ userId }: { userId: number }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -197,8 +197,10 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3">
                       {u.role !== 'admin' && (
                         <div className="flex flex-wrap items-start justify-end gap-2">
-                          <MessageButton userId={u.id} />
-                          <ChatLockCell user={u} onDone={users.reload} />
+                          {/* Người dùng chỉ nhắn được với quản trị viên khi tài khoản đang bị khóa (trang giải trình),
+                              nên hai nút này chỉ hiện với tài khoản bị khóa; đang khóa tin nhắn thì vẫn hiện để mở lại */}
+                          {u.status === 'locked' && <MessageButton userId={u.id} />}
+                          {(u.status === 'locked' || u.chatLocked) && <ChatLockCell user={u} onDone={users.reload} />}
                           <LockCell user={u} onDone={users.reload} />
                         </div>
                       )}

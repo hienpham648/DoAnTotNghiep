@@ -45,12 +45,11 @@ public class SecurityConfig {
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/resend-otp",
                                 "/api/auth/forgot-password", "/api/auth/forgot-password/verify", "/api/auth/reset-password",
                                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
-                        // Liên hệ và CV trong tin tìm việc: phải đăng nhập
-                        .pathMatchers(HttpMethod.GET, "/api/talent-posts/*/contact", "/api/talent-posts/*/cv")
-                                .hasAnyRole("employer", "admin", "student")
                         // Xem, tìm việc làm, trang công ty, danh mục, tin tìm việc: ai cũng xem được
                         .pathMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*", "/api/companies/*/reviews",
-                                "/api/categories", "/api/cities", "/api/talent-posts", "/api/talent-posts/*").permitAll()
+                                "/api/categories", "/api/cities", "/api/talent-posts", "/api/talent-posts/*",
+                                // Liên hệ và CV trong tin tìm việc cũng công khai (trước 08/10/2026 phải là nhà tuyển dụng)
+                                "/api/talent-posts/*/contact", "/api/talent-posts/*/cv").permitAll()
                         // Ảnh đại diện: chỉ sinh viên, nhà tuyển dụng đổi ảnh của mình; xem ảnh thì ai cũng xem được
                         .pathMatchers("/api/avatars/me").hasAnyRole("student", "employer")
                         .pathMatchers(HttpMethod.GET, "/api/avatars/*").permitAll()
@@ -62,6 +61,7 @@ public class SecurityConfig {
                         .pathMatchers("/api/admin/**").hasRole("admin")
                         .pathMatchers("/api/chat/**").hasAnyRole("student", "employer")
                         .pathMatchers("/api/support/**").hasAnyRole("student", "employer")
+                        .pathMatchers("/api/assistant/**").hasAnyRole("student", "employer")
                         // Kiểm tra sức khỏe và trang báo "hệ thống đang bận" của chính Gateway
                         .pathMatchers("/actuator/health/**", "/fallback").permitAll()
                         // Các API còn lại cần access token hợp lệ

@@ -1,4 +1,5 @@
-import { Briefcase, ChevronRight, FileX, Flame, MapPinned, Search, Star, TrendingUp } from 'lucide-react'
+import { Briefcase, FileX, Flame, MapPinned, Search, Star, TrendingUp } from 'lucide-react'
+import banner from '../../assets/banner.webp'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompactJobCard } from '../../components/JobCard'
@@ -22,7 +23,7 @@ function TierSection({ tier, title, icon, cities }: { tier: JobTier; title: stri
   )
   const name = title.toLowerCase()
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <div className="mb-4 flex items-end justify-between gap-3">
         <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl">{icon}{title}</h2>
         <Link to={`/jobs?tier=${tier}`} className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
@@ -69,6 +70,8 @@ export default function HomePage() {
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
   const categories = useApi(() => publicApi.categories(), [])
+  // Trang chủ đưa ngành đang có nhiều việc lên trước (bằng nhau thì theo tên); ô chọn ngành nghề vẫn xếp theo tên
+  const popular = [...(categories.data ?? [])].sort((a, b) => b.openJobs - a.openJobs || a.name.localeCompare(b.name, 'vi'))
   const talents = useApi(() => talentApi.search({ limit: 4 }), [])
 
   function onSearch(e: FormEvent) {
@@ -86,7 +89,7 @@ export default function HomePage() {
     <>
       {/* Dải tìm kiếm */}
       <section className="bg-brand-deep">
-        <div className="mx-auto grid max-w-6xl gap-x-4 gap-y-3 px-4 py-8 lg:grid-cols-[1fr_260px]">
+        <div className="mx-auto grid max-w-7xl gap-x-4 gap-y-3 px-4 py-8 lg:grid-cols-[1fr_260px]">
           <form onSubmit={onSearch} className="flex flex-col gap-1 rounded-3xl bg-white p-2 sm:flex-row sm:items-center sm:rounded-full">
             <label className="flex min-w-0 flex-[1.4] items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0 text-slate-400" />
@@ -126,7 +129,7 @@ export default function HomePage() {
 
           {/* Chỉ hiện những nút vừa một hàng: nút không đủ chỗ rớt xuống hàng dưới và bị ẩn (cao đúng một hàng) */}
           <div className="flex h-8 flex-wrap gap-2 overflow-hidden">
-            {categories.data?.map(c => (
+            {popular.map(c => (
               <Link
                 key={c.id}
                 to={`/jobs?category=${encodeURIComponent(c.name)}`}
@@ -140,9 +143,9 @@ export default function HomePage() {
       </section>
 
       {/* Danh mục ngành nghề + lời giới thiệu */}
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 pt-6 md:grid-cols-[320px_1fr]">
+      <section className="mx-auto grid max-w-7xl gap-4 px-4 pt-6 md:grid-cols-[320px_1fr]">
         <nav aria-label="Ngành nghề" className="card order-2 flex flex-col p-2 md:order-1">
-          {categories.data?.slice(0, 6).map(c => (
+          {popular.slice(0, 8).map(c => (
             <Link
               key={c.id}
               to={`/jobs?category=${encodeURIComponent(c.name)}`}
@@ -157,17 +160,18 @@ export default function HomePage() {
           </Link>
         </nav>
 
-        <div className="order-1 flex flex-col justify-center rounded-xl bg-linear-to-r from-[#2a7de1] to-[#1553a8] px-6 py-10 text-on-brand md:order-2 md:px-10">
-          <p className="text-sm font-semibold text-on-brand/80">Dành cho sinh viên</p>
-          <h1 className="mt-2 max-w-xl text-2xl font-bold leading-tight text-on-brand md:text-4xl">
-            Việc làm bán thời gian vừa với lịch học của bạn
-          </h1>
-          <p className="mt-3 max-w-lg text-on-brand/80">
-            Tìm việc phục vụ, gia sư, bán hàng, trợ giảng… gần trường, đúng ca bạn rảnh.
-          </p>
-          <div className="mt-6">
-            <Link to="/jobs" className="btn bg-white text-brand-800 hover:bg-brand-50">Xem tất cả việc làm<ChevronRight className="h-4 w-4" /></Link>
-          </div>
+        {/* Hình bìa: chữ giới thiệu nằm sẵn trong hình, nên có thêm tiêu đề ẩn cho trình đọc màn hình và công cụ tìm kiếm */}
+        {/* Ô này cao theo cột ngành nghề bên cạnh. Hình luôn hiện trọn (không cắt chữ, không cắt nhân vật);
+            chỗ dư phía trên và dưới tô đúng màu nền của hình nên không thấy viền. */}
+        <div className="order-1 flex items-center overflow-hidden rounded-xl bg-[#5436d8] md:order-2">
+          <h1 className="sr-only">Việc làm bán thời gian vừa với lịch học của bạn</h1>
+          <img
+            src={banner}
+            alt="Dành cho sinh viên: việc làm bán thời gian vừa với lịch học của bạn. Tìm việc phục vụ, gia sư, bán hàng, trợ giảng gần trường, đúng ca bạn rảnh."
+            width={1888}
+            height={793}
+            className="h-auto w-full"
+          />
         </div>
       </section>
 
@@ -176,7 +180,7 @@ export default function HomePage() {
       <TierSection tier="featured" title="Việc làm nổi bật" icon={<Star className="h-6 w-6 text-amber-700" />} cities={cities} />
 
       {/* Tin tìm việc sinh viên tự đăng (đã duyệt) */}
-      <section className="mx-auto max-w-6xl px-4 pb-12">
+      <section className="mx-auto max-w-7xl px-4 pb-12">
         <div className="mb-5 flex items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">Ứng viên đang tìm việc</h2>
@@ -201,7 +205,7 @@ export default function HomePage() {
 
       {/* Lời mời đăng ký nhà tuyển dụng: chỉ hiện cho người chưa đăng nhập */}
       {!user && (
-        <section className="mx-auto max-w-6xl px-4 pt-8">
+        <section className="mx-auto max-w-7xl px-4 pt-8">
           <div className="flex flex-col items-start justify-between gap-4 rounded-xl bg-brand-deep px-6 py-8 text-on-brand md:flex-row md:items-center">
             <div>
               <h2 className="text-xl font-bold text-on-brand">Bạn là cửa hàng, doanh nghiệp cần tuyển người?</h2>

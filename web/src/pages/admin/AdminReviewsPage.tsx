@@ -1,5 +1,6 @@
 import { Flag } from 'lucide-react'
 import { useState } from 'react'
+import { EvidenceImages } from '../../components/ReportEvidence'
 import { Stars } from '../../components/Stars'
 import { EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
@@ -48,7 +49,8 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: () => void }) 
           {review.subjectName} ({toStudent ? 'sinh viên' : 'nhà tuyển dụng'}) báo cáo đánh giá này
           {review.reportedAt && <span className="font-normal"> · {formatDate(review.reportedAt)}</span>}
         </p>
-        <p className="mt-1 whitespace-pre-line">{review.reportReason}</p>
+        <p className="mt-1 whitespace-pre-line break-words">{review.reportReason}</p>
+        <EvidenceImages reviewId={review.id} count={review.reportImages} />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -141,7 +141,7 @@ public class AdminUserService {
         u.lockChat(adminId, r, Instant.now());
         notifications.notify("ChatLocked", userId, "chat_locked", "Bạn đã bị khóa nhắn tin với quản trị viên",
                 (r != null ? "Lý do: " + r + ". " : "") + "Các chức năng khác vẫn dùng bình thường.",
-                "/" + u.getRole().name() + "/support");
+                "/locked");
         events.accountChanged(u);
     }
 
@@ -153,7 +153,7 @@ public class AdminUserService {
         }
         u.unlockChat();
         notifications.notify("ChatUnlocked", userId, "chat_unlocked", "Bạn đã được mở khóa nhắn tin với quản trị viên",
-                "Bạn có thể liên hệ quản trị viên lại bình thường.", "/" + u.getRole().name() + "/support");
+                "Bạn có thể nhắn giải trình với quản trị viên trở lại.", "/locked");
         events.accountChanged(u);
     }
 

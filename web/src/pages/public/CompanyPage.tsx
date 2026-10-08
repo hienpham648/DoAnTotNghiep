@@ -21,7 +21,7 @@ export default function CompanyPage() {
   const { company, openJobs } = page.data
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 py-8">
       <section className="card p-6">
         <div className="flex flex-wrap items-start gap-4">
           <Avatar role="employer" userId={company.id} name={company.name} size="lg" />

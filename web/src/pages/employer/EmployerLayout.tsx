@@ -7,7 +7,7 @@ import { employerApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 
 /** Các trang vẫn dùng được khi doanh nghiệp chưa được xác minh. */
-const ALWAYS_OPEN = ['/employer', '/employer/profile', '/employer/support', '/employer/feedback', '/employer/password']
+const ALWAYS_OPEN = ['/employer', '/employer/profile', '/employer/feedback', '/employer/password']
 
 const CompanyStatusContext = createContext<{ reload: () => void } | null>(null)
 
@@ -32,7 +32,7 @@ const profileLink = <Link to="/employer/profile" className="font-semibold underl
  * Khung các trang của nhà tuyển dụng. Tài khoản chưa được quản trị viên xác minh thì:
  * - mọi trang đều có dải thông báo cho biết đang ở bước nào (thiếu thông tin / chờ duyệt / bị từ chối);
  * - các chức năng tuyển dụng (tin tuyển dụng, ứng viên đã chốt, tin nhắn) bị khóa, chỉ còn Tổng quan,
- *   Hồ sơ doanh nghiệp, Liên hệ quản trị viên, Đổi mật khẩu.
+ *   Hồ sơ doanh nghiệp, Góp ý, Đổi mật khẩu.
  * Backend chặn thật ở các API đăng tin và chốt ứng viên; ở đây chỉ để người dùng biết phải làm gì.
  */
 export default function EmployerLayout({ items }: { items: NavItem[] }) {

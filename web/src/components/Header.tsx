@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ChevronDown, LogOut, MessageCircle, Search } from 'lucide-react'
+import { BriefcaseBusiness, Building2, ChevronDown, GraduationCap, LogOut, MessageCircle, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import logo from '../assets/logo.png'
@@ -10,17 +10,18 @@ import NotificationBell from './NotificationBell'
 import ThemeToggle from './ThemeToggle'
 import { Avatar } from './ui'
 
-export function Logo() {
+/** large: bản to dùng ở các trang đăng nhập / đăng ký, nơi logo đứng một mình phía trên khung. */
+export function Logo({ large = false }: { large?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 font-bold text-slate-900">
-      <img src={logo} alt="" className="h-9 w-9 rounded-lg" />
-      <span className="text-lg">Việc<span className="text-brand-600">SV</span></span>
+    <Link to="/" className={`flex items-center font-bold text-slate-900 ${large ? 'gap-3' : 'gap-2'}`}>
+      <img src={logo} alt="" className={large ? 'h-20 w-20 rounded-2xl' : 'h-9 w-9 rounded-lg'} />
+      <span className={large ? 'text-4xl' : 'text-lg'}>Việc<span className="text-brand-600">SV</span></span>
     </Link>
   )
 }
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'text-brand-700' : 'text-slate-600 hover:text-slate-900'}`
+  `rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap lg:px-3 ${isActive ? 'text-brand-700' : 'text-slate-600 hover:text-slate-900'}`
 
 // Mục con của "Quản lý việc làm": các trang của sinh viên (khách bấm vào sẽ được đưa sang đăng nhập)
 const JOB_MANAGE_LINKS = [
@@ -89,6 +90,53 @@ function JobsMenu() {
   )
 }
 
+/** Menu "Hướng dẫn": hai trang hướng dẫn sử dụng, ai cũng xem được. Đóng mở giống menu "Việc làm". */
+function GuideMenu() {
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const itemCls = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700'
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen(o => !o)}
+        className={`inline-flex items-center gap-1 ${navCls({ isActive: open || pathname.startsWith('/guide') })}`}
+      >
+        Hướng dẫn
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="card absolute top-full left-0 z-30 mt-2 w-72 p-2 shadow-lg">
+          <Link to="/guide/student" className={itemCls}>
+            <GraduationCap className="h-5 w-5 shrink-0 text-brand-600" />Hướng dẫn cho sinh viên
+          </Link>
+          <Link to="/guide/employer" className={itemCls}>
+            <Building2 className="h-5 w-5 shrink-0 text-brand-600" />Hướng dẫn cho nhà tuyển dụng
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Header() {
   const { user, logout } = useAuth()
   const unread = useUnreadMessages()
@@ -96,17 +144,19 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 lg:gap-4">
         <Logo />
         {/* Tài khoản bị khóa chỉ ở trang liên hệ quản trị viên: ẩn các mục điều hướng */}
         {!user?.locked && (
-          <nav className="ml-4 hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center md:flex lg:ml-4 lg:gap-1">
+            <NavLink to="/" end className={navCls}>Trang chủ</NavLink>
             <JobsMenu />
             <NavLink to="/candidates" className={navCls}>Danh sách ứng viên</NavLink>
+            <GuideMenu />
           </nav>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 lg:gap-2">
           <ThemeToggle />
           {user ? (
             <>
@@ -123,9 +173,12 @@ export default function Header() {
               )}
               {!user.locked && <NotificationBell />}
               {(user.role === 'student' || user.role === 'employer') && (
-                <Avatar role={user.role} userId={user.id} name={user.name} size="sm" />
+                // Màn hình hẹp không đủ chỗ hiện tên, nên hình đại diện cũng dẫn về trang tài khoản
+                <Link to={ACCOUNT_HOME[user.role]} title={user.name}>
+                  <Avatar role={user.role} userId={user.id} name={user.name} size="sm" />
+                </Link>
               )}
-              <Link to={ACCOUNT_HOME[user.role]} className="hidden text-right sm:block">
+              <Link to={ACCOUNT_HOME[user.role]} className="hidden text-right whitespace-nowrap lg:block">
                 <div className="text-sm font-semibold text-slate-900">{user.name}</div>
                 <div className="text-xs text-slate-500">{ROLE_LABEL[user.role]}</div>
               </Link>

@@ -52,7 +52,7 @@ public class GlobalExceptionHandler {
     // File tải lên vượt giới hạn trong application.yml (spring.servlet.multipart)
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException ex) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("File quá lớn. CV tối đa 5 MB."));
+        return ResponseEntity.badRequest().body(new ErrorResponse("File quá lớn. Mỗi file tối đa 5 MB."));
     }
 
     // Gửi yêu cầu tải file nhưng thiếu file hoặc sai định dạng multipart
