@@ -5,7 +5,7 @@ Kiểm tra cả việc identity-service nhận sự kiện Kafka và cập nhậ
 hồ sơ doanh nghiệp với thành phố mới (hồ sơ nằm ở identity-service), đổi tên thành phố thì hồ sơ đổi theo.
 Script ghi dữ liệu thật: tạm đổi thành phố trong hồ sơ của nhà tuyển dụng rồi trả lại như cũ; các địa điểm thử
 (tên bắt đầu bằng "Dia diem thu") được xóa ở cuối. Góp ý thử còn lại xóa bằng:
-    delete from recruitment.feedbacks where content like 'Noi dung thu%';
+    delete from moderation.feedbacks where content like 'Noi dung thu%';
 """
 import sys
 import time

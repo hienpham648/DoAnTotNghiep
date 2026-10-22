@@ -3,6 +3,8 @@ package vn.viecsv.recruitment.admin;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -25,9 +27,7 @@ import vn.viecsv.recruitment.job.JobEnums.JobTier;
 import vn.viecsv.recruitment.job.JobRepository;
 import vn.viecsv.recruitment.job.JobSearch;
 import vn.viecsv.recruitment.notification.NotificationService;
-import vn.viecsv.recruitment.payment.Payment.PaymentStatus;
-import vn.viecsv.recruitment.payment.PaymentRepository;
-import vn.viecsv.recruitment.post.StudentPostRepository;
+import vn.viecsv.recruitment.billing.PaymentClient;
 import vn.viecsv.recruitment.user.CompanyRepository;
 import vn.viecsv.recruitment.user.StudentProfileRepository;
 import vn.viecsv.recruitment.user.VerificationStatus;
@@ -39,32 +39,41 @@ import vn.viecsv.recruitment.user.VerificationStatus;
 @Service
 public class AdminService {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminService.class);
+
     private final StudentProfileRepository students;
     private final CompanyRepository companies;
     private final JobRepository jobs;
     private final ApplicationRepository applications;
-    private final StudentPostRepository posts;
     private final NotificationService notifications;
-    private final PaymentRepository payments;
+    private final PaymentClient payments;
     private final JobChanges jobChanges;
 
     public AdminService(StudentProfileRepository students, CompanyRepository companies, JobRepository jobs,
-                        ApplicationRepository applications, StudentPostRepository posts,
-                        NotificationService notifications, PaymentRepository payments,
-                        JobChanges jobChanges) {
+                        ApplicationRepository applications, NotificationService notifications,
+                        PaymentClient payments, JobChanges jobChanges) {
         this.students = students;
         this.companies = companies;
         this.jobs = jobs;
         this.applications = applications;
-        this.posts = posts;
         this.notifications = notifications;
         this.payments = payments;
         this.jobChanges = jobChanges;
     }
 
-    /** Số sinh viên, số doanh nghiệp và danh sách chờ xác minh lấy từ bản sao hồ sơ trong schema recruitment. */
+    /**
+     * Số sinh viên, số doanh nghiệp và danh sách chờ xác minh lấy từ bản sao hồ sơ trong schema recruitment;
+     * doanh thu hỏi payment-service. payment-service tạm ngừng thì hai ô doanh thu để trống (null),
+     * phần còn lại của trang vẫn hiện bình thường.
+     */
     @Transactional(readOnly = true)
     public Dashboard dashboard() {
+        PaymentClient.Summary paid = null;
+        try {
+            paid = payments.summary();
+        } catch (ApiException e) {
+            log.warn("Không lấy được doanh thu từ payment-service: {}", e.getMessage());
+        }
         List<CategoryCount> byCategory = applications.countByCategory(ApplicationStatus.cancelled).stream()
                 .map(r -> new CategoryCount((String) r[0], (Long) r[1]))
                 .toList();
@@ -78,13 +87,12 @@ public class AdminService {
                 companies.count(),
                 jobs.count(JobSearch.open(LocalDate.now())),
                 applications.countByStatusNot(ApplicationStatus.cancelled),
-                posts.countByStatus(JobStatus.pending),
                 jobs.findByStatusOrderByCreatedAtDesc(JobStatus.pending).stream().map(JobSummary::from).toList(),
                 byCategory,
                 toVerify,
                 jobs.countByStatus(JobStatus.awaiting_payment),
-                payments.countByStatus(PaymentStatus.paid),
-                payments.sumAmountByStatus(PaymentStatus.paid));
+                paid == null ? null : paid.paidCount(),
+                paid == null ? null : paid.revenue());
     }
 
     // ---------------------------------------------------------------- kiểm duyệt tin (UC26)
@@ -108,7 +116,7 @@ public class AdminService {
 
     /**
      * Duyệt nội dung tin. Tin thường đầu tiên của tài khoản được đăng miễn phí và hiển thị ngay;
-     * các tin khác chuyển sang "chờ thanh toán", thanh toán xong mới hiển thị (xem PaymentService).
+     * các tin khác chuyển sang "chờ thanh toán", thanh toán xong (payment-service phát sự kiện payment.paid) mới hiển thị.
      * Duyệt trước, thu phí sau nên tin bị từ chối không mất tiền và không mất lượt miễn phí.
      * Tin đã tính phí rồi (được sửa và gửi duyệt lại) thì hiển thị ngay.
      */

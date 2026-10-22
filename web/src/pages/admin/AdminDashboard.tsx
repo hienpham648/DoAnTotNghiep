@@ -81,17 +81,11 @@ export default function AdminDashboard() {
         <StatCard label="Lượt ứng tuyển" value={d.applications} />
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Doanh thu phí đăng tin" value={`${formatMoney(d.revenue)} đ`} />
-        <StatCard label="Giao dịch đã thanh toán" value={d.paidPayments} />
+        {/* Hai ô doanh thu lấy từ dịch vụ thanh toán; dịch vụ đó tạm ngừng thì hiện dấu gạch */}
+        <StatCard label="Doanh thu phí đăng tin" value={d.revenue == null ? '—' : `${formatMoney(d.revenue)} đ`} />
+        <StatCard label="Giao dịch đã thanh toán" value={d.paidPayments ?? '—'} />
         <StatCard label="Tin chờ thanh toán" value={d.awaitingPaymentJobs} hint="Đã duyệt, nhà tuyển dụng chưa trả phí" />
       </div>
-
-      {d.pendingPosts > 0 && (
-        <Link to="/admin/posts" className="mt-4 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100">
-          <span>Có <b>{d.pendingPosts}</b> tin tìm việc của sinh viên đang chờ duyệt.</span>
-          <span className="font-semibold">Duyệt ngay</span>
-        </Link>
-      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="card">

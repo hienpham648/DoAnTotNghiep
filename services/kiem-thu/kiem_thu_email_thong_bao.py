@@ -5,7 +5,9 @@ Nhà tuyển dụng phải CÒN lượt đăng tin miễn phí (tin thử cần 
 
 CHÚ Ý: script GỬI MỘT EMAIL THẬT tới hộp thư của tài khoản sinh viên (thông báo "được nhận").
 Nhà tuyển dụng được tắt nhận email trong lúc chạy rồi trả lại như cũ, nên chỉ có đúng một thư được gửi.
-Kết quả gửi được đọc từ log của communication-service (services/logs/communication.log).
+Kết quả gửi được đọc từ log của notification-service: đường dẫn file log đặt bằng biến môi trường VIECSV_LOG
+(chạy bằng npm run dev thì log của mọi dịch vụ nằm chung một chỗ, trỏ VIECSV_LOG vào đó);
+không đặt thì đọc services/logs/notification.log.
 Tin thử có tên như tin thật (để email gửi đi trông đúng như người dùng sẽ thấy); cuối script in ra mã tin
 và câu lệnh xóa: delete from recruitment.jobs where id = <mã tin>;
 """
@@ -15,7 +17,7 @@ import time
 
 from kiem_thu_doc import call, check, token
 
-LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'communication.log')
+LOG = os.environ.get('VIECSV_LOG') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'notification.log')
 fails = 0
 
 
@@ -76,6 +78,8 @@ try:
     r = t('quản trị viên duyệt (nhà tuyển dụng có thông báo "tin được duyệt")', 'POST', '/api/admin/jobs/%d/approve' % job['id'], ad)
     if r['status'] != 'approved':
         sys.exit('Tài khoản %d hết lượt miễn phí nên tin thử đang chờ thanh toán; không thử tiếp được.' % employer)
+    # Thông báo của các lần chạy trước (tin thử đã xóa nhưng thông báo còn) không tính
+    seen = {n['id'] for n in call('GET', '/api/notifications', st)[1]}
     app = t('sinh viên ứng tuyển (nhà tuyển dụng có thông báo "ứng viên mới")', 'POST', '/api/student/applications', st, {'jobId': job['id'], 'message': None}, expect=201)
     t('nhà tuyển dụng nhận hồ sơ (sinh viên có thông báo "được nhận")', 'POST', '/api/employer/applications/%d/review' % app['id'], em, {'decision': 'accepted', 'feedback': None})
 
@@ -87,7 +91,8 @@ try:
     expect('quản trị viên không nhận email', not [l for l in lines if 'tới người dùng %d' % admin in l and 'email' in l])
     expect('gửi đúng một thư cho sinh viên', len([l for l in lines if 'Đã gửi email thông báo' in l and 'tới người dùng %d' % student in l]) == 1)
     expect('không có lỗi gửi thư', not [l for l in lines if 'Không gửi được email' in l or 'Gửi email qua Brevo thất bại' in l])
-    bell = [n for n in call('GET', '/api/notifications', st)[1] if n['type'] == 'application_accepted' and TITLE in n['body']]
+    bell = [n for n in call('GET', '/api/notifications', st)[1]
+            if n['id'] not in seen and n['type'] == 'application_accepted' and TITLE in n['body']]
     expect('thông báo ở cái chuông vẫn có như trước', len(bell) == 1, len(bell))
     expect('nội dung là câu đầy đủ, có tên công ty và tên vị trí', bell and bell[0]['body'].startswith(job['companyName'] + ' đã nhận bạn vào vị trí "' + TITLE + '"'), bell[0]['body'] if bell else '')
     print('    Tin thử có mã %d; xóa bằng: delete from recruitment.jobs where id = %d;' % (job['id'], job['id']))

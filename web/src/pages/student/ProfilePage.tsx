@@ -75,7 +75,7 @@ export default function ProfilePage() {
       {missing.length > 0 && (
         <div className="mb-6">
           <Notice tone="amber">
-            Hoàn thành hồ sơ để ứng tuyển và đăng tin tìm việc. Còn thiếu: <b>{missing.join(', ')}</b>.
+            Hoàn thành hồ sơ để ứng tuyển. Còn thiếu: <b>{missing.join(', ')}</b>.
           </Notice>
         </div>
       )}

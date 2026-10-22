@@ -3,11 +3,10 @@ import banner from '../../assets/banner.webp'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompactJobCard } from '../../components/JobCard'
-import PostCard from '../../components/PostCard'
 import { EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import CitySelect, { useCities } from '../../components/CitySelect'
-import { publicApi, talentApi } from '../../lib/endpoints'
+import { publicApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 import type { JobTier } from '../../types'
 
@@ -72,7 +71,6 @@ export default function HomePage() {
   const categories = useApi(() => publicApi.categories(), [])
   // Trang chủ đưa ngành đang có nhiều việc lên trước (bằng nhau thì theo tên); ô chọn ngành nghề vẫn xếp theo tên
   const popular = [...(categories.data ?? [])].sort((a, b) => b.openJobs - a.openJobs || a.name.localeCompare(b.name, 'vi'))
-  const talents = useApi(() => talentApi.search({ limit: 4 }), [])
 
   function onSearch(e: FormEvent) {
     e.preventDefault()
@@ -178,30 +176,6 @@ export default function HomePage() {
       {/* Hai mục tin trả phí: tuyển gấp (tin sắp hết hạn xếp trước) và nổi bật (tin mới xếp trước) */}
       <TierSection tier="urgent" title="Việc làm tuyển gấp" icon={<Flame className="h-6 w-6 text-amber-700" />} cities={cities} />
       <TierSection tier="featured" title="Việc làm nổi bật" icon={<Star className="h-6 w-6 text-amber-700" />} cities={cities} />
-
-      {/* Tin tìm việc sinh viên tự đăng (đã duyệt) */}
-      <section className="mx-auto max-w-7xl px-4 pb-12">
-        <div className="mb-5 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold">Ứng viên đang tìm việc</h2>
-          </div>
-          <Link to="/candidates" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem tất cả</Link>
-        </div>
-        {talents.loading ? (
-          <Loading />
-        ) : talents.error ? (
-          <ErrorBox message={talents.error} onRetry={talents.reload} />
-        ) : talents.data?.length ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {talents.data.map(p => <PostCard key={p.id} post={p} />)}
-          </div>
-        ) : (
-          <EmptyState
-            title="Chưa có sinh viên nào đăng tin"
-            action={user?.role === 'student' ? <Link to="/student/posts/new" className="btn btn-primary">Đăng tin tìm việc</Link> : undefined}
-          />
-        )}
-      </section>
 
       {/* Lời mời đăng ký nhà tuyển dụng: chỉ hiện cho người chưa đăng nhập */}
       {!user && (

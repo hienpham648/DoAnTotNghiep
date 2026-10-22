@@ -27,7 +27,6 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 const JOB_MANAGE_LINKS = [
   { to: '/student/applications', label: 'Việc làm đã ứng tuyển' },
   { to: '/student/saved', label: 'Việc làm đã lưu' },
-  { to: '/student/posts', label: 'Tin tìm việc của tôi' },
 ]
 
 /** Menu "Việc làm" cạnh logo: bấm để mở, bấm ra ngoài / nhấn Esc / chuyển trang thì đóng. */
@@ -151,7 +150,6 @@ export default function Header() {
           <nav className="hidden items-center md:flex lg:ml-4 lg:gap-1">
             <NavLink to="/" end className={navCls}>Trang chủ</NavLink>
             <JobsMenu />
-            <NavLink to="/candidates" className={navCls}>Danh sách ứng viên</NavLink>
             <GuideMenu />
           </nav>
         )}

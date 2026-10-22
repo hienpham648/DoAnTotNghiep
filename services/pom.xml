@@ -22,7 +22,12 @@
 		<module>api-gateway</module>
 		<module>identity-service</module>
 		<module>recruitment-service</module>
-		<module>communication-service</module>
+		<module>chat-service</module>
+		<module>notification-service</module>
+		<module>payment-service</module>
+		<module>review-service</module>
+		<module>moderation-service</module>
+		<module>assistant-service</module>
 	</modules>
 
 	<properties>

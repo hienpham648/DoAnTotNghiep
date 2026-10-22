@@ -1,6 +1,6 @@
 import {
   Bell, BriefcaseBusiness, Building2, CreditCard, FileText, Flag, GraduationCap, LifeBuoy, LineChart, MapPinned,
-  Megaphone, MessageCircle, Search, Send, Sparkles, Star, UserCheck, UserPlus, UserRound, Users, type LucideIcon,
+  MessageCircle, Search, Send, Sparkles, Star, UserPlus, UserRound, Users, type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -30,7 +30,7 @@ const STUDENT: Step[] = [
   {
     id: 'ho-so', icon: UserRound, title: 'Hoàn thiện hồ sơ',
     points: [
-      <>Vào <B>Hồ sơ của tôi</B> và điền đủ năm mục bắt buộc: <B>số điện thoại, trường, ngành học, năm học, thành phố đang ở</B>. Thiếu một mục là chưa ứng tuyển và chưa đăng tin tìm việc được.</>,
+      <>Vào <B>Hồ sơ của tôi</B> và điền đủ năm mục bắt buộc: <B>số điện thoại, trường, ngành học, năm học, thành phố đang ở</B>. Thiếu một mục là chưa ứng tuyển được.</>,
       <>Giới thiệu bản thân, kỹ năng, ngày sinh không bắt buộc nhưng giúp nhà tuyển dụng hiểu bạn hơn.</>,
       <>Tải <B>CV dạng PDF</B> (tối đa 5 MB). Tin nào ghi "Yêu cầu CV" thì phải có CV trong hồ sơ mới ứng tuyển được.</>,
       <>Khi đăng ký, bạn được gán ngẫu nhiên một hình đại diện có sẵn. Muốn dùng ảnh của riêng mình thì tải lên ở đây (JPG, PNG hoặc WebP).</>,
@@ -79,16 +79,6 @@ const STUDENT: Step[] = [
       <>Mọi cuộc trò chuyện nằm ở mục <B>Tin nhắn</B>; có tin mới thì biểu tượng tin nhắn trên thanh đầu trang hiện số chưa đọc.</>,
     ],
     links: [{ to: '/student/messages', label: 'Mở tin nhắn' }],
-  },
-  {
-    id: 'tin-tim-viec', icon: Megaphone, title: 'Đăng tin tìm việc',
-    points: [
-      <>Ngoài việc tự ứng tuyển, bạn có thể đăng <B>tin tìm việc</B> để nhà tuyển dụng chủ động liên hệ: nêu công việc muốn làm, khu vực, ca làm được, mức lương mong muốn.</>,
-      <>Tin được quản trị viên duyệt rồi mới hiển thị ở <B>Danh sách ứng viên</B>. Mỗi sinh viên có tối đa 3 tin đang hiển thị hoặc chờ duyệt.</>,
-      <>Sửa tin thì tin quay về chờ duyệt (tin đang hiển thị sẽ tạm ẩn). Không cần nữa thì bấm <B>Đóng tin</B>.</>,
-      <><B>Lưu ý:</B> số điện thoại, email và CV trong tin tìm việc hiện công khai cho mọi người xem tin.</>,
-    ],
-    links: [{ to: '/student/posts', label: 'Tin tìm việc của tôi' }],
   },
   {
     id: 'danh-gia', icon: Star, title: 'Đánh giá sau khi làm việc',
@@ -172,13 +162,13 @@ const EMPLOYER: Step[] = [
     ],
   },
   {
-    id: 'chot-ung-vien', icon: UserCheck, title: 'Chủ động tìm ứng viên và nhắn tin',
+    id: 'nhan-tin', icon: MessageCircle, title: 'Nhắn tin với ứng viên',
     points: [
-      <>Vào <B>Danh sách ứng viên</B> để xem tin tìm việc do sinh viên đăng, lọc theo từ khóa, thành phố, ngành nghề, ca làm.</>,
-      <>Thấy người phù hợp, bấm <B>Chốt ứng viên</B>: sinh viên được báo ngay và hai bên có cuộc trò chuyện riêng. Những người đã chốt nằm ở mục <B>Ứng viên đã chốt</B>.</>,
-      <>Với hồ sơ ứng tuyển, bạn nhắn tin được với sinh viên ở mục <B>Tin nhắn</B>.</>,
+      <>Sinh viên đã nộp hồ sơ vào tin của bạn có thể nhắn tin cho bạn; bạn trả lời ở mục <B>Tin nhắn</B>.</>,
+      <>Bấm <B>Nhận</B> một hồ sơ thì bạn cũng chủ động nhắn được cho sinh viên đó để hẹn lịch, trao đổi công việc.</>,
+      <>Số tin chưa đọc hiện trên thanh đầu trang và trong menu.</>,
     ],
-    links: [{ to: '/candidates', label: 'Danh sách ứng viên' }, { to: '/employer/messages', label: 'Tin nhắn' }],
+    links: [{ to: '/employer/messages', label: 'Tin nhắn' }],
   },
   {
     id: 'theo-doi', icon: LineChart, title: 'Theo dõi quá trình tuyển dụng',

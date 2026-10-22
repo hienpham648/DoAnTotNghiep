@@ -131,8 +131,8 @@ try:
 finally:
   # Đặt biến môi trường GIU_LAI=1 để giữ lại báo cáo thử (xem giao diện), khi đó phải tự dọn sau
   if not os.environ.get('GIU_LAI'):
-    sql("update recruitment.reviews set report_reason = null, reported_at = null, report_images = null where id = %d and report_kept_at is null and not hidden" % review_id)
-    sql("delete from communication.notifications where type = 'review_reported' and created_at > now() - interval '10 minutes'")
+    sql("update review.reviews set report_reason = null, reported_at = null, report_images = null where id = %d and report_kept_at is null and not hidden" % review_id)
+    sql("delete from notification.notifications where type = 'review_reported' and created_at > now() - interval '10 minutes'")
     shutil.rmtree(os.path.join(UPLOADS, str(review_id)), ignore_errors=True)
     print('    Đã trả đánh giá %d về trạng thái chưa bị báo cáo và xóa ảnh thử.' % review_id)
 

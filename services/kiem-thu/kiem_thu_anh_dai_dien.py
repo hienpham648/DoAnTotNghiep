@@ -72,7 +72,9 @@ for name, tok in (('sinh viên', st), ('nhà tuyển dụng', em)):
 print('== Chưa tải ảnh: hình mặc định theo vai trò')
 s_status, s_type, s_cache, s_default = get_image(student)
 e_status, e_type, _, e_default = get_image(employer)
-expect('sinh viên: trả ảnh PNG, không cần đăng nhập', (s_status, s_type) == (200, 'image/png') and s_default[:4] == b'\x89PNG', (s_status, s_type))
+# Hình mặc định là một ảnh JPG gán ngẫu nhiên lúc đăng ký (từ 08/10/2026), trước đó là hình PNG chung
+expect('sinh viên: trả hình mặc định, không cần đăng nhập',
+       s_status == 200 and s_type in ('image/png', 'image/jpeg') and len(s_default) > 100, (s_status, s_type))
 expect('nhà tuyển dụng: hình mặc định khác sinh viên', e_status == 200 and e_default != s_default, len(e_default))
 expect('trình duyệt được giữ ảnh 5 phút', s_cache and 'max-age=300' in s_cache, s_cache)
 expect('quản trị viên không có ảnh đại diện', get_image(admin)[0] == 404, get_image(admin)[0])
@@ -101,12 +103,11 @@ expect('nhà tuyển dụng xóa ảnh', call('DELETE', '/api/avatars/me', em)[0
 expect('xóa khi không có ảnh vẫn không lỗi', call('DELETE', '/api/avatars/me', st)[0] == 200)
 
 print('== Dữ liệu trả về có mã người dùng để web lấy ảnh')
-posts = call('GET', '/api/talent-posts')[1]
-expect('tin tìm việc có studentId', not posts or isinstance(posts[0].get('studentId'), int), posts[0].get('studentId') if posts else 'không có tin nào')
 convs = call('GET', '/api/chat/conversations', st)[1]
 expect('cuộc trò chuyện có partnerId', not convs or isinstance(convs[0].get('partnerId'), int), convs[0].get('partnerId') if convs else 'không có cuộc trò chuyện nào')
-picks = call('GET', '/api/employer/picks', em)[1]
-expect('ứng viên đã chốt có studentId', not picks or isinstance(picks[0].get('studentId'), int), picks[0].get('studentId') if picks else 'chưa chốt ai')
+jobs = call('GET', '/api/employer/jobs', em)[1]
+apps = call('GET', '/api/employer/jobs/%d/applications' % jobs[0]['job']['id'], em)[1]['applicants'] if jobs else []
+expect('ứng viên của tin có studentId', not apps or isinstance(apps[0].get('studentId'), int), apps[0].get('studentId') if apps else 'tin chưa có ứng viên')
 
 print('\n%s' % ('TẤT CẢ ĐỀU ĐÚNG' if fails == 0 else '%d MỤC SAI' % fails))
 sys.exit(1 if fails else 0)

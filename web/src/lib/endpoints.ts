@@ -1,6 +1,6 @@
 import type {
-  AdminDashboard, AdminStats, AppNotification, Applicant, CandidatePick, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, EmployerStats, Job, JobDetail, JobStatus,
-  MyApplication, MyJob, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, TalentContact, TalentPost, UserRow,
+  AdminDashboard, AdminStats, AppNotification, Applicant, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, EmployerStats, Job, JobDetail, JobStatus,
+  MyApplication, MyJob, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
   EmploymentType,
   JobPage,
   JobEdit,
@@ -65,43 +65,10 @@ export const publicApi = {
   company: (id: number | string) => get<{ company: Company; openJobs: Job[] }>(`/companies/${id}`),
 }
 
-export interface TalentQuery {
-  q?: string
-  city?: string
-  category?: string
-  shifts?: Shift[]
-  limit?: number
-}
-
-// Tin tìm việc của sinh viên: xem công khai; liên hệ và CV chỉ nhà tuyển dụng / quản trị viên
-export const talentApi = {
-  search: ({ shifts, ...rest }: TalentQuery = {}) =>
-    get<TalentPost[]>('/talent-posts', { ...rest, shifts: shifts?.length ? shifts.join(',') : undefined }),
-  searchPage: ({ shifts, ...rest }: TalentQuery, page: number, size: number) =>
-    getPaged<TalentPost>('/talent-posts', { ...rest, shifts: shifts?.length ? shifts.join(',') : undefined, page, size }),
-  get: (id: number | string) => get<TalentPost>(`/talent-posts/${id}`),
-  contact: (id: number) => get<TalentContact>(`/talent-posts/${id}/contact`),
-  cvBlob: (id: number) => api.get<Blob>(`/talent-posts/${id}/cv`, { responseType: 'blob' }).then(r => r.data),
-}
-
-export interface PostCreateBody {
-  title: string
-  categoryId: number
-  city: string
-  shifts: Shift[]
-  expectedSalary: number | null
-  salaryUnit: SalaryUnit | ''
-  description: string
-}
-
 export const studentApi = {
   // Báo xấu tin tuyển dụng cho quản trị viên (mỗi tin một lần)
   reportState: (jobId: number) => get<{ reported: boolean }>(`/student/jobs/${jobId}/report`),
   reportJob: (jobId: number, reason: string) => post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, { reason }),
-  myPosts: () => get<TalentPost[]>('/student/posts'),
-  createPost: (body: PostCreateBody) => post<TalentPost>('/student/posts', body),
-  updatePost: (id: number, body: PostCreateBody) => put<TalentPost>(`/student/posts/${id}`, body),
-  closePost: (id: number) => post<TalentPost>(`/student/posts/${id}/close`),
   profile: () => get<StudentProfile>('/student/profile'),
   updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt'>) =>
     put<StudentProfile>('/student/profile', body),
@@ -169,10 +136,6 @@ export const employerApi = {
     get<{ job: Job; accepted: number; applicants: Applicant[] }>(`/employer/jobs/${jobId}/applications`),
   applicantCvBlob: (applicationId: number) =>
     api.get<Blob>(`/employer/applications/${applicationId}/cv`, { responseType: 'blob' }).then(r => r.data),
-  // Chốt ứng viên từ tin tìm việc: chốt xong mở luôn cuộc trò chuyện
-  picks: () => get<CandidatePick[]>('/employer/picks'),
-  pick: (postId: number) => post<CandidatePick>('/employer/picks', { postId }),
-  pickStatus: (postId: number) => get<{ picked: boolean; conversationId: number | null; companyVerified: boolean }>(`/employer/picks/by-post/${postId}`),
   review: (applicationId: number, decision: Extract<ApplicationStatus, 'accepted' | 'rejected'>, feedback?: string) =>
     post<Applicant>(`/employer/applications/${applicationId}/review`, { decision, feedback }),
 }
@@ -242,10 +205,6 @@ export const adminApi = {
   declineFeedback: (id: number, note?: string) => post<Feedback>(`/admin/feedback/${id}/decline`, { note }),
   removeReportedJob: (reportId: number, note?: string) => post(`/admin/reports/${reportId}/remove-job`, { note }),
   dismissReport: (reportId: number, note?: string) => post(`/admin/reports/${reportId}/dismiss`, { note }),
-  posts: (status: JobStatus) => get<TalentPost[]>('/admin/posts', { status }),
-  postsPage: (status: JobStatus, page: number, size: number) => getPaged<TalentPost>('/admin/posts', { status, page, size }),
-  approvePost: (id: number) => post<TalentPost>(`/admin/posts/${id}/approve`),
-  rejectPost: (id: number, reason: string) => post<TalentPost>(`/admin/posts/${id}/reject`, { reason }),
   dashboard: () => get<AdminDashboard>('/admin/dashboard'),
   // Thống kê, báo cáo theo khoảng ngày (from, to dạng yyyy-mm-dd, tính cả hai đầu)
   stats: (from: string, to: string) => get<AdminStats>('/admin/stats', { from, to }),

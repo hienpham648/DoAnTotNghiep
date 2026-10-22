@@ -2,7 +2,7 @@ package vn.viecsv.common.events;
 
 /**
  * Một việc vừa xảy ra cần báo cho người dùng (topic notification.requested).
- * communication-service nhận và tạo thông báo hiện ở cái chuông.
+ * notification-service nhận và tạo thông báo hiện ở cái chuông.
  *
  * @param event    tên sự kiện nghiệp vụ, ví dụ ApplicationSubmitted, JobApproved, AccountLocked
  * @param userId   người nhận (null khi gửi cho mọi quản trị viên)

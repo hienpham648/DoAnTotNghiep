@@ -11,7 +11,7 @@ export default function AdminCitiesPage() {
   return (
     <CatalogManager<CityRow>
       title="Địa điểm"
-      description="Danh mục thành phố dùng trong tin tuyển dụng, tin tìm việc và hồ sơ. Đổi tên thì tin và hồ sơ đang chọn địa điểm đó đổi theo; địa điểm đang được sử dụng thì không xóa được."
+      description="Danh mục thành phố dùng trong tin tuyển dụng và hồ sơ. Đổi tên thì tin và hồ sơ đang chọn địa điểm đó đổi theo; địa điểm đang được sử dụng thì không xóa được."
       noun="địa điểm"
       placeholder="Ví dụ: Cần Thơ"
       load={adminApi.cityRows}
@@ -20,9 +20,9 @@ export default function AdminCitiesPage() {
       remove={adminApi.deleteCity}
       columns={[
         { label: 'Tin tuyển dụng', value: c => c.jobs },
-        { label: 'Tin tìm việc', value: c => c.posts },
         { label: 'Hồ sơ', value: c => c.profiles },
       ]}
+      // Tin tìm việc cũ của sinh viên (chức năng đã bỏ) vẫn nằm trong database nên vẫn tính là đang dùng
       inUse={c => c.jobs + c.posts + c.profiles}
       // Các ô chọn thành phố trên web tải lại danh mục sau mỗi lần sửa
       onChanged={resetCities}

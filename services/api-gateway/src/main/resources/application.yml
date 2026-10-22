@@ -58,11 +58,11 @@ spring:
                     name: identity-service
                     fallbackUri: forward:/fallback
 
-            # Nhắn tin, hỗ trợ người dùng, thông báo
-            - id: communication
-              uri: lb://communication-service
+            # Nhắn tin, giải trình của tài khoản bị khóa
+            - id: chat
+              uri: lb://chat-service
               predicates:
-                - Path=/api/chat/**,/api/support/**,/api/notifications/**,/api/admin/support/**
+                - Path=/api/chat/**,/api/support/**,/api/admin/support/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -72,13 +72,30 @@ spring:
                     key-resolver: "#{@clientKeyResolver}"
                 - name: CircuitBreaker
                   args:
-                    name: communication-service
+                    name: chat-service
+                    fallbackUri: forward:/fallback
+
+            # Thông báo ở cái chuông, cài đặt nhận email thông báo
+            - id: notification
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notifications/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: notification-service
                     fallbackUri: forward:/fallback
 
             # Trợ lý AI: AI trả lời chậm hơn API thường nhiều (có khi 20-30 giây) nên có thời gian chờ riêng
             # và không qua bộ ngắt mạch 15 giây; giới hạn yêu cầu chặt hơn vì mỗi câu hỏi tốn hạn mức gọi AI.
             - id: assistant
-              uri: lb://recruitment-service
+              uri: lb://assistant-service
               predicates:
                 - Path=/api/assistant/**
               metadata:
@@ -92,7 +109,58 @@ spring:
                     redis-rate-limiter.requestedTokens: 1
                     key-resolver: "#{@clientKeyResolver}"
 
-            # Mọi API còn lại: việc làm, ứng tuyển, tin tìm việc, chốt ứng viên, kiểm duyệt, thống kê, danh mục
+            # Thanh toán phí đăng tin, lịch sử giao dịch, cổng thanh toán báo tiền về
+            - id: payment
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/employer/jobs/*/payment,/api/employer/payments/**,/api/admin/payments/**,/api/payments/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: payment-service
+                    fallbackUri: forward:/fallback
+
+            # Đánh giá sau khi làm việc, báo cáo đánh giá, đánh giá công khai trên trang công ty
+            - id: review
+              uri: lb://review-service
+              predicates:
+                - Path=/api/student/reviews/**,/api/employer/reviews/**,/api/admin/reviews/**,/api/reviews/**,/api/companies/*/reviews
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: review-service
+                    fallbackUri: forward:/fallback
+
+            # Báo xấu tin tuyển dụng, quản trị viên gỡ tin, góp ý của nhà tuyển dụng
+            - id: moderation
+              uri: lb://moderation-service
+              predicates:
+                - Path=/api/student/jobs/*/report,/api/admin/reports/**,/api/admin/jobs/*/remove,/api/employer/feedback/**,/api/admin/feedback/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@clientKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: moderation-service
+                    fallbackUri: forward:/fallback
+
+            # Mọi API còn lại: tin tuyển dụng, tìm việc, ứng tuyển, việc đã lưu, kiểm duyệt tin, thống kê, danh mục
             - id: recruitment
               uri: lb://recruitment-service
               predicates:

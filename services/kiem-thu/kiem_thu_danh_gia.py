@@ -3,8 +3,9 @@
 Chạy: python kiem_thu_danh_gia.py <nhà tuyển dụng> <nhà tuyển dụng khác> <sinh viên> <sinh viên khác> <quản trị viên>
 Nhà tuyển dụng đầu phải CÒN lượt đăng tin miễn phí (tin thử là tin thường, cần hiển thị ngay để ứng tuyển).
 Script ghi dữ liệu thật: một tin thử, một đơn ứng tuyển được nhận và các đánh giá gắn với đơn đó. Xóa bằng
+    delete from review.works where context like 'Tin thu danh gia%';
     delete from recruitment.jobs where title like 'Tin thu danh gia%';
-(xóa tin thì đơn và đánh giá gắn với tin đó bị xóa theo, lượt miễn phí được trả lại).
+(xóa lần làm việc thì đánh giá gắn với nó bị xóa theo; xóa tin thì đơn bị xóa theo, lượt miễn phí được trả lại).
 """
 import sys
 import time
@@ -76,7 +77,12 @@ def pending(tok, role):
 
 
 print('== Nhà tuyển dụng chưa xác nhận làm xong: không ai đánh giá được')
-mine = pending(em, 'employer')
+# Lần làm việc tới review-service qua sự kiện Kafka (recruitment.work) nên có thể trễ một chút
+for _ in range(20):
+    mine = pending(em, 'employer')
+    if mine:
+        break
+    time.sleep(0.5)
 expect('nhà tuyển dụng: có trong danh sách, chưa đánh giá được', mine and mine[0]['ready'] is False, mine)
 status, v = call('POST', '/api/employer/reviews', em, dict(REF, rating=1, comment='Chua xac nhan'))
 expect('nhà tuyển dụng đánh giá khi chưa xác nhận bị chặn', status == 403 and v.get('code') == 'WORK_NOT_CONFIRMED', (status, v))

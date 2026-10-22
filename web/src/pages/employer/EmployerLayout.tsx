@@ -74,7 +74,7 @@ export default function EmployerLayout({ items }: { items: NavItem[] }) {
             <Lock className="h-8 w-8 text-slate-400" />
             <p className="mt-3 font-semibold text-slate-900">Chức năng này dùng được sau khi tài khoản được xác minh</p>
             <p className="mt-1 max-w-md text-sm text-slate-500">
-              Hoàn thiện hồ sơ doanh nghiệp và chờ quản trị viên duyệt để đăng tin tuyển dụng, chốt ứng viên và nhắn tin.
+              Hoàn thiện hồ sơ doanh nghiệp và chờ quản trị viên duyệt để đăng tin tuyển dụng và nhắn tin với ứng viên.
             </p>
             <Link to="/employer/profile" className="btn btn-primary mt-4">Tới hồ sơ doanh nghiệp</Link>
           </div>

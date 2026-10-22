@@ -3,7 +3,7 @@
 Chạy: python kiem_thu_gop_y.py <nhà tuyển dụng> <sinh viên> <quản trị viên>
 Script ghi dữ liệu thật: tạo rồi tự xóa các ngành nghề thử (tên bắt đầu bằng "Nganh thu"), để lại vài góp ý
 và thông báo thử; chạy xong xóa bằng:
-    delete from recruitment.feedbacks where content like 'Noi dung thu%';
+    delete from moderation.feedbacks where content like 'Noi dung thu%';
 """
 import sys
 import time

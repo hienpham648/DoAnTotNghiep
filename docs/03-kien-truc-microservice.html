@@ -161,8 +161,8 @@
   <header>
     <div class="eyebrow">Đồ án tốt nghiệp · Thiết kế hệ thống</div>
     <h1>Sơ đồ kiến trúc Microservices + Event-Driven</h1>
-    <p class="sub">Backend gồm 3 dịch vụ nghiệp vụ đứng sau API Gateway, báo sự kiện cho nhau qua Kafka. Bên trong mỗi dịch vụ vẫn phân lớp Controller → Service → Repository. Sơ đồ vẽ theo mã nguồn trong thư mục <code>services/</code>.</p>
-    <span class="status">Cập nhật 08/10/2026 (lần 2, thêm trợ lý AI): đúng với hệ thống đang chạy; khung nét đứt màu cam là phần chưa làm</span>
+    <p class="sub">Backend gồm 8 dịch vụ nghiệp vụ đứng sau API Gateway, báo sự kiện cho nhau qua Kafka. Bên trong mỗi dịch vụ vẫn phân lớp Controller → Service → Repository. Sơ đồ vẽ theo mã nguồn trong thư mục <code>services/</code>.</p>
+    <span class="status">Cập nhật 23/10/2026 (tám dịch vụ): đúng với hệ thống đang chạy; khung nét đứt màu cam là phần chưa làm</span>
   </header>
 
   <div class="legend" aria-label="Chú thích ký hiệu">
@@ -174,7 +174,7 @@
   </div>
 
   <div class="diagram">
-    <svg width="1400" height="840" viewBox="0 0 1400 840" role="img" aria-label="Sơ đồ kiến trúc: trình duyệt gọi API Gateway, Gateway chia tới ba dịch vụ identity, recruitment, communication; mỗi dịch vụ dùng một schema PostgreSQL riêng và trao đổi sự kiện qua Kafka; recruitment gọi payOS và Gemini, communication gọi Brevo">
+    <svg width="1460" height="880" viewBox="0 0 1460 880" role="img" aria-label="Sơ đồ kiến trúc: trình duyệt gọi API Gateway, Gateway định tuyến tới tám dịch vụ identity, recruitment, chat, notification, review, moderation, assistant, payment; mỗi dịch vụ dùng một schema PostgreSQL riêng và trao đổi sự kiện qua Kafka; payment gọi payOS, assistant gọi Gemini, notification gọi Brevo">
       <defs>
         <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="m-line"/></marker>
         <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="m-plan"/></marker>
@@ -197,214 +197,230 @@
       <text x="860" y="82" text-anchor="middle" class="t-sub">React Native (Expo)</text>
       <text x="860" y="98" text-anchor="middle" class="t-sub">Chưa làm</text>
 
-      <rect x="1170" y="30" width="210" height="84" rx="8" class="box"/>
-      <text x="1275" y="62" text-anchor="middle" class="t-title">payOS</text>
-      <text x="1275" y="82" text-anchor="middle" class="t-sub">Thanh toán phí đăng tin</text>
-      <text x="1275" y="98" text-anchor="middle" class="t-sub">bằng mã VietQR</text>
-
       <line x1="430" y1="72" x2="202" y2="72" class="arrow" marker-end="url(#a)"/>
       <text x="316" y="64" text-anchor="middle" class="t-arrow">ảnh bản đồ, tìm địa chỉ</text>
 
       <!-- Ranh giới hệ thống -->
-      <rect x="212" y="166" width="916" height="654" rx="10" class="zone-n"/>
-      <text x="232" y="770" class="t-zone-n">HỆ THỐNG VIỆCSV</text>
-      <text x="232" y="788" class="t-arrow">hiện chạy trên máy cá nhân</text>
-      <text x="232" y="803" class="t-arrow">(npm run dev)</text>
+      <rect x="212" y="150" width="980" height="700" rx="10" class="zone-n"/>
+      <text x="232" y="800" class="t-zone-n">HỆ THỐNG VIỆCSV</text>
+      <text x="232" y="818" class="t-arrow">hiện chạy trên máy cá nhân</text>
+      <text x="232" y="833" class="t-arrow">(npm run dev)</text>
 
       <!-- Cột trái: Redis, Eureka, kho file -->
-      <rect x="232" y="206" width="168" height="70" rx="8" class="box"/>
-      <text x="316" y="232" text-anchor="middle" class="t-title">Redis</text>
-      <text x="316" y="250" text-anchor="middle" class="t-sub" style="font-size:11.5px">Giới hạn yêu cầu, lượt xem</text>
-      <text x="316" y="265" text-anchor="middle" class="t-sub" style="font-size:11.5px">Tài khoản khóa, lượt hỏi AI</text>
+      <rect x="232" y="190" width="168" height="70" rx="8" class="box"/>
+      <text x="316" y="216" text-anchor="middle" class="t-title">Redis</text>
+      <text x="316" y="234" text-anchor="middle" class="t-sub" style="font-size:11.5px">Giới hạn yêu cầu, lượt xem</text>
+      <text x="316" y="249" text-anchor="middle" class="t-sub" style="font-size:11.5px">Tài khoản khóa, lượt hỏi AI</text>
 
-      <rect x="232" y="300" width="168" height="70" rx="8" class="box"/>
-      <text x="316" y="326" text-anchor="middle" class="t-title">Eureka</text>
-      <text x="316" y="344" text-anchor="middle" class="t-sub" style="font-size:11.5px">Danh bạ dịch vụ</text>
-      <text x="316" y="359" text-anchor="middle" class="t-sub" style="font-size:11.5px">Các dịch vụ tự đăng ký</text>
+      <rect x="232" y="290" width="168" height="70" rx="8" class="box"/>
+      <text x="316" y="316" text-anchor="middle" class="t-title">Eureka</text>
+      <text x="316" y="334" text-anchor="middle" class="t-sub" style="font-size:11.5px">Danh bạ dịch vụ</text>
+      <text x="316" y="349" text-anchor="middle" class="t-sub" style="font-size:11.5px">Các dịch vụ tự đăng ký</text>
 
-      <rect x="232" y="404" width="168" height="90" rx="8" class="box"/>
-      <text x="316" y="430" text-anchor="middle" class="t-title">Kho file</text>
-      <text x="316" y="449" text-anchor="middle" class="t-sub" style="font-size:11.5px">Thư mục uploads</text>
-      <text x="316" y="465" text-anchor="middle" class="t-sub" style="font-size:11.5px">CV, ảnh, minh chứng</text>
-      <text x="316" y="481" text-anchor="middle" class="t-sub" style="font-size:11.5px">(identity, recruitment)</text>
+      <rect x="232" y="380" width="168" height="90" rx="8" class="box"/>
+      <text x="316" y="406" text-anchor="middle" class="t-title">Kho file</text>
+      <text x="316" y="425" text-anchor="middle" class="t-sub" style="font-size:11.5px">Thư mục uploads</text>
+      <text x="316" y="441" text-anchor="middle" class="t-sub" style="font-size:11.5px">CV, ảnh đại diện,</text>
+      <text x="316" y="457" text-anchor="middle" class="t-sub" style="font-size:11.5px">ảnh minh chứng</text>
 
       <!-- Gateway -->
-      <rect x="440" y="206" width="640" height="70" rx="8" class="box"/>
-      <text x="760" y="234" text-anchor="middle" class="t-title">API Gateway · cổng 8080</text>
-      <text x="760" y="254" text-anchor="middle" class="t-sub">Định tuyến · kiểm tra JWT và vai trò (RBAC) · giới hạn yêu cầu · chia tải · ngắt mạch</text>
+      <rect x="430" y="190" width="740" height="70" rx="8" class="box"/>
+      <text x="800" y="218" text-anchor="middle" class="t-title">API Gateway · cổng 8080</text>
+      <text x="800" y="238" text-anchor="middle" class="t-sub">Định tuyến theo đường dẫn · kiểm tra JWT và vai trò (RBAC) · giới hạn yêu cầu · chia tải · ngắt mạch</text>
 
-      <line x1="560" y1="114" x2="560" y2="204" class="arrow" marker-end="url(#a)"/>
+      <line x1="560" y1="114" x2="560" y2="188" class="arrow" marker-end="url(#a)"/>
       <text x="568" y="146" class="t-arrow">/api (REST)</text>
-      <line x1="860" y1="114" x2="860" y2="204" class="arrow-plan" marker-end="url(#ap)"/>
-      <path d="M1168 56 H1120 V241 H1082" class="arrow" marker-end="url(#a)"/>
-      <text x="1114" y="150" text-anchor="end" class="t-arrow">webhook</text>
-      <line x1="440" y1="241" x2="402" y2="241" class="arrow" marker-end="url(#a)"/>
-      <path d="M452 276 V335 H402" class="arrow" marker-end="url(#a)"/>
+      <line x1="860" y1="114" x2="860" y2="188" class="arrow-plan" marker-end="url(#ap)"/>
+      <line x1="430" y1="225" x2="402" y2="225" class="arrow" marker-end="url(#a)"/>
+      <path d="M430 250 H414 V312 H402" class="arrow" marker-end="url(#a)"/>
 
-      <!-- Gateway -> dịch vụ -->
-      <line x1="520" y1="276" x2="520" y2="346" class="arrow" marker-end="url(#a)"/>
-      <line x1="760" y1="276" x2="760" y2="346" class="arrow" marker-end="url(#a)"/>
-      <line x1="1000" y1="276" x2="1000" y2="346" class="arrow" marker-end="url(#a)"/>
-      <text x="528" y="304" class="t-arrow">REST</text>
+      <!-- Khung tám dịch vụ -->
+      <rect x="420" y="282" width="760" height="350" rx="10" class="layer"/>
+      <text x="436" y="300" class="t-layer">8 dịch vụ nghiệp vụ · Spring Boot · mỗi dịch vụ: Controller → Service → Repository</text>
+      <line x1="1000" y1="260" x2="1000" y2="280" class="arrow" marker-end="url(#a)"/>
+      <text x="1008" y="276" class="t-arrow">REST</text>
 
-      <!-- recruitment -> payOS -->
-      <path d="M840 348 V290 H1146 V88 H1168" class="arrow" marker-end="url(#a)"/>
-      <text x="1152" y="180" class="t-arrow">tạo mã QR,</text>
-      <text x="1152" y="194" class="t-arrow">hỏi trạng thái</text>
+      <!-- Hàng 1 -->
+      <rect x="432" y="314" width="160" height="112" rx="8" class="box"/>
+      <text x="512" y="337" text-anchor="middle" class="t-title" style="font-size:13px">identity · 8081</text>
+      <text x="444" y="358" class="t-sub" style="font-size:11.5px">Đăng ký, đăng nhập, OTP</text>
+      <text x="444" y="375" class="t-sub" style="font-size:11.5px">JWT, refresh token</text>
+      <text x="444" y="392" class="t-sub" style="font-size:11.5px">Hồ sơ, CV, ảnh đại diện</text>
+      <text x="444" y="409" class="t-sub" style="font-size:11.5px">Người dùng, xác minh DN</text>
 
-      <!-- recruitment -> Gemini (trợ lý AI) -->
-      <rect x="1170" y="282" width="210" height="84" rx="8" class="box"/>
-      <text x="1275" y="312" text-anchor="middle" class="t-title">Gemini</text>
-      <text x="1275" y="332" text-anchor="middle" class="t-sub">Trả lời câu hỏi của trợ lý AI</text>
-      <text x="1275" y="348" text-anchor="middle" class="t-sub">(Google AI Studio)</text>
-      <path d="M820 348 V308 H1168" class="arrow" marker-end="url(#a)"/>
-      <text x="1160" y="322" text-anchor="end" class="t-arrow">câu hỏi, kết quả tra dữ liệu</text>
+      <rect x="620" y="314" width="160" height="112" rx="8" class="box" style="stroke-width:2.2"/>
+      <text x="700" y="337" text-anchor="middle" class="t-title" style="font-size:13px">recruitment · 8082</text>
+      <text x="632" y="358" class="t-sub" style="font-size:11.5px">Tin tuyển dụng, tìm việc</text>
+      <text x="632" y="375" class="t-sub" style="font-size:11.5px">Ứng tuyển, nhận hồ sơ</text>
+      <text x="632" y="392" class="t-sub" style="font-size:11.5px">Kiểm duyệt, thống kê</text>
+      <text x="632" y="409" class="t-sub" style="font-size:11.5px">Ngành nghề, địa điểm</text>
 
-      <!-- Ba dịch vụ -->
-      <g>
-        <rect x="420" y="348" width="200" height="180" rx="8" class="box"/>
-        <text x="520" y="374" text-anchor="middle" class="t-title" style="font-size:13.5px">identity-service · 8081</text>
-        <rect x="432" y="386" width="176" height="92" rx="6" class="layer"/>
-        <text x="442" y="405" class="t-sub">Đăng ký, đăng nhập, OTP</text>
-        <text x="442" y="423" class="t-sub">JWT, refresh token</text>
-        <text x="442" y="441" class="t-sub">Hồ sơ, CV, ảnh đại diện</text>
-        <text x="442" y="459" class="t-sub">Người dùng, xác minh DN</text>
-        <text x="520" y="499" text-anchor="middle" class="t-chip">Controller · Service</text>
-        <text x="520" y="515" text-anchor="middle" class="t-chip">Repository · health check</text>
-      </g>
-      <g>
-        <rect x="660" y="348" width="200" height="180" rx="8" class="box"/>
-        <text x="760" y="374" text-anchor="middle" class="t-title" style="font-size:13.5px">recruitment-service · 8082</text>
-        <rect x="672" y="386" width="176" height="92" rx="6" class="layer"/>
-        <text x="682" y="405" class="t-sub">Tin tuyển dụng, tìm kiếm</text>
-        <text x="682" y="423" class="t-sub">Ứng tuyển, chốt, đánh giá</text>
-        <text x="682" y="441" class="t-sub">Phí đăng tin, kiểm duyệt</text>
-        <text x="682" y="459" class="t-sub">Thống kê, danh mục, trợ lý AI</text>
-        <text x="760" y="499" text-anchor="middle" class="t-chip">Controller · Service</text>
-        <text x="760" y="515" text-anchor="middle" class="t-chip">Repository · health check</text>
-      </g>
-      <g>
-        <rect x="900" y="348" width="200" height="180" rx="8" class="box"/>
-        <text x="1000" y="374" text-anchor="middle" class="t-title" style="font-size:12px">communication-service · 8083</text>
-        <rect x="912" y="386" width="176" height="92" rx="6" class="layer"/>
-        <text x="922" y="405" class="t-sub">Nhắn tin (web hỏi định kỳ)</text>
-        <text x="922" y="423" class="t-sub">Giải trình tài khoản bị khóa</text>
-        <text x="922" y="441" class="t-sub">Thông báo ở cái chuông</text>
-        <text x="922" y="459" class="t-sub">Gửi email OTP, thông báo</text>
-        <text x="1000" y="499" text-anchor="middle" class="t-chip">Controller · Service</text>
-        <text x="1000" y="515" text-anchor="middle" class="t-chip">Repository · health check</text>
-      </g>
+      <rect x="808" y="314" width="160" height="112" rx="8" class="box"/>
+      <text x="888" y="337" text-anchor="middle" class="t-title" style="font-size:13px">chat · 8083</text>
+      <text x="820" y="358" class="t-sub" style="font-size:11.5px">Nhắn tin sinh viên và</text>
+      <text x="820" y="375" class="t-sub" style="font-size:11.5px">nhà tuyển dụng</text>
+      <text x="820" y="392" class="t-sub" style="font-size:11.5px">Giải trình tài khoản</text>
+      <text x="820" y="409" class="t-sub" style="font-size:11.5px">bị khóa</text>
 
-      <line x1="420" y1="359" x2="402" y2="359" class="arrow" marker-end="url(#a)"/>
-      <line x1="420" y1="449" x2="402" y2="449" class="arrow" marker-end="url(#a)"/>
-      <line x1="864" y1="362" x2="896" y2="362" class="arrow" marker-start="url(#a)" marker-end="url(#a)"/>
-      <text x="880" y="338" text-anchor="middle" class="t-arrow">REST nội bộ</text>
+      <rect x="996" y="314" width="160" height="112" rx="8" class="box"/>
+      <text x="1076" y="337" text-anchor="middle" class="t-title" style="font-size:13px">notification · 8084</text>
+      <text x="1008" y="358" class="t-sub" style="font-size:11.5px">Thông báo ở cái chuông</text>
+      <text x="1008" y="375" class="t-sub" style="font-size:11.5px">Email thông báo</text>
+      <text x="1008" y="392" class="t-sub" style="font-size:11.5px">Email mã OTP</text>
+      <text x="1008" y="409" class="t-sub" style="font-size:11.5px">Chỉ nhận sự kiện</text>
+
+      <!-- Hàng 2 -->
+      <rect x="432" y="500" width="160" height="112" rx="8" class="box"/>
+      <text x="512" y="523" text-anchor="middle" class="t-title" style="font-size:13px">review · 8086</text>
+      <text x="444" y="544" class="t-sub" style="font-size:11.5px">Lần làm việc,</text>
+      <text x="444" y="561" class="t-sub" style="font-size:11.5px">xác nhận làm xong</text>
+      <text x="444" y="578" class="t-sub" style="font-size:11.5px">Đánh giá hai chiều</text>
+      <text x="444" y="595" class="t-sub" style="font-size:11.5px">Báo cáo kèm ảnh</text>
+
+      <rect x="620" y="500" width="160" height="112" rx="8" class="box"/>
+      <text x="700" y="523" text-anchor="middle" class="t-title" style="font-size:13px">moderation · 8087</text>
+      <text x="632" y="544" class="t-sub" style="font-size:11.5px">Báo xấu tin tuyển dụng</text>
+      <text x="632" y="561" class="t-sub" style="font-size:11.5px">Gỡ tin vi phạm</text>
+      <text x="632" y="578" class="t-sub" style="font-size:11.5px">Góp ý của nhà</text>
+      <text x="632" y="595" class="t-sub" style="font-size:11.5px">tuyển dụng</text>
+
+      <rect x="808" y="500" width="160" height="112" rx="8" class="box"/>
+      <text x="888" y="523" text-anchor="middle" class="t-title" style="font-size:13px">assistant · 8088</text>
+      <text x="820" y="544" class="t-sub" style="font-size:11.5px">Trợ lý AI cho sinh viên</text>
+      <text x="820" y="561" class="t-sub" style="font-size:11.5px">và nhà tuyển dụng</text>
+      <text x="820" y="578" class="t-sub" style="font-size:11.5px">Không có database</text>
+
+      <rect x="996" y="500" width="160" height="112" rx="8" class="box"/>
+      <text x="1076" y="523" text-anchor="middle" class="t-title" style="font-size:13px">payment · 8085</text>
+      <text x="1008" y="544" class="t-sub" style="font-size:11.5px">Phí đăng tin</text>
+      <text x="1008" y="561" class="t-sub" style="font-size:11.5px">Mã QR, giao dịch</text>
+      <text x="1008" y="578" class="t-sub" style="font-size:11.5px">Doanh thu</text>
+
+      <!-- REST nội bộ: các dịch vụ hỏi recruitment-service (và ngược lại) -->
+      <line x1="808" y1="370" x2="782" y2="370" class="arrow" marker-end="url(#a)"/>
+      <line x1="700" y1="500" x2="700" y2="428" class="arrow" marker-end="url(#a)"/>
+      <line x1="650" y1="428" x2="570" y2="498" class="arrow" marker-end="url(#a)"/>
+      <line x1="840" y1="500" x2="760" y2="428" class="arrow" marker-end="url(#a)"/>
+      <line x1="1010" y1="500" x2="782" y2="420" class="arrow" marker-start="url(#a)" marker-end="url(#a)"/>
+      <text x="1060" y="488" text-anchor="middle" class="t-arrow">REST nội bộ</text>
+
+      <!-- Dùng chung: Eureka, kho file -->
+      <line x1="420" y1="342" x2="402" y2="342" class="arrow" marker-end="url(#a)"/>
+      <line x1="420" y1="425" x2="402" y2="425" class="arrow" marker-end="url(#a)"/>
 
       <!-- PostgreSQL: một máy chủ, mỗi dịch vụ một schema -->
-      <g>
-        <rect x="420" y="588" width="150" height="62" rx="8" class="box"/>
-        <text x="495" y="613" text-anchor="middle" class="t-title">PostgreSQL</text>
-        <text x="495" y="633" text-anchor="middle" class="t-sub">schema identity</text>
-        <line x1="495" y1="528" x2="495" y2="586" class="arrow" marker-end="url(#a)"/>
-
-        <rect x="660" y="588" width="150" height="62" rx="8" class="box"/>
-        <text x="735" y="613" text-anchor="middle" class="t-title">PostgreSQL</text>
-        <text x="735" y="633" text-anchor="middle" class="t-sub">schema recruitment</text>
-        <line x1="735" y1="528" x2="735" y2="586" class="arrow" marker-end="url(#a)"/>
-
-        <rect x="900" y="588" width="150" height="62" rx="8" class="box"/>
-        <text x="975" y="613" text-anchor="middle" class="t-title">PostgreSQL</text>
-        <text x="975" y="633" text-anchor="middle" class="t-sub">schema communication</text>
-        <line x1="975" y1="528" x2="975" y2="586" class="arrow" marker-end="url(#a)"/>
-        <text x="503" y="562" class="t-arrow">JDBC</text>
-        <text x="495" y="668" text-anchor="middle" class="t-arrow">một máy chủ,</text>
-        <text x="735" y="668" text-anchor="middle" class="t-arrow">một database viecsv,</text>
-        <text x="975" y="668" text-anchor="middle" class="t-arrow">ba schema riêng</text>
-      </g>
+      <rect x="420" y="670" width="370" height="128" rx="8" class="box"/>
+      <text x="605" y="694" text-anchor="middle" class="t-title">PostgreSQL · database viecsv</text>
+      <text x="605" y="712" text-anchor="middle" class="t-sub" style="font-size:11.5px">mỗi dịch vụ một schema riêng</text>
+      <rect x="436" y="724" width="76" height="24" rx="5" class="chip"/><text x="474" y="741" text-anchor="middle" class="t-chip">identity</text>
+      <rect x="518" y="724" width="94" height="24" rx="5" class="chip"/><text x="565" y="741" text-anchor="middle" class="t-chip">recruitment</text>
+      <rect x="618" y="724" width="52" height="24" rx="5" class="chip"/><text x="644" y="741" text-anchor="middle" class="t-chip">chat</text>
+      <rect x="676" y="724" width="98" height="24" rx="5" class="chip"/><text x="725" y="741" text-anchor="middle" class="t-chip">notification</text>
+      <rect x="436" y="756" width="80" height="24" rx="5" class="chip"/><text x="476" y="773" text-anchor="middle" class="t-chip">payment</text>
+      <rect x="522" y="756" width="70" height="24" rx="5" class="chip"/><text x="557" y="773" text-anchor="middle" class="t-chip">review</text>
+      <rect x="598" y="756" width="96" height="24" rx="5" class="chip"/><text x="646" y="773" text-anchor="middle" class="t-chip">moderation</text>
+      <line x1="560" y1="632" x2="560" y2="668" class="arrow" marker-end="url(#a)"/>
+      <text x="568" y="656" class="t-arrow">JDBC</text>
 
       <!-- Kafka -->
-      <rect x="420" y="716" width="680" height="84" rx="8" class="box"/>
-      <text x="760" y="740" text-anchor="middle" class="t-title">Kafka · hàng đợi sự kiện</text>
-      <text x="760" y="760" text-anchor="middle" class="t-sub" style="font-size:11.5px">Từ identity: identity.user · identity.student · identity.company · email.requested</text>
-      <text x="760" y="777" text-anchor="middle" class="t-sub" style="font-size:11.5px">Từ recruitment: recruitment.city · Từ identity và recruitment: notification.requested</text>
+      <rect x="810" y="670" width="370" height="128" rx="8" class="box"/>
+      <text x="995" y="694" text-anchor="middle" class="t-title">Kafka · hàng đợi sự kiện</text>
+      <text x="824" y="716" class="t-sub" style="font-size:11.5px">identity: identity.user · identity.student</text>
+      <text x="824" y="732" class="t-sub" style="font-size:11.5px">identity.company · email.requested</text>
+      <text x="824" y="750" class="t-sub" style="font-size:11.5px">recruitment: recruitment.city · recruitment.work</text>
+      <text x="824" y="766" class="t-sub" style="font-size:11.5px">payment: payment.paid</text>
+      <text x="824" y="784" class="t-sub" style="font-size:11.5px">mọi dịch vụ → notification.requested</text>
+      <line x1="850" y1="634" x2="850" y2="668" class="arrow-event" marker-start="url(#ae)" marker-end="url(#ae)"/>
+      <text x="844" y="656" text-anchor="end" class="t-arrow">phát + nhận</text>
 
-      <line x1="595" y1="530" x2="595" y2="714" class="arrow-event" marker-start="url(#ae)" marker-end="url(#ae)"/>
-      <text x="589" y="704" text-anchor="end" class="t-arrow">phát + nhận</text>
-      <line x1="835" y1="530" x2="835" y2="714" class="arrow-event" marker-start="url(#ae)" marker-end="url(#ae)"/>
-      <text x="829" y="704" text-anchor="end" class="t-arrow">phát + nhận</text>
-      <line x1="1075" y1="716" x2="1075" y2="530" class="arrow-event" marker-end="url(#ae)"/>
-      <text x="1069" y="704" text-anchor="end" class="t-arrow">chỉ nhận</text>
+      <!-- Bên ngoài: Brevo, payOS, Gemini -->
+      <rect x="1210" y="320" width="210" height="84" rx="8" class="box"/>
+      <text x="1315" y="352" text-anchor="middle" class="t-title">Brevo</text>
+      <text x="1315" y="372" text-anchor="middle" class="t-sub">Gửi email mã OTP</text>
+      <text x="1315" y="388" text-anchor="middle" class="t-sub">và email thông báo</text>
+      <line x1="1156" y1="362" x2="1208" y2="362" class="arrow" marker-end="url(#a)"/>
 
-      <!-- Brevo -->
-      <rect x="1170" y="392" width="210" height="84" rx="8" class="box"/>
-      <text x="1275" y="424" text-anchor="middle" class="t-title">Brevo</text>
-      <text x="1275" y="444" text-anchor="middle" class="t-sub">Gửi email mã OTP</text>
-      <text x="1275" y="460" text-anchor="middle" class="t-sub">và email thông báo</text>
-      <line x1="1100" y1="434" x2="1168" y2="434" class="arrow" marker-end="url(#a)"/>
+      <rect x="1210" y="490" width="210" height="84" rx="8" class="box"/>
+      <text x="1315" y="522" text-anchor="middle" class="t-title">payOS</text>
+      <text x="1315" y="542" text-anchor="middle" class="t-sub">Thanh toán phí đăng tin</text>
+      <text x="1315" y="558" text-anchor="middle" class="t-sub">bằng mã VietQR</text>
+      <line x1="1156" y1="540" x2="1208" y2="540" class="arrow" marker-end="url(#a)"/>
+      <text x="1182" y="532" text-anchor="middle" class="t-arrow">mã QR</text>
+      <path d="M1420 512 H1442 V214 H1172" class="arrow" marker-end="url(#a)"/>
+      <text x="1436" y="300" text-anchor="end" class="t-arrow">webhook</text>
+
+      <rect x="1210" y="608" width="210" height="84" rx="8" class="box"/>
+      <text x="1315" y="640" text-anchor="middle" class="t-title">Gemini</text>
+      <text x="1315" y="660" text-anchor="middle" class="t-sub">Trả lời câu hỏi của trợ lý AI</text>
+      <text x="1315" y="676" text-anchor="middle" class="t-sub">(Google AI Studio)</text>
+      <path d="M940 612 V650 H1208" class="arrow" marker-end="url(#a)"/>
 
       <!-- Phần chưa làm -->
-      <rect x="20" y="404" width="176" height="90" rx="8" class="box-plan"/>
-      <text x="108" y="432" text-anchor="middle" class="t-title">Cloudinary / S3</text>
-      <text x="108" y="452" text-anchor="middle" class="t-sub">Lưu file trên đám mây</text>
-      <text x="108" y="468" text-anchor="middle" class="t-sub">thay cho thư mục uploads</text>
-      <line x1="232" y1="449" x2="198" y2="449" class="arrow-plan" marker-end="url(#ap)"/>
+      <rect x="20" y="380" width="176" height="90" rx="8" class="box-plan"/>
+      <text x="108" y="408" text-anchor="middle" class="t-title">Cloudinary / S3</text>
+      <text x="108" y="428" text-anchor="middle" class="t-sub">Lưu file trên đám mây</text>
+      <text x="108" y="444" text-anchor="middle" class="t-sub">thay cho thư mục uploads</text>
+      <line x1="232" y1="425" x2="198" y2="425" class="arrow-plan" marker-end="url(#ap)"/>
 
-      <rect x="20" y="540" width="176" height="90" rx="8" class="box-plan"/>
-      <text x="108" y="568" text-anchor="middle" class="t-title">WebSocket</text>
-      <text x="108" y="588" text-anchor="middle" class="t-sub">Tin nhắn, thông báo tức thì</text>
-      <text x="108" y="604" text-anchor="middle" class="t-sub">(hiện web hỏi định kỳ)</text>
+      <rect x="20" y="500" width="176" height="90" rx="8" class="box-plan"/>
+      <text x="108" y="528" text-anchor="middle" class="t-title">WebSocket</text>
+      <text x="108" y="548" text-anchor="middle" class="t-sub">Tin nhắn, thông báo tức thì</text>
+      <text x="108" y="564" text-anchor="middle" class="t-sub">(hiện web hỏi định kỳ)</text>
 
-      <rect x="1170" y="530" width="210" height="106" rx="8" class="box-plan"/>
-      <text x="1275" y="558" text-anchor="middle" class="t-title">Giám sát và log</text>
-      <text x="1275" y="578" text-anchor="middle" class="t-sub">Prometheus, Grafana</text>
-      <text x="1275" y="594" text-anchor="middle" class="t-sub">Log tập trung</text>
-      <text x="1275" y="614" text-anchor="middle" class="t-sub">(hiện chỉ có health check)</text>
+      <rect x="20" y="620" width="176" height="100" rx="8" class="box-plan"/>
+      <text x="108" y="648" text-anchor="middle" class="t-title">Giám sát và log</text>
+      <text x="108" y="668" text-anchor="middle" class="t-sub">Prometheus, Grafana</text>
+      <text x="108" y="684" text-anchor="middle" class="t-sub">Log tập trung</text>
+      <text x="108" y="704" text-anchor="middle" class="t-sub">(hiện có health check)</text>
 
-      <rect x="1170" y="660" width="210" height="110" rx="8" class="box-plan"/>
-      <text x="1275" y="688" text-anchor="middle" class="t-title">Triển khai máy chủ thật</text>
-      <text x="1275" y="708" text-anchor="middle" class="t-sub">Dockerfile cho dịch vụ Java</text>
-      <text x="1275" y="724" text-anchor="middle" class="t-sub">Docker Compose đầy đủ</text>
-      <text x="1275" y="740" text-anchor="middle" class="t-sub">Tên miền, HTTPS, sao lưu</text>
-      <text x="1275" y="756" text-anchor="middle" class="t-sub">(Kafka, Redis đã chạy Docker)</text>
+      <rect x="20" y="740" width="176" height="110" rx="8" class="box-plan"/>
+      <text x="108" y="766" text-anchor="middle" class="t-title">Triển khai thật</text>
+      <text x="108" y="786" text-anchor="middle" class="t-sub">Dockerfile dịch vụ Java</text>
+      <text x="108" y="802" text-anchor="middle" class="t-sub">Docker Compose đầy đủ</text>
+      <text x="108" y="818" text-anchor="middle" class="t-sub">Tên miền, HTTPS, sao lưu</text>
+      <text x="108" y="836" text-anchor="middle" class="t-sub">(Kafka, Redis đã có)</text>
     </svg>
   </div>
-  <p class="hint">Trên màn hình nhỏ, vuốt ngang trong khung để xem hết sơ đồ. Mũi tên từ identity sang Eureka và Kho file đại diện cho mọi dịch vụ có dùng hai thành phần đó; cả ba dịch vụ cũng đọc Redis để biết tài khoản nào đang bị khóa.</p>
+  <p class="hint">Trên màn hình nhỏ, vuốt ngang trong khung để xem hết sơ đồ. Mũi tên từ khung tám dịch vụ sang Eureka, Kho file, PostgreSQL, Kafka đại diện cho mọi dịch vụ có dùng các thành phần đó (identity, recruitment, review dùng kho file; assistant không có database); mọi dịch vụ cũng đọc Redis để biết tài khoản nào đang bị khóa. Các mũi tên REST nội bộ đều nối vào recruitment.</p>
 
   <div class="notes">
     <section class="card">
       <h2>Mỗi thành phần làm gì</h2>
       <ul>
-        <li><b>API Gateway:</b> cổng vào duy nhất. Định tuyến, kiểm tra JWT và vai trò, giới hạn số yêu cầu (đếm bằng Redis), ngắt mạch khi một dịch vụ không trả lời. Từng dịch vụ vẫn tự kiểm tra quyền trên dữ liệu của mình.</li>
-        <li><b>Eureka:</b> Gateway và ba dịch vụ tự đăng ký khi khởi động; Gateway tra ở đây để biết gửi yêu cầu đi đâu.</li>
-        <li><b>identity-service:</b> tài khoản, đăng nhập, hồ sơ sinh viên và doanh nghiệp, CV, ảnh đại diện, quản lý người dùng.</li>
-        <li><b>recruitment-service:</b> toàn bộ quy trình tuyển dụng, từ đăng tin, thanh toán phí, ứng tuyển tới đánh giá; kèm kiểm duyệt, báo xấu, góp ý, thống kê, danh mục ngành nghề và địa điểm, và trợ lý AI.</li>
-        <li><b>communication-service:</b> nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa, thông báo, gửi email. Là nơi duy nhất gọi Brevo.</li>
-        <li><b>Kafka:</b> identity báo thay đổi tài khoản và hồ sơ để hai dịch vụ kia giữ bản sao; recruitment báo thay đổi danh mục thành phố; identity và recruitment gửi yêu cầu tạo thông báo, gửi email cho communication.</li>
-        <li><b>REST nội bộ:</b> chỉ giữa recruitment và communication, ở hai chỗ cần câu trả lời ngay (mở trò chuyện từ đơn ứng tuyển, chốt ứng viên).</li>
-        <li><b>payOS:</b> recruitment tạo mã thanh toán và hỏi trạng thái; payOS gọi lại webhook qua Gateway khi tiền về.</li>
-        <li><b>Gemini:</b> recruitment gửi câu hỏi của người dùng; khi AI cần dữ liệu (tìm việc, chi tiết tin, hồ sơ của người hỏi), recruitment tự tra trong database rồi gửi kết quả lại cho AI. Khóa API chỉ nằm ở backend.</li>
+        <li><b>API Gateway:</b> cổng vào duy nhất. Định tuyến theo đường dẫn tới đúng dịch vụ, kiểm tra JWT và vai trò, giới hạn số yêu cầu (đếm bằng Redis), ngắt mạch khi một dịch vụ không trả lời. Từng dịch vụ vẫn tự kiểm tra quyền trên dữ liệu của mình.</li>
+        <li><b>Eureka:</b> Gateway và tám dịch vụ tự đăng ký khi khởi động; Gateway và các dịch vụ tra ở đây để biết gửi yêu cầu đi đâu.</li>
+        <li><b>identity:</b> tài khoản, đăng nhập, hồ sơ sinh viên và doanh nghiệp, CV, ảnh đại diện, quản lý người dùng.</li>
+        <li><b>recruitment:</b> tin tuyển dụng, tìm việc, ứng tuyển, nhận hồ sơ, kiểm duyệt tin, thống kê, danh mục. Là dịch vụ trung tâm: các dịch vụ khác hỏi nó thông tin tin tuyển dụng.</li>
+        <li><b>chat:</b> nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa.</li>
+        <li><b>notification:</b> chỉ nhận sự kiện, tạo thông báo ở cái chuông và gửi email (OTP, việc quan trọng). Là nơi duy nhất gọi Brevo.</li>
+        <li><b>payment:</b> phí đăng tin qua payOS, lịch sử giao dịch, doanh thu. Tiền về thì phát <code>payment.paid</code>, recruitment cho tin hiển thị.</li>
+        <li><b>review:</b> lần làm việc (nhận từ sự kiện <code>recruitment.work</code>), xác nhận làm xong, đánh giá hai chiều, báo cáo đánh giá.</li>
+        <li><b>moderation:</b> báo xấu tin, góp ý của nhà tuyển dụng; gỡ tin, thêm danh mục bằng cách nhờ recruitment.</li>
+        <li><b>assistant:</b> trợ lý AI, gửi câu hỏi cho Gemini; khi AI cần dữ liệu thì hỏi recruitment. Không có database.</li>
+        <li><b>Kafka:</b> identity báo thay đổi tài khoản và hồ sơ để các dịch vụ khác giữ bản sao; recruitment báo danh mục thành phố và lần làm việc mới; payment báo đã thanh toán; mọi dịch vụ gửi yêu cầu thông báo cho notification.</li>
+        <li><b>REST nội bộ:</b> chỉ ở chỗ cần câu trả lời ngay: chat, payment, moderation, assistant hỏi recruitment; recruitment hỏi payment (hủy mã QR, doanh thu) và review (điểm đánh giá ứng viên).</li>
       </ul>
     </section>
     <section class="card">
       <h2>Phần chưa làm</h2>
       <ul>
-        <li><b>Triển khai máy chủ thật:</b> chưa có Dockerfile cho 5 tiến trình Java, chưa có Docker Compose đầy đủ, tên miền, HTTPS, sao lưu. Hệ thống mới chạy trên máy cá nhân.</li>
+        <li><b>Triển khai máy chủ thật:</b> chưa có Dockerfile cho 10 tiến trình Java, chưa có Docker Compose đầy đủ, tên miền, HTTPS, sao lưu. Hệ thống mới chạy trên máy cá nhân.</li>
         <li><b>App Android:</b> chưa bắt đầu.</li>
         <li><b>WebSocket:</b> tin nhắn và thông báo đang do web hỏi server định kỳ (3 giây khi mở cuộc trò chuyện, 20 giây cho số chưa đọc).</li>
         <li><b>Lưu file trên đám mây:</b> CV và ảnh vẫn nằm trong thư mục uploads trên máy chạy.</li>
-        <li><b>Giám sát:</b> mới có điểm kiểm tra sức khỏe của từng dịch vụ, log ghi riêng từng dịch vụ.</li>
+        <li><b>Giám sát:</b> mới có điểm kiểm tra sức khỏe của từng dịch vụ và log của Gateway khi trả "hệ thống đang bận".</li>
         <li><b>Chạy nhiều bản của một dịch vụ:</b> Gateway đã chia tải qua Eureka nhưng nhóm chưa chạy thử nhiều bản cùng lúc.</li>
-        <li><b>Mẫu Outbox:</b> sự kiện phát sau khi ghi database nhưng không cùng transaction, Kafka ngừng đúng lúc đó thì có thể mất thông báo.</li>
+        <li><b>Mẫu Outbox, saga:</b> sự kiện phát sau khi ghi database nhưng không cùng transaction; thao tác cần hai dịch vụ (ví dụ gỡ tin bị báo xấu) không nằm trong một transaction.</li>
         <li><b>Giao dịch payOS thật:</b> tạo mã, hỏi trạng thái, hủy mã đã chạy với payOS thật; chưa có lần chuyển khoản thật nào đi hết tới lúc tin hiển thị, và webhook cần địa chỉ công khai mới nhận được.</li>
       </ul>
     </section>
     <section class="card">
-      <h2>Vì sao chia ba dịch vụ</h2>
+      <h2>Vì sao chia như vậy</h2>
       <ul>
-        <li>Chia theo ba miền nghiệp vụ: tài khoản (identity), tuyển dụng (recruitment), liên lạc (communication).</li>
-        <li>Ứng tuyển, nhận ứng viên và thanh toán nằm chung recruitment-service để giữ được transaction (chặn nhận vượt số lượng, tin chỉ hiển thị khi đã thanh toán).</li>
-        <li>Mỗi dịch vụ sở hữu một schema riêng, không đọc bảng của dịch vụ khác; dữ liệu dùng chung được giữ bản sao và cập nhật qua sự kiện Kafka.</li>
-        <li>Hướng phát triển: tách tiếp dịch vụ thanh toán, đánh giá, thống kê khỏi recruitment-service.</li>
+        <li>Mỗi dịch vụ ứng với một miền nghiệp vụ và sở hữu một schema riêng, không đọc bảng của dịch vụ khác; dữ liệu dùng chung được giữ bản sao và cập nhật qua sự kiện Kafka.</li>
+        <li>Tin tuyển dụng và ứng tuyển để chung trong recruitment: "nhận ứng viên" phải khóa tin, đếm số người đã nhận và ghi trong một transaction để không nhận vượt số lượng cần tuyển.</li>
+        <li>Thanh toán, đánh giá, kiểm duyệt nói chuyện với recruitment qua sự kiện (<code>payment.paid</code>, <code>recruitment.work</code>) hoặc REST nội bộ, nên một dịch vụ dừng thì các dịch vụ khác vẫn chạy.</li>
+        <li>notification, assistant tách riêng vì phụ thuộc dịch vụ bên ngoài (Brevo, Gemini) chậm và có hạn mức.</li>
         <li>Chi tiết: <a href="04-microservice.md">04-microservice.md</a>.</li>
       </ul>
     </section>

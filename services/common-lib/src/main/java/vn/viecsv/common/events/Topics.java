@@ -8,16 +8,20 @@ public final class Topics {
     private Topics() {
     }
 
-    /** identity phát, communication nhận: tài khoản được tạo, đổi tên, khóa, mở khóa. */
+    /** identity phát; chat, notification nhận: tài khoản được tạo, đổi tên, khóa, mở khóa. */
     public static final String IDENTITY_USER = "identity.user";
-    /** identity phát; recruitment, communication nhận: hồ sơ sinh viên thay đổi. */
+    /** identity phát; recruitment, chat nhận: hồ sơ sinh viên thay đổi. */
     public static final String IDENTITY_STUDENT = "identity.student";
-    /** identity phát; recruitment, communication nhận: hồ sơ doanh nghiệp thay đổi, được xác minh / từ chối. */
+    /** identity phát; recruitment, chat nhận: hồ sơ doanh nghiệp thay đổi, được xác minh / từ chối. */
     public static final String IDENTITY_COMPANY = "identity.company";
-    /** identity, recruitment phát; communication nhận: yêu cầu tạo thông báo cho người dùng. */
+    /** mọi dịch vụ nghiệp vụ phát; notification nhận: yêu cầu tạo thông báo cho người dùng. */
     public static final String NOTIFICATION_REQUESTED = "notification.requested";
-    /** recruitment phát; identity, communication nhận: danh mục thành phố được thêm, đổi tên, xóa. */
+    /** recruitment phát; identity, chat nhận: danh mục thành phố được thêm, đổi tên, xóa. */
     public static final String RECRUITMENT_CITY = "recruitment.city";
-    /** identity phát, communication nhận: yêu cầu gửi email (mã OTP). */
+    /** identity phát, notification nhận: yêu cầu gửi email (mã OTP). */
     public static final String EMAIL_REQUESTED = "email.requested";
+    /** payment phát, recruitment nhận: phí đăng tin đã được thanh toán, tin được hiển thị. */
+    public static final String PAYMENT_PAID = "payment.paid";
+    /** recruitment phát, review nhận: nhà tuyển dụng nhận một hồ sơ, bắt đầu một lần làm việc. */
+    public static final String RECRUITMENT_WORK = "recruitment.work";
 }

@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.recruitment.billing.PaymentClient;
 
 /**
  * Thống kê, báo cáo hoạt động cho quản trị viên (UC28) theo một khoảng ngày: số liệu theo từng ngày hoặc
@@ -61,9 +62,11 @@ public class StatsService {
     }
 
     private final JdbcTemplate jdbc;
+    private final PaymentClient payments;
 
-    public StatsService(JdbcTemplate jdbc) {
+    public StatsService(JdbcTemplate jdbc, PaymentClient payments) {
         this.jdbc = jdbc;
+        this.payments = payments;
     }
 
     /** from, to: ngày đầu và ngày cuối của kỳ, tính cả hai đầu. */
@@ -85,8 +88,14 @@ public class StatsService {
         Map<LocalDate, Long> applications = series(unit, "applications", "created_at", "count(*)", null, start, end);
         Map<LocalDate, Long> students = series(unit, "student_profiles", "created_at", "count(*)", null, start, end);
         Map<LocalDate, Long> employers = series(unit, "companies", "created_at", "count(*)", null, start, end);
-        Map<LocalDate, Long> payments = series(unit, "payments", "paid_at", "count(*)", "status = 'paid'", start, end);
-        Map<LocalDate, Long> revenue = series(unit, "payments", "paid_at", "coalesce(sum(amount), 0)", "status = 'paid'", start, end);
+        // Giao dịch và doanh thu thuộc payment-service: hỏi qua REST nội bộ, gộp theo cùng đơn vị ngày / tháng
+        PaymentClient.Stats paid = this.payments.stats(start.toInstant(), end.toInstant(), unit);
+        Map<LocalDate, Long> payments = new HashMap<>();
+        Map<LocalDate, Long> revenue = new HashMap<>();
+        for (PaymentClient.Point p : paid.points()) {
+            payments.put(p.date(), p.count());
+            revenue.put(p.date(), p.revenue());
+        }
 
         // Dựng đủ mọi ngày / tháng trong kỳ, kể cả ngày không có gì (giá trị 0), để biểu đồ không bị hụt cột
         List<Point> points = new ArrayList<>();
@@ -99,7 +108,8 @@ public class StatsService {
         }
 
         Timestamp previousStart = at(from.minusDays(days));
-        return new Stats(from, to, unit, points, totals(start, end), totals(previousStart, start),
+        return new Stats(from, to, unit, points, totals(start, end, paid),
+                totals(previousStart, start, this.payments.stats(previousStart.toInstant(), start.toInstant(), unit)),
                 byCategory(start, end),
                 counts("select city, count(*) from jobs where created_at >= ? and created_at < ? group by city order by 2 desc, 1", start, end),
                 counts("select status::text, count(*) from jobs where created_at >= ? and created_at < ? group by status order by 2 desc, 1", start, end),
@@ -131,14 +141,14 @@ public class StatsService {
         return result;
     }
 
-    private Totals totals(Timestamp start, Timestamp end) {
+    private Totals totals(Timestamp start, Timestamp end, PaymentClient.Stats paid) {
         return new Totals(
                 count("select count(*) from jobs where created_at >= ? and created_at < ?", start, end),
                 count("select count(*) from applications where created_at >= ? and created_at < ?", start, end),
                 count("select count(*) from student_profiles where created_at >= ? and created_at < ?", start, end),
                 count("select count(*) from companies where created_at >= ? and created_at < ?", start, end),
-                count("select count(*) from payments where status = 'paid' and paid_at >= ? and paid_at < ?", start, end),
-                count("select coalesce(sum(amount), 0) from payments where status = 'paid' and paid_at >= ? and paid_at < ?", start, end));
+                paid.count(),
+                paid.revenue());
     }
 
     private long count(String sql, Timestamp start, Timestamp end) {

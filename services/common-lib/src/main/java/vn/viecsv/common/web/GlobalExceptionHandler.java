@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.common.ErrorResponse;
 
@@ -67,6 +68,13 @@ public class GlobalExceptionHandler {
         log.warn("Vi phạm ràng buộc dữ liệu: {}", ex.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse("Dữ liệu bị trùng với bản ghi đã có. Vui lòng tải lại trang và thử lại."));
+    }
+
+    // Gọi tới đường dẫn không có API nào (ví dụ API đã bỏ). Trả 404 chứ không phải 500, để Gateway
+    // không tính là dịch vụ gặp sự cố rồi ngắt mạch cả dịch vụ.
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse("Không tìm thấy chức năng này."));
     }
 
     @ExceptionHandler(Exception.class)

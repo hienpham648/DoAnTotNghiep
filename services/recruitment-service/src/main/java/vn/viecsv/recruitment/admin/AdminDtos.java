@@ -13,10 +13,11 @@ public final class AdminDtos {
     }
 
     /** UC28: số liệu tổng quan. */
-    public record Dashboard(long students, long employers, long openJobs, long applications, long pendingPosts,
+    /** paidPayments, revenue: null khi payment-service tạm ngừng (không lấy được số liệu). */
+    public record Dashboard(long students, long employers, long openJobs, long applications,
                             List<JobSummary> pendingJobs, List<CategoryCount> applicationsByCategory,
                             List<CompanyInfo> companiesToVerify,
-                            long awaitingPaymentJobs, long paidPayments, long revenue) {
+                            long awaitingPaymentJobs, Long paidPayments, Long revenue) {
     }
 
     public record CategoryCount(String name, long count) {

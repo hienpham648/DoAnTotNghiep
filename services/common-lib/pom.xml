@@ -41,5 +41,16 @@
 			<artifactId>spring-boot-starter-kafka</artifactId>
 			<optional>true</optional>
 		</dependency>
+		<!-- Gọi nội bộ giữa các dịch vụ (InternalClient): tìm dịch vụ qua Eureka, ngắt mạch -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-loadbalancer</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+			<optional>true</optional>
+		</dependency>
 	</dependencies>
 </project>

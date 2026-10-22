@@ -95,10 +95,12 @@ public final class EmployerDtos {
 
     /**
      * Ứng viên của một tin (thông tin hồ sơ sinh viên kèm theo đơn).
+     * Hồ sơ là hồ sơ hiện tại của sinh viên; riêng CV là bản chụp lúc nộp (cvFileName null = nộp không kèm CV).
      * rating, reviewCount: điểm trung bình và số lượt nhà tuyển dụng đã đánh giá sinh viên này (rating null khi chưa có).
      */
     public record Applicant(Long id, String status, String message, String feedback, Instant appliedAt,
                             String studentName, String email, String phone, String school, String major,
+                            Integer studyYear, String city, LocalDate dateOfBirth, String bio, List<String> skills,
                             List<String> availability, String cvFileName,
                             Long studentId, Double rating, long reviewCount) {
     }

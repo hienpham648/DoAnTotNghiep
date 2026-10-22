@@ -45,11 +45,9 @@ public class SecurityConfig {
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/resend-otp",
                                 "/api/auth/forgot-password", "/api/auth/forgot-password/verify", "/api/auth/reset-password",
                                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
-                        // Xem, tìm việc làm, trang công ty, danh mục, tin tìm việc: ai cũng xem được
+                        // Xem, tìm việc làm, trang công ty, danh mục: ai cũng xem được
                         .pathMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*", "/api/companies/*/reviews",
-                                "/api/categories", "/api/cities", "/api/talent-posts", "/api/talent-posts/*",
-                                // Liên hệ và CV trong tin tìm việc cũng công khai (trước 08/10/2026 phải là nhà tuyển dụng)
-                                "/api/talent-posts/*/contact", "/api/talent-posts/*/cv").permitAll()
+                                "/api/categories", "/api/cities").permitAll()
                         // Ảnh đại diện: chỉ sinh viên, nhà tuyển dụng đổi ảnh của mình; xem ảnh thì ai cũng xem được
                         .pathMatchers("/api/avatars/me").hasAnyRole("student", "employer")
                         .pathMatchers(HttpMethod.GET, "/api/avatars/*").permitAll()

@@ -8,6 +8,7 @@ import org.springframework.cloud.circuitbreaker.resilience4j.ReactiveResilience4
 import org.springframework.cloud.circuitbreaker.resilience4j.Resilience4JConfigBuilder;
 import org.springframework.cloud.client.circuitbreaker.Customizer;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
+import org.springframework.cloud.gateway.support.NotFoundException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -50,6 +51,8 @@ public class ResilienceConfig {
     /**
      * Ngắt mạch: trong 20 lời gọi gần nhất mà từ 50% trở lên bị lỗi thì "mở mạch" 10 giây
      * (trả lời ngay, không gọi dịch vụ), sau đó cho thử lại 3 lời gọi. Mỗi lời gọi chờ tối đa 15 giây.
+     * Dịch vụ chưa có bản nào đăng ký với Eureka (đang khởi động) thì vẫn trả "hệ thống đang bận" ngay,
+     * nhưng không tính là lỗi: nếu tính, mạch bị mở suốt lúc khởi động và còn đóng chậm sau khi dịch vụ đã lên.
      */
     @Bean
     public Customizer<ReactiveResilience4JCircuitBreakerFactory> circuitBreakerDefaults() {
@@ -60,6 +63,7 @@ public class ResilienceConfig {
                         .failureRateThreshold(50)
                         .waitDurationInOpenState(Duration.ofSeconds(10))
                         .permittedNumberOfCallsInHalfOpenState(3)
+                        .ignoreExceptions(NotFoundException.class)
                         .build())
                 .timeLimiterConfig(TimeLimiterConfig.custom().timeoutDuration(Duration.ofSeconds(15)).build())
                 .build());

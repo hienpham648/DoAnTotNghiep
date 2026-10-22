@@ -109,8 +109,8 @@ export default function MessagesPage() {
   }, [activeId, list.data !== undefined])
 
   const hint = user?.role === 'employer'
-    ? 'Chốt ứng viên từ mục "Danh sách ứng viên", hoặc nhận một hồ sơ ứng tuyển, rồi bấm "Nhắn tin".'
-    : 'Ứng tuyển một việc rồi bấm "Nhắn tin với nhà tuyển dụng". Nhà tuyển dụng chốt bạn thì cuộc trò chuyện cũng hiện ở đây.'
+    ? 'Nhận một hồ sơ ứng tuyển rồi bấm "Nhắn tin", hoặc chờ sinh viên đã ứng tuyển nhắn cho bạn.'
+    : 'Ứng tuyển một việc rồi bấm "Nhắn tin với nhà tuyển dụng".'
 
   if (list.loading && !list.data) return <Loading />
   if (list.error && !list.data) return <ErrorBox message={list.error} onRetry={list.reload} />

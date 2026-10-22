@@ -10,7 +10,7 @@ import vn.viecsv.common.events.Topics;
 
 /**
  * Báo cho người dùng một việc vừa xảy ra. recruitment-service không tự lưu thông báo:
- * nó phát sự kiện lên Kafka, communication-service nhận và tạo thông báo hiện ở cái chuông.
+ * nó phát sự kiện lên Kafka, notification-service nhận và tạo thông báo hiện ở cái chuông.
  * Gọi trong transaction của việc đó, nên việc bị hủy (rollback) thì sự kiện cũng không được phát.
  */
 @Service
@@ -25,24 +25,13 @@ public class NotificationService {
             entry("job_approved", "JobApproved"),
             entry("job_rejected", "JobRejected"),
             entry("job_awaiting_payment", "JobAwaitingPayment"),
-            entry("payment_success", "PaymentSucceeded"),
-            entry("post_pending", "StudentPostSubmitted"),
-            entry("post_approved", "StudentPostApproved"),
-            entry("post_rejected", "StudentPostRejected"),
-            entry("picked", "CandidatePicked"),
             entry("job_reported", "JobReported"),
             entry("job_removed", "JobRemoved"),
             entry("report_resolved", "JobReportResolved"),
             entry("report_dismissed", "JobReportDismissed"),
             entry("feedback_new", "FeedbackSubmitted"),
             entry("feedback_accepted", "FeedbackAccepted"),
-            entry("feedback_declined", "FeedbackDeclined"),
-            entry("work_confirmed", "WorkConfirmed"),
-            entry("review_received", "ReviewSubmitted"),
-            entry("review_hidden", "ReviewHidden"),
-            entry("review_reported", "ReviewReported"),
-            entry("review_report_kept", "ReviewReportResolved"),
-            entry("review_report_removed", "ReviewReportResolved"));
+            entry("feedback_declined", "FeedbackDeclined"));
 
     private final EventPublisher publisher;
 

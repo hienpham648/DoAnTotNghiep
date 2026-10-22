@@ -16,8 +16,8 @@ export default function AdminCategoriesPage() {
       remove={adminApi.deleteCategory}
       columns={[
         { label: 'Tin tuyển dụng', value: c => c.jobs },
-        { label: 'Tin tìm việc', value: c => c.posts },
       ]}
+      // Tin tìm việc cũ của sinh viên (chức năng đã bỏ) vẫn nằm trong database nên vẫn tính là đang dùng
       inUse={c => c.jobs + c.posts}
       sort={(a, b) => a.name.localeCompare(b.name, 'vi')}
     />

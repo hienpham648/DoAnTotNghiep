@@ -175,8 +175,13 @@ export interface Applicant {
   phone: string | null
   school: string | null
   major: string | null
+  studyYear: number | null
+  city: string | null
+  dateOfBirth: string | null // yyyy-mm-dd
+  bio: string | null
+  skills: string[]
   availability: Shift[]
-  cvFileName: string | null
+  cvFileName: string | null // CV gửi kèm lúc nộp; null = không có CV
   studentId: number
   // Điểm trung bình các nhà tuyển dụng đã đánh giá sinh viên này (null khi chưa có) và số lượt
   rating: number | null
@@ -219,13 +224,12 @@ export interface AdminDashboard {
   openJobs: number
   applications: number
   pendingJobs: Job[]
-  pendingPosts: number // tin tìm việc của sinh viên chờ duyệt
   applicationsByCategory: { name: string; count: number }[]
   companiesToVerify: Company[]
   awaitingPaymentJobs: number
-  // Số giao dịch đã thanh toán và tổng tiền thu được (đồng)
-  paidPayments: number
-  revenue: number
+  // Số giao dịch đã thanh toán và tổng tiền thu được (đồng); null khi dịch vụ thanh toán tạm ngừng
+  paidPayments: number | null
+  revenue: number | null
 }
 
 export interface UserRow {
@@ -238,36 +242,6 @@ export interface UserRow {
   lockReason: string | null
   chatLocked: boolean
   chatLockReason: string | null
-}
-
-// Tin tìm việc của sinh viên (không có email, SĐT, CV: nhà tuyển dụng lấy qua API riêng)
-export interface TalentPost {
-  id: number
-  title: string
-  description: string
-  categoryId: number
-  category: string
-  city: string
-  expectedSalary: number | null
-  salaryUnit: SalaryUnit | null
-  shifts: Shift[]
-  hasCv: boolean
-  postedAt: string
-  status: JobStatus
-  rejectReason: string | null
-  studentId: number
-  studentName: string
-  school: string | null
-  major: string | null
-  studyYear: number | null
-  skills: string[]
-  mine: boolean // người đang xem là chủ tin (chỉ có ở trang chi tiết)
-}
-
-export interface TalentContact {
-  name: string
-  email: string | null
-  phone: string | null
 }
 
 // Nhắn tin giữa sinh viên và nhà tuyển dụng (nhìn từ phía người đang đăng nhập)
@@ -290,22 +264,6 @@ export interface ChatMessage {
   mine: boolean
   content: string
   sentAt: string
-}
-
-// Ứng viên nhà tuyển dụng đã chốt từ tin tìm việc
-export interface CandidatePick {
-  id: number
-  studentId: number
-  studentName: string
-  school: string | null
-  major: string | null
-  postId: number | null
-  postTitle: string | null
-  postOpen: boolean
-  pickedAt: string
-  conversationId: number | null
-  rating: number | null
-  reviewCount: number
 }
 
 // Liên hệ quản trị viên

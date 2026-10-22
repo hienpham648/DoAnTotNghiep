@@ -14,9 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.recruitment.job.Cities;
 import vn.viecsv.recruitment.notification.NotificationService;
-import vn.viecsv.recruitment.payment.PaymentService;
-import vn.viecsv.recruitment.review.ReviewStats;
+import vn.viecsv.recruitment.billing.PaymentClient;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.common.events.EventPublisher;
+import vn.viecsv.common.events.Topics;
+import vn.viecsv.common.events.WorkEvent;
 import vn.viecsv.recruitment.employer.EmployerDtos.Applicant;
 import vn.viecsv.recruitment.employer.EmployerDtos.Dashboard;
 import vn.viecsv.recruitment.employer.EmployerDtos.JobApplicants;
@@ -46,6 +48,7 @@ import vn.viecsv.recruitment.user.Availability;
 import vn.viecsv.recruitment.user.Company;
 import vn.viecsv.recruitment.user.CompanyRepository;
 import vn.viecsv.recruitment.user.StudentProfile;
+import vn.viecsv.recruitment.user.Skill;
 
 /**
  * Chức năng tuyển dụng của nhà tuyển dụng (hồ sơ doanh nghiệp nằm ở identity-service): đăng và quản lý tin (UC18), xem ứng viên (UC19, UC20),
@@ -64,23 +67,25 @@ public class EmployerService {
 
     private final Cities cities;
 
-    private final ReviewStats reviewStats;
+    private final RatingClient ratings;
+    private final EventPublisher events;
 
-    private final PaymentService payments;
+    private final PaymentClient payments;
 
     private final JobChanges jobChanges;
 
     public EmployerService(CompanyRepository companies, CategoryRepository categories, JobRepository jobs,
                            ApplicationRepository applications,
-                           NotificationService notifications, Cities cities, ReviewStats reviewStats,
-                           PaymentService payments, JobChanges jobChanges) {
+                           NotificationService notifications, Cities cities, RatingClient ratings,
+                           PaymentClient payments, JobChanges jobChanges, EventPublisher events) {
         this.companies = companies;
         this.categories = categories;
         this.jobs = jobs;
         this.applications = applications;
         this.notifications = notifications;
         this.cities = cities;
-        this.reviewStats = reviewStats;
+        this.ratings = ratings;
+        this.events = events;
         this.payments = payments;
         this.jobChanges = jobChanges;
     }
@@ -202,8 +207,9 @@ public class EmployerService {
         }
         checkContent(req);
         if (job.getStatus() == JobStatus.awaiting_payment) {
-            // Nếu tiền vừa về đúng lúc này thì tin thành "đã thanh toán" và đi theo nhánh tin đã tính phí bên dưới
-            payments.closePending(jobId);
+            // Hủy mã thanh toán đang chờ bên payment-service. Nếu tiền vừa về đúng lúc này thì tin thành
+            // "đã thanh toán" và đi theo nhánh tin đã tính phí bên dưới
+            closePendingPayment(job);
         }
         long accepted = applications.countByJob_IdAndStatus(jobId, ApplicationStatus.accepted);
         if (req.slots() < accepted) {
@@ -245,7 +251,10 @@ public class EmployerService {
 
     @Transactional
     public JobSummary closeJob(Long companyId, Long jobId) {
-        Job job = ownJob(companyId, jobId);
+        // Khóa dòng tin: không chạy chồng với sự kiện "đã thanh toán" từ payment-service tới cùng lúc
+        Job job = jobs.findByIdForUpdate(jobId)
+                .filter(j -> j.getCompany().getUserId().equals(companyId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         // Tin đang chờ thanh toán cũng đóng được: nhà tuyển dụng đổi ý, không đăng nữa
         if (job.getStatus() != JobStatus.approved && job.getStatus() != JobStatus.awaiting_payment) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ đóng được tin đang tuyển hoặc đang chờ thanh toán.");
@@ -253,18 +262,31 @@ public class EmployerService {
         if (job.getStatus() == JobStatus.awaiting_payment) {
             // Hủy mã thanh toán đang chờ, để không ai trả tiền cho một tin đã đóng. Nếu tiền vừa về đúng lúc này
             // thì tin thành "đang tuyển" trước khi bị đóng, giao dịch vẫn được ghi nhận là đã thanh toán.
-            payments.closePending(jobId);
+            closePendingPayment(job);
         }
         job.close();
         return JobSummary.from(job);
+    }
+
+    /**
+     * Nhờ payment-service bỏ các mã thanh toán đang chờ của tin (REST nội bộ, cần câu trả lời ngay).
+     * payment-service báo tiền đã về thì ghi nhận luôn ở đây; sự kiện payment.paid tới sau sẽ được bỏ qua.
+     * payment-service không trả lời thì báo "hệ thống đang bận" và không sửa / đóng tin, để không có mã thanh toán
+     * nào còn hiệu lực cho một tin đã đổi.
+     */
+    private void closePendingPayment(Job job) {
+        PaymentClient.PendingResult result = payments.closePending(job.getId());
+        if (result.paid() && job.getPaidAt() == null) {
+            job.markPaid(result.paidAt());
+        }
     }
 
     @Transactional(readOnly = true)
     public JobApplicants applicants(Long companyId, Long jobId) {
         Job job = ownJob(companyId, jobId);
         List<Application> found = applications.findByJob_IdAndStatusNotOrderByCreatedAtAsc(jobId, ApplicationStatus.cancelled);
-        // Điểm đánh giá của mọi ứng viên lấy bằng một câu truy vấn
-        Map<Long, ReviewStats.Stat> stats = reviewStats.ofStudents(
+        // Điểm đánh giá của mọi ứng viên hỏi review-service một lần
+        Map<Long, RatingClient.Stat> stats = ratings.ofStudents(
                 found.stream().map(a -> a.getStudent().getUserId()).toList());
         List<Applicant> list = found.stream().map(a -> toApplicant(a, stats)).toList();
         long accepted = list.stream().filter(a -> a.status().equals(ApplicationStatus.accepted.name())).count();
@@ -296,6 +318,10 @@ public class EmployerService {
         String company = job.getCompany().getCompanyName();
         String feedback = a.getFeedback() != null ? " Phản hồi của nhà tuyển dụng: " + a.getFeedback() : "";
         if (decision == ApplicationStatus.accepted) {
+            // Bắt đầu một lần làm việc: review-service ghi lại để sau này hai bên đánh giá nhau
+            events.publish(Topics.RECRUITMENT_WORK, String.valueOf(a.getId()),
+                    new WorkEvent(a.getId(), companyId, company, a.getStudent().getUserId(),
+                            a.getStudent().getFullName(), job.getTitle(), a.getReviewedAt()));
             notifications.notify(a.getStudent().getUserId(), "application_accepted", "Hồ sơ của bạn được nhận",
                     company + " đã nhận bạn vào vị trí \"" + job.getTitle() + "\". Bạn có thể nhắn tin với nhà tuyển dụng để trao đổi lịch làm việc."
                             + feedback, "/student/applications");
@@ -304,7 +330,7 @@ public class EmployerService {
                     company + " chưa chọn hồ sơ của bạn cho vị trí \"" + job.getTitle() + "\"." + feedback
                             + " Bạn có thể tìm các việc khác đang tuyển.", "/student/applications");
         }
-        return toApplicant(a, reviewStats.ofStudents(List.of(a.getStudent().getUserId())));
+        return toApplicant(a, ratings.ofStudents(List.of(a.getStudent().getUserId())));
     }
 
     /** UC20: CV ứng viên đã gửi kèm đơn; chỉ nhà tuyển dụng của tin đó xem được. */
@@ -342,11 +368,13 @@ public class EmployerService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
     }
 
-    private Applicant toApplicant(Application a, Map<Long, ReviewStats.Stat> stats) {
+    private Applicant toApplicant(Application a, Map<Long, RatingClient.Stat> stats) {
         StudentProfile s = a.getStudent();
-        ReviewStats.Stat stat = stats.get(s.getUserId());
+        RatingClient.Stat stat = stats.get(s.getUserId());
         return new Applicant(a.getId(), a.getStatus().name(), a.getMessage(), a.getFeedback(), a.getCreatedAt(),
-                s.getFullName(), s.getEmail(), s.getPhone(), s.getSchool(), s.getMajor(), availabilityShifts(s),
+                s.getFullName(), s.getEmail(), s.getPhone(), s.getSchool(), s.getMajor(),
+                s.getStudyYear(), s.getCity(), s.getDateOfBirth(), s.getBio(),
+                s.getSkills().stream().map(Skill::getName).toList(), availabilityShifts(s),
                 a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count());
     }
 

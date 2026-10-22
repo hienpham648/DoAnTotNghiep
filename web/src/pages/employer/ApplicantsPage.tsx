@@ -1,9 +1,9 @@
-import { ArrowLeft, FileText, Mail, Phone } from 'lucide-react'
+import { ArrowLeft, Cake, FileText, FileX, Mail, MapPin, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
 import { StudentRating } from '../../components/Stars'
-import { Badge, EmptyState, Loading, Notice, PageHeader } from '../../components/ui'
+import { Avatar, Badge, Chip, EmptyState, Loading, Notice, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
@@ -34,32 +34,51 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
   return (
     <li className="card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold text-slate-900">{app.studentName}</p>
-          <StudentRating studentId={app.studentId} average={app.rating} count={app.reviewCount} />
-          <p className="text-sm text-slate-500">{[app.major, app.school].filter(Boolean).join(' · ') || 'Chưa cập nhật trường, ngành'}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          <Avatar role="student" userId={app.studentId} name={app.studentName} />
+          <div className="min-w-0">
+            <p className="font-semibold text-slate-900">{app.studentName}</p>
+            <StudentRating studentId={app.studentId} average={app.rating} count={app.reviewCount} />
+            <p className="text-sm text-slate-500">
+              {[app.major, app.studyYear ? `năm ${app.studyYear}` : null, app.school].filter(Boolean).join(' · ') || 'Chưa cập nhật trường, ngành'}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {app.cvFileName ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              title={app.cvFileName}
-              onClick={() => { setError(''); void openPdf(() => employerApi.applicantCvBlob(app.id)).catch(e => setError((e as Error).message)) }}
-            >
-              <FileText className="h-4 w-4 text-red-500" />Xem CV
-            </button>
-          ) : (
-            <span className="text-xs text-slate-400">Không gửi kèm CV</span>
-          )}
-          <Badge tone={s.tone}>{s.label}</Badge>
-        </div>
+        <Badge tone={s.tone}>{s.label}</Badge>
       </div>
 
+      {/* Hồ sơ của sinh viên */}
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
         {app.phone && <span className="inline-flex items-center gap-1.5"><Phone className="h-4 w-4 text-slate-400" />{app.phone}</span>}
         {app.email && <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 text-slate-400" />{app.email}</span>}
-        <span>Ứng tuyển {formatDate(app.appliedAt)}</span>
+        {app.city && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-slate-400" />{app.city}</span>}
+        {app.dateOfBirth && <span className="inline-flex items-center gap-1.5"><Cake className="h-4 w-4 text-slate-400" />{formatDate(app.dateOfBirth)}</span>}
+      </div>
+      {app.bio && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{app.bio}</p>}
+      {app.skills.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-slate-500">Kỹ năng:</span>
+          {app.skills.map(k => <Chip key={k}>{k}</Chip>)}
+        </div>
+      )}
+
+      {/* CV gửi kèm lúc nộp */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-sm">
+        {app.cvFileName ? (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            title={app.cvFileName}
+            onClick={() => { setError(''); void openPdf(() => employerApi.applicantCvBlob(app.id)).catch(e => setError((e as Error).message)) }}
+          >
+            <FileText className="h-4 w-4 text-red-500" />Xem CV
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
+            <FileX className="h-4 w-4" />Không có CV
+          </span>
+        )}
+        <span className="text-slate-500">Ứng tuyển {formatDate(app.appliedAt)}</span>
       </div>
       {app.message && <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">“{app.message}”</p>}
       {app.feedback && app.status !== 'pending' && (

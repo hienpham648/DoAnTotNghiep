@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, BriefcaseBusiness, Building2, FileCheck2, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, Megaphone, MessageCircle, Receipt, ShieldCheck, Star, Tags, UserCheck, UserRound, Users } from 'lucide-react'
+import { BarChart3, Bookmark, BriefcaseBusiness, Building2, FileCheck2, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, UserRound, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AssistantWidget from './components/AssistantWidget'
@@ -16,7 +16,6 @@ import AdminFeedbackPage from './pages/admin/AdminFeedbackPage'
 import AdminJobsPage from './pages/admin/AdminJobsPage'
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
 import AdminSupportPage from './pages/admin/AdminSupportPage'
-import AdminPostsPage from './pages/admin/AdminPostsPage'
 import AdminReportsPage from './pages/admin/AdminReportsPage'
 import AdminReviewsPage from './pages/admin/AdminReviewsPage'
 import AdminStatsPage from './pages/admin/AdminStatsPage'
@@ -34,17 +33,12 @@ import EmployerPaymentsPage from './pages/employer/EmployerPaymentsPage'
 import EmployerStatsPage from './pages/employer/EmployerStatsPage'
 import FeedbackPage from './pages/employer/FeedbackPage'
 import JobFormPage from './pages/employer/JobFormPage'
-import PicksPage from './pages/employer/PicksPage'
-import CandidateDetailPage from './pages/public/CandidateDetailPage'
-import CandidatesPage from './pages/public/CandidatesPage'
 import CompanyPage from './pages/public/CompanyPage'
 import GuidePage from './pages/public/GuidePage'
 import HomePage from './pages/public/HomePage'
 import JobDetailPage from './pages/public/JobDetailPage'
 import JobListPage from './pages/public/JobListPage'
 import ApplicationsPage from './pages/student/ApplicationsPage'
-import MyPostsPage from './pages/student/MyPostsPage'
-import PostFormPage from './pages/student/PostFormPage'
 import ProfilePage from './pages/student/ProfilePage'
 import SavedJobsPage from './pages/student/SavedJobsPage'
 import LockedPage from './pages/support/LockedPage'
@@ -54,7 +48,6 @@ const STUDENT_NAV: NavItem[] = [
   { to: '/student/messages', label: 'Tin nhắn', icon: MessageCircle, badge: 'messages' },
   { to: '/student/saved', label: 'Việc đã lưu', icon: Bookmark },
   { to: '/student/reviews', label: 'Đánh giá', icon: Star },
-  { to: '/student/posts', label: 'Tin tìm việc của tôi', icon: Megaphone },
   { to: '/student/profile', label: 'Hồ sơ của tôi', icon: UserRound },
   { to: '/student/password', label: 'Đổi mật khẩu', icon: KeyRound },
 ]
@@ -64,7 +57,6 @@ const EMPLOYER_NAV: NavItem[] = [
   { to: '/employer/jobs', label: 'Tin tuyển dụng', icon: BriefcaseBusiness },
   { to: '/employer/stats', label: 'Theo dõi tuyển dụng', icon: BarChart3 },
   { to: '/employer/payments', label: 'Lịch sử thanh toán', icon: Receipt },
-  { to: '/employer/picks', label: 'Ứng viên đã chốt', icon: UserCheck },
   { to: '/employer/reviews', label: 'Đánh giá', icon: Star },
   { to: '/employer/messages', label: 'Tin nhắn', icon: MessageCircle, badge: 'messages' },
   { to: '/employer/profile', label: 'Hồ sơ doanh nghiệp', icon: Building2 },
@@ -77,7 +69,6 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin/stats', label: 'Thống kê, báo cáo', icon: BarChart3 },
   { to: '/admin/payments', label: 'Giao dịch', icon: Receipt },
   { to: '/admin/jobs', label: 'Kiểm duyệt tin', icon: ShieldCheck },
-  { to: '/admin/posts', label: 'Duyệt tin tìm việc', icon: Megaphone },
   { to: '/admin/reports', label: 'Báo xấu', icon: Flag },
   { to: '/admin/reviews', label: 'Đánh giá', icon: Star },
   { to: '/admin/categories', label: 'Ngành nghề', icon: Tags },
@@ -121,8 +112,8 @@ export default function App() {
         <Route path="jobs/near" element={<JobListPage mapOnly />} />
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="companies/:id" element={<CompanyPage />} />
-        <Route path="candidates" element={<CandidatesPage />} />
-        <Route path="candidates/:id" element={<CandidateDetailPage />} />
+        {/* Tin tìm việc của sinh viên đã bỏ (23/10/2026): đường dẫn cũ đưa về trang tìm việc */}
+        <Route path="candidates/*" element={<Navigate to="/jobs" replace />} />
         <Route path="guide" element={<Navigate to="/guide/student" replace />} />
         <Route path="guide/student" element={<GuidePage audience="student" />} />
         <Route path="guide/employer" element={<GuidePage audience="employer" />} />
@@ -140,9 +131,7 @@ export default function App() {
         <Route path="applications" element={<ApplicationsPage />} />
         <Route path="saved" element={<SavedJobsPage />} />
         <Route path="reviews" element={<ReviewsPage />} />
-        <Route path="posts" element={<MyPostsPage />} />
-        <Route path="posts/new" element={<PostFormPage />} />
-        <Route path="posts/:id/edit" element={<PostFormPage />} />
+        <Route path="posts/*" element={<Navigate to="/jobs" replace />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -159,7 +148,7 @@ export default function App() {
         <Route path="jobs/:id/edit" element={<JobFormPage />} />
         <Route path="jobs/:id/applicants" element={<ApplicantsPage />} />
         <Route path="profile" element={<CompanyProfilePage />} />
-        <Route path="picks" element={<PicksPage />} />
+        <Route path="picks" element={<Navigate to="/employer" replace />} />
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
@@ -173,7 +162,7 @@ export default function App() {
         <Route path="stats" element={<AdminStatsPage />} />
         <Route path="payments" element={<AdminPaymentsPage />} />
         <Route path="jobs" element={<AdminJobsPage />} />
-        <Route path="posts" element={<AdminPostsPage />} />
+        <Route path="posts" element={<Navigate to="/admin" replace />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="reviews" element={<AdminReviewsPage />} />
         <Route path="categories" element={<AdminCategoriesPage />} />

@@ -1,5 +1,5 @@
-"""Kiểm thử phân trang ở server của các danh sách chung: tin tìm việc (công khai), tin chờ kiểm duyệt,
-tin tìm việc chờ duyệt, người dùng. Chỉ đọc, không ghi dữ liệu.
+"""Kiểm thử phân trang ở server của các danh sách chung: tin chờ kiểm duyệt, người dùng. Chỉ đọc, không ghi dữ liệu.
+(Tin tìm việc của sinh viên đã bỏ ngày 23/10/2026 nên không còn kiểm tra hai danh sách tin tìm việc.)
 
 Chạy: python kiem_thu_phan_trang_2.py <quản trị viên>
 Mỗi API: không gửi page thì trả cả danh sách như trước; gửi page thì trả một trang, tổng số dòng nằm trong
@@ -56,20 +56,11 @@ def check_paging(label, path, tok, key, size, **q):
     return everything
 
 
-posts = check_paging('tin tìm việc công khai', '/api/talent-posts', None, lambda p: p['id'], 1)
-if posts:
-    city = posts[0]['city']
-    _, filtered, total = fetch('/api/talent-posts', None, page=1, size=50, city=city)
-    expect('tin tìm việc: phân trang giữ bộ lọc', filtered and all(p['city'] == city for p in filtered) and total == len(filtered), (city, total))
-expect('tin tìm việc: limit cũ vẫn dùng được (trang chủ lấy 4 tin)', len(fetch('/api/talent-posts', None, limit=1)[1]) == min(1, len(posts)))
-
 jobs = check_paging('tin đang tuyển (kiểm duyệt)', '/api/admin/jobs', ad, lambda r: r['job']['id'], 5, status='approved')
 _, page1, _ = fetch('/api/admin/jobs', ad, page=1, size=5, status='approved')
 expect('tin kiểm duyệt: trang 1 là 5 tin mới nhất', [r['job']['id'] for r in page1] == [r['job']['id'] for r in jobs[:5]], [r['job']['id'] for r in page1])
 expect('tin kiểm duyệt: cỡ trang bị giới hạn 100', len(fetch('/api/admin/jobs', ad, page=1, size=1000, status='approved')[1]) <= 100)
 expect('tin kiểm duyệt: chưa đăng nhập không xem được', fetch('/api/admin/jobs', None, page=1)[0] == 401)
-
-check_paging('tin tìm việc đã duyệt (quản trị)', '/api/admin/posts', ad, lambda p: p['id'], 1, status='approved')
 
 users = check_paging('người dùng', '/api/admin/users', ad, lambda u: u['id'], 2)
 _, students, total = fetch('/api/admin/users', ad, page=1, size=2, role='student')
