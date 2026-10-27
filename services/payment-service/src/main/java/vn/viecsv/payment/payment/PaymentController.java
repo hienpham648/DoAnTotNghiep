@@ -36,6 +36,12 @@ public class PaymentController {
         return service.start(Long.valueOf(jwt.getSubject()), jobId);
     }
 
+    /** Lấy mã QR thanh toán để mở khóa xem hồ sơ ứng viên không giới hạn trong 24 giờ. */
+    @PostMapping("/employer/candidate-pass/payment")
+    public PaymentInfo startCandidatePass(@AuthenticationPrincipal Jwt jwt) {
+        return service.startCandidatePass(Long.valueOf(jwt.getSubject()));
+    }
+
     /** Lịch sử thanh toán của nhà tuyển dụng đang đăng nhập. */
     @GetMapping("/employer/payments")
     public List<PaymentRow> history(@AuthenticationPrincipal Jwt jwt) {

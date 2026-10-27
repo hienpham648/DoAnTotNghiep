@@ -3,14 +3,14 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { StudentRating } from '../../components/Stars'
 import { Avatar, Chip, EmptyState, Loading, Notice } from '../../components/ui'
-import { errorMessage } from '../../lib/api'
+import { errorCode, errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
 import type { CandidateDetail } from '../../types'
-import { openJobs } from './CandidatesPage'
+import { openJobs, ViewQuota } from './CandidatesPage'
 
 /** Mời ứng viên ứng tuyển một tin đang tuyển của mình: sinh viên nhận thông báo và email có liên kết tới tin. */
 function InviteBox({ c, preset, onInvited }: { c: CandidateDetail; preset: string; onInvited: (c: CandidateDetail) => void }) {
@@ -83,17 +83,26 @@ function InviteBox({ c, preset, onInvited }: { c: CandidateDetail; preset: strin
   )
 }
 
-/** Hồ sơ chi tiết của một ứng viên trong mục Tìm ứng viên (mở là tính vào giới hạn 20 hồ sơ mới mỗi ngày). */
+/** Hồ sơ chi tiết của một ứng viên trong mục Tìm ứng viên (mở là tính vào giới hạn 10 hồ sơ mới mỗi ngày, trừ khi đang có gói mở khóa 24 giờ). */
 export default function CandidateDetailPage() {
   const { id } = useParams()
   // Tin đang chọn ở trang Tìm ứng viên: ô mời ứng tuyển chọn sẵn tin này
   const preset = (useLocation().state as { jobId?: string } | null)?.jobId ?? ''
-  const data = useApi(() => employerApi.candidate(id!), [id])
+  // Hôm nay đã xem đủ số hồ sơ cho phép (mã CANDIDATE_VIEW_LIMIT): mời mở khóa 24 giờ
+  const [limited, setLimited] = useState(false)
+  const data = useApi(() => employerApi.candidate(id!)
+    .then(d => { setLimited(false); return d })
+    .catch(e => { setLimited(errorCode(e) === 'CANDIDATE_VIEW_LIMIT'); throw e }), [id])
   const [cvError, setCvError] = useState('')
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) {
-    return <EmptyState title="Không mở được hồ sơ" description={data.error} />
+    return limited ? (
+      <EmptyState title="Hôm nay bạn đã xem đủ 10 hồ sơ" description="Mở khóa để xem không giới hạn hồ sơ ứng viên trong 24 giờ."
+        action={<ViewQuota viewsLeft={0} passUntil={null} onUnlocked={data.reload} />} />
+    ) : (
+      <EmptyState title="Không mở được hồ sơ" description={data.error} />
+    )
   }
   const c = data.data
 
@@ -142,7 +151,7 @@ export default function CandidateDetailPage() {
                 <FileX className="h-4 w-4" />Chưa có CV
               </span>
             )}
-            <span className="text-slate-500">Hôm nay còn xem được {c.viewsLeft} hồ sơ</span>
+            <span className="text-slate-500"><ViewQuota viewsLeft={c.viewsLeft} passUntil={c.passUntil} onUnlocked={data.reload} /></span>
           </div>
           {cvError && <p className="mt-2 text-sm text-red-600">{cvError}</p>}
         </section>

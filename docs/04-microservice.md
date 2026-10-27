@@ -185,6 +185,7 @@ Lần chạy gần nhất: 23/10/2026, sau khi tách tám dịch vụ, chạy ng
 | `kiem_thu_goi_y.py` | Gợi ý việc làm: tùy chỉnh ca muốn làm, điểm 50 + 30 + 20 và lý do, so bằng bảng từ khóa và bằng AI (vector Gemini, gọi thật), độ phù hợp ở trang chi tiết, "Không quan tâm" và hoàn tác, ghi lượt xem / lượt bấm, số liệu cho quản trị viên | 41/41 |
 | `kiem_thu_tao_cv.py` | Tạo CV trực tuyến: bản nháp điền sẵn từ hồ sơ, làm sạch nội dung, xem trước (thoát ký tự HTML), PDF ba mẫu, CV dài sang nhiều trang, đặt làm CV hiện tại, phân quyền | 30/30 |
 | `kiem_thu_tim_ung_vien.py` | Tìm ứng viên: phân quyền, bật / tắt cho tìm thấy (đồng bộ qua Kafka sang recruitment-service), bộ lọc, phân trang, xếp theo mức phù hợp với tin, hồ sơ chi tiết và lượt xem, CV, giới hạn 20 hồ sơ mỗi ngày (Redis), mời ứng tuyển, thông báo khi hồ sơ vừa đủ thông tin | 48/48 |
+| `kiem_thu_mo_khoa_xem_ho_so.py` | Giới hạn 10 hồ sơ mỗi ngày, gói mở khóa 24 giờ qua payOS (mã QR thật), sự kiện `payment.paid` loại `candidate_pass` sang recruitment-service, không mua chồng, hết hạn thì giới hạn quay lại | 19/19 |
 | `kiem_thu_email_thong_bao.py` | Email khi có việc quan trọng (notification-service, gửi một email thật) | 19/19 |
 | `kiem_thu_tro_ly.py` | Trợ lý AI (assistant-service tra dữ liệu qua recruitment-service, gọi Gemini thật) | 15/15 |
 | Sự kiện `payment.paid` | Gửi tay sự kiện lên Kafka cho một tin chờ thanh toán: tin hiển thị sau 1 giây; gửi trùng không sai | Đúng |

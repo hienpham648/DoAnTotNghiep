@@ -442,7 +442,7 @@ export default function JobDetailPage() {
                 )}
               </dl>
               <Link to={`/companies/${company.id}`} className="mt-4 text-sm font-semibold text-brand-700 hover:underline">
-                Xem trang công ty →
+                Xem trang công ty
               </Link>
             </section>
 

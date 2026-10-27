@@ -1,6 +1,7 @@
 package vn.viecsv.payment.recruitment;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
@@ -23,10 +24,22 @@ public class RecruitmentClient {
                              String status, LocalDate deadline) {
     }
 
+    /**
+     * @param verified    doanh nghiệp đã được xác minh
+     * @param activeUntil hạn của gói mở khóa xem hồ sơ đang có (null là chưa có gói còn hạn)
+     */
+    public record PassBilling(Long companyId, String companyName, boolean verified, int price, Instant activeUntil) {
+    }
+
     private final InternalClient recruitment;
 
     public RecruitmentClient(LoadBalancerClient loadBalancer, CircuitBreakerFactory<?, ?> breakers) {
         this.recruitment = new InternalClient("recruitment-service", loadBalancer, breakers, Duration.ofSeconds(3));
+    }
+
+    /** Thông tin để mở khóa xem hồ sơ ứng viên 24 giờ: giá, đã xác minh chưa, gói đang có. */
+    public PassBilling candidatePass(Long companyId) {
+        return recruitment.get("/internal/billing/candidate-pass/{id}", PassBilling.class, companyId);
     }
 
     public JobBilling job(Long jobId) {

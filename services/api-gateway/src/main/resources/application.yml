@@ -113,7 +113,7 @@ spring:
             - id: payment
               uri: lb://payment-service
               predicates:
-                - Path=/api/employer/jobs/*/payment,/api/employer/payments/**,/api/admin/payments/**,/api/payments/**
+                - Path=/api/employer/jobs/*/payment,/api/employer/candidate-pass/**,/api/employer/payments/**,/api/admin/payments/**,/api/payments/**
               filters:
                 - name: RequestRateLimiter
                   args:

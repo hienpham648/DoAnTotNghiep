@@ -24,6 +24,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByCompanyIdOrderByCreatedAtDesc(Long companyId);
 
+    List<Payment> findByCompanyIdAndKindAndStatus(Long companyId, Payment.Kind kind, PaymentStatus status);
+
     List<Payment> findTop300ByOrderByCreatedAtDesc();
 
     List<Payment> findTop300ByStatusOrderByCreatedAtDesc(PaymentStatus status);

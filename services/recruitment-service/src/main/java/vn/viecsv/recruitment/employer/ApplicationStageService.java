@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.HtmlUtils;
+import vn.viecsv.common.mail.EmailHtml;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.common.events.EmailEvent;
 import vn.viecsv.common.events.EventPublisher;
@@ -106,7 +107,8 @@ public class ApplicationStageService {
         Company company = a.getJob().getCompany();
         events.publish(Topics.EMAIL_REQUESTED, email, new EmailEvent(email, subject,
                 html(company, a.getJob().getTitle(), a.getStudent().getFullName(), subject, content),
-                "Lời mời phỏng vấn tới " + email + ": " + subject));
+                content + "\n\n" + company.getCompanyName() + " mời bạn phỏng vấn vị trí \"" + a.getJob().getTitle()
+                        + "\". Hãy trả lời trực tiếp nhà tuyển dụng."));
         a.markInterviewInvited(now);
         notifications.notify(a.getStudent().getUserId(), "interview_invited", "Bạn có lời mời phỏng vấn",
                 company.getCompanyName() + " đã gửi lời mời phỏng vấn vị trí \"" + a.getJob().getTitle()
@@ -136,9 +138,10 @@ public class ApplicationStageService {
         String mail = c.getContactEmail() != null ? c.getContactEmail() : c.getEmail();
         if (mail != null) contact.append("Email: ").append(HtmlUtils.htmlEscape(mail)).append("<br>");
         if (c.getAddress() != null) contact.append("Địa chỉ: ").append(HtmlUtils.htmlEscape(c.getAddress())).append("<br>");
-        return """
+        // Đoạn xem trước: ai mời, vị trí nào (chủ đề do nhà tuyển dụng tự đặt nên có thể đã ghi điều này)
+        return EmailHtml.preheader(c.getCompanyName() + " mời bạn phỏng vấn vị trí \"" + jobTitle + "\".") + """
                 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1f2937">
-                  <p style="font-size:18px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
+                  <p style="font-size:15px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
                   <h1 style="font-size:20px;margin:0 0 8px">%s</h1>
                   <p style="font-size:14px;color:#6b7280;margin:0 0 20px">%s mời %s phỏng vấn vị trí "%s"</p>
                   <div style="font-size:15px;line-height:1.6;margin:0 0 20px">%s</div>

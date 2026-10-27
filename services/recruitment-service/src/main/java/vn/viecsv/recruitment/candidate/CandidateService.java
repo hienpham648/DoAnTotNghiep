@@ -50,7 +50,7 @@ import vn.viecsv.recruitment.user.VerificationStatus;
  * Tìm ứng viên: nhà tuyển dụng đã xác minh tìm hồ sơ sinh viên và mời ứng tuyển vào tin của mình. Không thu phí.
  *
  * Chỉ hiện sinh viên đã bật "Cho phép nhà tuyển dụng tìm thấy hồ sơ" (mặc định bật), tài khoản đang hoạt động và
- * hồ sơ đã đủ thông tin để ứng tuyển. Mỗi nhà tuyển dụng mở tối đa 20 hồ sơ chi tiết mới mỗi ngày (mở lại hồ sơ đã mở
+ * hồ sơ đã đủ thông tin để ứng tuyển. Mỗi nhà tuyển dụng mở tối đa 10 hồ sơ chi tiết mới mỗi ngày (mở lại hồ sơ đã mở
  * trong ngày không tính), để không ai lấy hàng loạt số điện thoại, email của sinh viên.
  *
  * Chọn một tin của mình thì danh sách xếp theo mức phù hợp với tin đó, cùng cách chấm với gợi ý việc làm nhưng đảo
@@ -61,7 +61,7 @@ import vn.viecsv.recruitment.user.VerificationStatus;
 public class CandidateService {
 
     private static final Logger log = LoggerFactory.getLogger(CandidateService.class);
-    static final int DAILY_VIEWS = 20;
+    static final int DAILY_VIEWS = 10;
     static final int DAILY_INVITES = 30;
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Map<JobShift, String> SHIFT_NAMES = Map.of(JobShift.morning, "sáng", JobShift.afternoon, "chiều",
@@ -82,11 +82,13 @@ public class CandidateService {
     private final NotificationService notifications;
     private final JdbcTemplate jdbc;
     private final StringRedisTemplate redis;
+    private final CandidatePasses passes;
 
     public CandidateService(StudentProfileRepository profiles, CompanyRepository companies, JobRepository jobs,
                             ApplicationRepository applications, JobPreferences preferences, JobEmbeddings embeddings,
                             RatingClient ratings, NotificationService notifications, JdbcTemplate jdbc,
-                            StringRedisTemplate redis) {
+                            StringRedisTemplate redis, CandidatePasses passes) {
+        this.passes = passes;
         this.profiles = profiles;
         this.companies = companies;
         this.jobs = jobs;
@@ -155,12 +157,12 @@ public class CandidateService {
                     s == null ? null : s.score(), s == null ? List.of() : s.reasons(), applied.contains(p.getUserId()),
                     viewed.get(p.getUserId()));
         }).toList();
-        return new SearchResult(items, sorted.size(), ai, viewsLeft(companyId));
+        return new SearchResult(items, sorted.size(), ai, viewsLeft(companyId), passes.activeUntil(companyId));
     }
 
     // ---------------------------------------------------------------- hồ sơ chi tiết
 
-    /** Mở hồ sơ chi tiết: tính vào giới hạn 20 hồ sơ mỗi ngày, ghi lượt xem để sinh viên thấy ở mục Lượt xem hồ sơ. */
+    /** Mở hồ sơ chi tiết: tính vào giới hạn 10 hồ sơ mỗi ngày (trừ khi đang có gói mở khóa 24 giờ), ghi lượt xem để sinh viên thấy ở mục Lượt xem hồ sơ. */
     @Transactional
     public Detail detail(Long companyId, Long studentId) {
         Company company = verified(companyId);
@@ -191,7 +193,7 @@ public class CandidateService {
                 p.getStudyYear(), p.getCity(), p.getDateOfBirth(), p.getBio(), skills(p),
                 shiftNames(preferences.get(studentId).shiftSet()), p.getCvFileName(),
                 stat == null ? null : stat.average(), stat == null ? 0 : stat.count(), invites, appliedJobs,
-                viewsLeft(companyId));
+                viewsLeft(companyId), passes.activeUntil(companyId));
     }
 
     /** CV hiện tại của sinh viên; chỉ mở được sau khi đã mở hồ sơ chi tiết (đã tính vào giới hạn mỗi ngày). */
@@ -284,6 +286,10 @@ public class CandidateService {
     }
 
     private void countView(Long companyId, Long studentId) {
+        // Đang có gói mở khóa 24 giờ: xem không giới hạn
+        if (passes.activeUntil(companyId) != null) {
+            return;
+        }
         try {
             String key = viewKey(companyId);
             String member = String.valueOf(studentId);
@@ -292,8 +298,9 @@ public class CandidateService {
             }
             Long opened = redis.opsForSet().size(key);
             if (opened != null && opened >= DAILY_VIEWS) {
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Mỗi ngày bạn mở được tối đa " + DAILY_VIEWS
-                        + " hồ sơ ứng viên mới. Hồ sơ đã mở hôm nay vẫn xem lại được.", "CANDIDATE_VIEW_LIMIT");
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Hôm nay bạn đã xem đủ " + DAILY_VIEWS
+                        + " hồ sơ. Thanh toán " + String.format("%,d", CandidatePasses.PRICE).replace(',', '.')
+                        + " đ để xem không giới hạn trong 24 giờ.", "CANDIDATE_VIEW_LIMIT");
             }
             redis.opsForSet().add(key, member);
             redis.expire(key, Duration.ofDays(2));

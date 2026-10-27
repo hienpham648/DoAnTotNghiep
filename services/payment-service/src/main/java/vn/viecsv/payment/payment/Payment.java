@@ -11,7 +11,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * Một giao dịch thanh toán phí đăng tin. Mỗi giao dịch gắn với đúng một tin tuyển dụng.
+ * Một giao dịch thanh toán: phí đăng tin (gắn với đúng một tin tuyển dụng) hoặc mở khóa xem hồ sơ ứng viên 24 giờ
+ * (không gắn với tin nào: jobId, tier để trống, jobTitle ghi tên gói).
  * Tin tuyển dụng thuộc recruitment-service: ở đây chỉ giữ mã tin, cùng tên tin và tên công ty lúc tạo giao dịch
  * (để lịch sử giao dịch hiện được mà không phải hỏi dịch vụ khác).
  */
@@ -25,11 +26,21 @@ public class Payment {
     /** Loại tin, quyết định số tiền: thường, nổi bật, tuyển gấp (giá do recruitment-service báo khi tạo giao dịch). */
     public enum JobTier { standard, featured, urgent }
 
+    /** job_fee: phí đăng tin; candidate_pass: mở khóa xem hồ sơ ứng viên không giới hạn trong 24 giờ. */
+    public enum Kind { job_fee, candidate_pass }
+
+    /** Tên gói mở khóa, ghi vào cột job_title để lịch sử giao dịch hiện được như phí đăng tin */
+    public static final String PASS_TITLE = "Mở khóa xem hồ sơ ứng viên 24 giờ";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "job_id", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Kind kind = Kind.job_fee;
+
+    @Column(name = "job_id")
     private Long jobId;
 
     /** Tên tin lúc tạo giao dịch */
@@ -44,7 +55,6 @@ public class Payment {
     private String companyName;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private JobTier tier;
 
     @Column(nullable = false)
@@ -104,6 +114,15 @@ public class Payment {
         this.createdAt = createdAt;
     }
 
+    /** Giao dịch mở khóa xem hồ sơ ứng viên 24 giờ. */
+    public static Payment candidatePass(Long companyId, String companyName, int amount, long orderCode,
+                                        String description, Instant expiresAt, Instant createdAt) {
+        Payment p = new Payment(null, PASS_TITLE, companyId, companyName, null, amount, orderCode, description,
+                expiresAt, createdAt);
+        p.kind = Kind.candidate_pass;
+        return p;
+    }
+
     /** Ghi lại thông tin cổng thanh toán trả về sau khi tạo đơn. */
     public void attachLink(PaymentGateway.Link link) {
         this.paymentLinkId = link.paymentLinkId();
@@ -125,6 +144,8 @@ public class Payment {
     public boolean isPending() { return status == PaymentStatus.pending; }
 
     public Long getId() { return id; }
+    public Kind getKind() { return kind; }
+    public boolean isCandidatePass() { return kind == Kind.candidate_pass; }
     public Long getJobId() { return jobId; }
     public String getJobTitle() { return jobTitle; }
     public Long getCompanyId() { return companyId; }

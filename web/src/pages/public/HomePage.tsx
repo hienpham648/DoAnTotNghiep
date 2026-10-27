@@ -1,5 +1,8 @@
 import { Briefcase, FileX, Flame, MapPinned, Search, Star, Target, TrendingUp } from 'lucide-react'
 import banner from '../../assets/banner.webp'
+import banner2 from '../../assets/banner-2.webp'
+import banner3 from '../../assets/banner-3.webp'
+import banner4 from '../../assets/banner-4.webp'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompactJobCard } from '../../components/JobCard'
@@ -7,9 +10,14 @@ import { MatchScore } from '../../components/Match'
 import { EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import CitySelect, { useCities } from '../../components/CitySelect'
+import BannerCarousel from '../../components/BannerCarousel'
+import LottieAnimation from '../../components/LottieAnimation'
 import { publicApi, studentApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 import type { JobTier } from '../../types'
+
+/** Màn hình đủ rộng để hai bên dải tìm kiếm còn chỗ cho hoạt ảnh (trùng mốc 2xl của Tailwind) */
+const WIDE = '(min-width: 1536px)'
 
 /**
  * "Việc làm phù hợp" ở trang chủ, chỉ cho sinh viên đã đăng nhập: 6 việc phù hợp nhất (xem RecommendedPage).
@@ -118,7 +126,12 @@ export default function HomePage() {
     <>
       {/* Dải tìm kiếm */}
       <section className="bg-brand-deep">
-        <div className="mx-auto grid max-w-7xl gap-x-4 gap-y-3 px-4 py-8 lg:grid-cols-[1fr_260px]">
+        {/* Hai hoạt ảnh hai bên chỉ hiện (và chỉ tải) ở màn hình rộng từ 1536 px, khi hai bên dải còn chỗ trống */}
+        <div className="mx-auto flex max-w-[1760px] items-center justify-center">
+        {/* Chân hình chạm đáy dải tím (hạ 18 px bù khoảng trống có sẵn dưới hình vẽ trong file) */}
+        <LottieAnimation load={() => import('../../assets/lottie/checking-projects.json')} media={WIDE} align="xMidYMax"
+          className="mr-10 hidden h-40 w-64 shrink-0 translate-y-[18px] self-end 2xl:block" />
+        <div className="grid min-w-0 max-w-7xl flex-1 gap-x-4 gap-y-3 px-4 py-8 lg:grid-cols-[1fr_260px]">
           <form onSubmit={onSearch} className="flex flex-col gap-1 rounded-3xl bg-white p-2 sm:flex-row sm:items-center sm:rounded-full">
             <label className="flex min-w-0 flex-[1.4] items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0 text-slate-400" />
@@ -169,6 +182,9 @@ export default function HomePage() {
             ))}
           </div>
         </div>
+        <LottieAnimation load={() => import('../../assets/lottie/wumpus.json')} media={WIDE}
+          className="ml-10 hidden h-40 w-40 shrink-0 2xl:block" />
+        </div>
       </section>
 
       {/* Danh mục ngành nghề + lời giới thiệu */}
@@ -189,18 +205,21 @@ export default function HomePage() {
           </Link>
         </nav>
 
-        {/* Hình bìa: chữ giới thiệu nằm sẵn trong hình, nên có thêm tiêu đề ẩn cho trình đọc màn hình và công cụ tìm kiếm */}
+        {/* Hình bìa (4 tấm trượt, xem BannerCarousel): chữ giới thiệu nằm sẵn trong hình, nên có thêm tiêu đề ẩn cho trình đọc màn hình và công cụ tìm kiếm */}
         {/* Ô này cao theo cột ngành nghề bên cạnh. Hình luôn hiện trọn (không cắt chữ, không cắt nhân vật);
             chỗ dư phía trên và dưới tô đúng màu nền của hình nên không thấy viền. */}
         <div className="order-1 flex items-center overflow-hidden rounded-xl bg-[#5436d8] md:order-2">
           <h1 className="sr-only">Việc làm bán thời gian vừa với lịch học của bạn</h1>
-          <img
-            src={banner}
-            alt="Dành cho sinh viên: việc làm bán thời gian vừa với lịch học của bạn. Tìm việc phục vụ, gia sư, bán hàng, trợ giảng gần trường, đúng ca bạn rảnh."
-            width={1888}
-            height={793}
-            className="h-auto w-full"
-          />
+          <BannerCarousel banners={[
+            { src: banner, to: '/jobs',
+              alt: 'Dành cho sinh viên: việc làm bán thời gian vừa với lịch học của bạn. Tìm việc phục vụ, gia sư, bán hàng, trợ giảng gần trường, đúng ca bạn rảnh.' },
+            { src: banner2, to: '/jobs/near',
+              alt: 'Việc gần tôi: việc làm gần trường, chỉ vài phút đi xe. Xem việc trên bản đồ quanh bạn, chỉ đường bằng một chạm.' },
+            { src: banner3, to: user?.role === 'employer' ? '/employer/jobs/new' : '/register?role=employer',
+              alt: 'Dành cho nhà tuyển dụng: tuyển sinh viên nhanh, đăng tin từ 10.000 đ. Duyệt hồ sơ, mời phỏng vấn, tìm ứng viên hợp với tin.' },
+            { src: banner4, to: '/student/cv-builder',
+              alt: 'Tạo CV trực tuyến: CV đẹp trong 5 phút, ứng tuyển một chạm. 3 mẫu có sẵn, điền từ hồ sơ, tải PDF miễn phí.' },
+          ]} />
         </div>
       </section>
 

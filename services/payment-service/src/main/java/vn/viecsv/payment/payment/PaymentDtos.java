@@ -14,14 +14,19 @@ public final class PaymentDtos {
      * @param description nội dung chuyển khoản
      * @param orderCode   mã đơn bên cổng thanh toán, để đối chiếu với sao kê
      */
-    public record PaymentRow(Long id, Long jobId, String jobTitle, Long companyId, String companyName, String tier,
-                             int amount, String status, String description, long orderCode, Instant createdAt,
-                             Instant paidAt, Instant expiresAt) {
+    public record PaymentRow(Long id, String kind, Long jobId, String jobTitle, Long companyId, String companyName,
+                             String tier, int amount, String status, String description, long orderCode,
+                             Instant createdAt, Instant paidAt, Instant expiresAt) {
         public static PaymentRow from(Payment p) {
-            return new PaymentRow(p.getId(), p.getJobId(), p.getJobTitle(), p.getCompanyId(),
-                    p.getCompanyName(), p.getTier().name(), p.getAmount(), p.getStatus().name(),
+            return new PaymentRow(p.getId(), p.getKind().name(), p.getJobId(), p.getJobTitle(), p.getCompanyId(),
+                    p.getCompanyName(), tierName(p), p.getAmount(), p.getStatus().name(),
                     p.getDescription(), p.getOrderCode(), p.getCreatedAt(), p.getPaidAt(), p.getExpiresAt());
         }
+    }
+
+    /** Loại tin của phí đăng tin; giao dịch mở khóa xem hồ sơ không có. */
+    static String tierName(Payment p) {
+        return p.getTier() == null ? null : p.getTier().name();
     }
 
     /**
@@ -38,12 +43,13 @@ public final class PaymentDtos {
      * @param qrCode      chuỗi mã VietQR, web vẽ thành hình QR
      * @param checkoutUrl trang thanh toán của cổng thanh toán (mở khi không quét được mã)
      * @param description nội dung chuyển khoản
+     * @param kind        job_fee (phí đăng tin) hoặc candidate_pass (mở khóa xem hồ sơ 24 giờ)
      */
-    public record PaymentInfo(Long id, Long jobId, String jobTitle, String tier, int amount, String status,
+    public record PaymentInfo(Long id, String kind, Long jobId, String jobTitle, String tier, int amount, String status,
                               String description, String qrCode, String checkoutUrl, String accountName,
                               String accountNumber, Instant expiresAt, Instant paidAt) {
         public static PaymentInfo from(Payment p) {
-            return new PaymentInfo(p.getId(), p.getJobId(), p.getJobTitle(), p.getTier().name(),
+            return new PaymentInfo(p.getId(), p.getKind().name(), p.getJobId(), p.getJobTitle(), tierName(p),
                     p.getAmount(), p.getStatus().name(), p.getDescription(), p.getQrCode(), p.getCheckoutUrl(),
                     p.getAccountName(), p.getAccountNumber(), p.getExpiresAt(), p.getPaidAt());
         }

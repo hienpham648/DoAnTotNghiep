@@ -18,6 +18,7 @@ import vn.viecsv.identity.auth.AuthDtos.ResetPasswordRequest;
 import vn.viecsv.identity.auth.AuthDtos.ResetTokenResponse;
 import vn.viecsv.identity.auth.AuthDtos.VerifyResetCodeRequest;
 import vn.viecsv.identity.auth.AuthDtos.VerifyEmailRequest;
+import vn.viecsv.common.mail.EmailHtml;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.identity.events.IdentityEvents;
 import vn.viecsv.identity.mail.EmailSender;
@@ -245,12 +246,12 @@ public class AuthService {
             emailSender.send(user.getEmail(), "Đặt lại mật khẩu ViệcSV",
                     otpEmailHtml("Đặt lại mật khẩu", "Mã đặt lại mật khẩu của bạn là:", code,
                             "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên."),
-                    "Mã đặt lại mật khẩu: " + code);
+                    "Mã đặt lại mật khẩu ViệcSV của bạn là " + code + ", có hiệu lực trong " + otpProps.expiryMinutes() + " phút.");
         } else {
             emailSender.send(user.getEmail(), "Mã xác thực tài khoản ViệcSV",
                     otpEmailHtml("Xác thực tài khoản", "Mã xác thực của bạn là:", code,
                             "Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này."),
-                    "Mã OTP: " + code);
+                    "Mã xác thực ViệcSV của bạn là " + code + ", có hiệu lực trong " + otpProps.expiryMinutes() + " phút.");
         }
         return otpProps.resendSeconds();
     }
@@ -269,14 +270,16 @@ public class AuthService {
         }
     }
 
+    /** Đoạn xem trước (hiện ngay sau chủ đề ở hộp thư) ghi luôn mã, nên đọc được mã mà không cần mở thư. */
     private String otpEmailHtml(String title, String intro, String code, String footer) {
-        return """
-                <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#18202b">
-                  <h2 style="color:#0e7a68">%s ViệcSV</h2>
-                  <p>%s</p>
-                  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:16px 0">%s</p>
-                  <p>Mã có hiệu lực trong %d phút. Không chia sẻ mã này cho bất kỳ ai.</p>
-                  <p style="color:#5a6576;font-size:13px">%s</p>
+        return EmailHtml.preheader(intro + " " + code + ". Mã có hiệu lực trong " + otpProps.expiryMinutes() + " phút.") + """
+                <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937">
+                  <p style="font-size:15px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
+                  <h1 style="font-size:20px;margin:0 0 12px">%s</h1>
+                  <p style="font-size:15px;margin:0">%s</p>
+                  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#5636c2;margin:16px 0">%s</p>
+                  <p style="font-size:15px;line-height:1.6;margin:0 0 20px">Mã có hiệu lực trong %d phút. Không chia sẻ mã này cho bất kỳ ai.</p>
+                  <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">%s</p>
                 </div>
                 """.formatted(title, intro, code, otpProps.expiryMinutes(), footer);
     }

@@ -25,10 +25,13 @@ import vn.viecsv.payment.payment.PaymentDtos.PaymentRow;
 import vn.viecsv.payment.payment.PaymentGateway.GatewayStatus;
 import vn.viecsv.payment.recruitment.RecruitmentClient;
 import vn.viecsv.payment.recruitment.RecruitmentClient.JobBilling;
+import vn.viecsv.payment.recruitment.RecruitmentClient.PassBilling;
 
 /**
- * Thanh toán phí đăng tin. Tin đã được quản trị viên duyệt nằm ở trạng thái "chờ thanh toán";
- * nhà tuyển dụng chuyển khoản qua mã QR của cổng thanh toán, tiền về thì tin hiển thị.
+ * Thanh toán phí đăng tin và mở khóa xem hồ sơ ứng viên.
+ * - Phí đăng tin: tin đã được quản trị viên duyệt nằm ở trạng thái "chờ thanh toán"; nhà tuyển dụng chuyển khoản qua
+ *   mã QR của cổng thanh toán, tiền về thì tin hiển thị.
+ * - Mở khóa xem hồ sơ: mỗi ngày xem tối đa 10 hồ sơ ở mục Tìm ứng viên; trả 10.000 đ thì xem không giới hạn 24 giờ.
  *
  * Hệ thống biết tiền đã về bằng hai đường, đường nào tới trước cũng được:
  * - Web hỏi trạng thái định kỳ khi đang mở mã QR (check), dịch vụ hỏi lại cổng thanh toán.
@@ -123,6 +126,54 @@ public class PaymentService {
                 JobTier.valueOf(job.tier()), amount, orderCode, description, expiresAt, now));
         String back = webUrl + "/employer/jobs?payment=" + payment.getId();
         payment.attachLink(gateway.createLink(orderCode, amount, description, back, back, expiresAt));
+        return PaymentInfo.from(payment);
+    }
+
+    /**
+     * Lấy mã thanh toán để mở khóa xem hồ sơ ứng viên 24 giờ. Còn mã cũ dùng được thì trả lại mã đó.
+     * Đang có gói còn hạn thì không mua thêm.
+     */
+    @Transactional
+    public PaymentInfo startCandidatePass(Long companyId) {
+        // Khóa riêng cho mỗi nhà tuyển dụng (cộng một số lớn để không trùng khóa theo mã tin)
+        lockJob(1_000_000_000_000L + companyId);
+        PassBilling billing = recruitment.candidatePass(companyId);
+        if (!billing.verified()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Doanh nghiệp cần được xác minh trước.", "COMPANY_NOT_VERIFIED");
+        }
+        Instant now = Instant.now();
+        List<Payment> pending = payments.findByCompanyIdAndKindAndStatus(companyId, Payment.Kind.candidate_pass,
+                PaymentStatus.pending);
+        // Đang còn gói: không bán thêm, bỏ luôn các mã cũ còn chờ để không ai trả tiền hai lần
+        if (billing.activeUntil() != null) {
+            for (Payment old : pending) {
+                retire(old);
+            }
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Bạn đang được xem không giới hạn hồ sơ, chưa cần thanh toán thêm.",
+                    "PASS_ACTIVE");
+        }
+        for (Payment old : pending) {
+            sync(old);
+            if (old.getStatus() == PaymentStatus.paid) {
+                return PaymentInfo.from(old);
+            }
+            if (old.isPending() && old.getExpiresAt().isAfter(now.plusSeconds(120))) {
+                return PaymentInfo.from(old);
+            }
+            if (old.isPending()) {
+                retire(old);
+                if (old.getStatus() == PaymentStatus.paid) {
+                    return PaymentInfo.from(old);
+                }
+            }
+        }
+        long orderCode = now.toEpochMilli() * 100 + ThreadLocalRandom.current().nextInt(100);
+        String description = "VSVHS" + companyId;
+        Instant expiresAt = now.plus(LINK_TTL);
+        Payment payment = payments.save(Payment.candidatePass(companyId, billing.companyName(), billing.price(),
+                orderCode, description, expiresAt, now));
+        String back = webUrl + "/employer/candidates?payment=" + payment.getId();
+        payment.attachLink(gateway.createLink(orderCode, billing.price(), description, back, back, expiresAt));
         return PaymentInfo.from(payment);
     }
 
@@ -276,12 +327,18 @@ public class PaymentService {
     private void confirm(Payment payment) {
         Instant now = Instant.now();
         payment.markPaid(now);
-        log.info("Đã nhận {} đ cho tin {} (giao dịch {})", payment.getAmount(), payment.getJobId(), payment.getId());
-        events.publish(Topics.PAYMENT_PAID, String.valueOf(payment.getJobId()),
-                new PaymentEvent(payment.getId(), payment.getJobId(), payment.getCompanyId(), payment.getAmount(), now));
-        events.publish(Topics.NOTIFICATION_REQUESTED, String.valueOf(payment.getCompanyId()),
-                new NotificationEvent("PaymentSucceeded", payment.getCompanyId(), false, "payment_success",
+        log.info("Đã nhận {} đ ({}, tin {}, giao dịch {})", payment.getAmount(), payment.getKind(), payment.getJobId(),
+                payment.getId());
+        String key = payment.isCandidatePass() ? "company-" + payment.getCompanyId() : String.valueOf(payment.getJobId());
+        events.publish(Topics.PAYMENT_PAID, key, new PaymentEvent(payment.getId(), payment.getJobId(),
+                payment.getCompanyId(), payment.getAmount(), now, payment.getKind().name()));
+        NotificationEvent note = payment.isCandidatePass()
+                ? new NotificationEvent("PaymentSucceeded", payment.getCompanyId(), false, "payment_success",
+                        "Đã mở khóa xem hồ sơ ứng viên", "Bạn được xem không giới hạn hồ sơ ứng viên trong 24 giờ.",
+                        "/employer/candidates")
+                : new NotificationEvent("PaymentSucceeded", payment.getCompanyId(), false, "payment_success",
                         "Thanh toán thành công", "\"" + payment.getJobTitle() + "\" đang hiển thị công khai.",
-                        "/jobs/" + payment.getJobId()));
+                        "/jobs/" + payment.getJobId());
+        events.publish(Topics.NOTIFICATION_REQUESTED, String.valueOf(payment.getCompanyId()), note);
     }
 }

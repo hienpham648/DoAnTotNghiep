@@ -44,7 +44,7 @@ export default function PaymentTable({ rows, showCompany = false, action }: {
                 {showCompany && <td className="px-4 py-3">{p.companyName}</td>}
                 <td className="px-4 py-3">
                   <div className="font-medium text-slate-900">{p.jobTitle}</div>
-                  <div className="text-xs text-slate-500">{JOB_TIER[p.tier].label}</div>
+                  <div className="text-xs text-slate-500">{p.tier ? JOB_TIER[p.tier].label : 'Tìm ứng viên'}</div>
                 </td>
                 <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums text-slate-900">{formatMoney(p.amount)} đ</td>
                 <td className="px-4 py-3">

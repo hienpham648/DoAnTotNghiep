@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 import vn.viecsv.common.events.PaymentEvent;
 import vn.viecsv.common.events.Topics;
+import vn.viecsv.recruitment.candidate.CandidatePasses;
 import vn.viecsv.recruitment.job.JobRepository;
 
 /**
@@ -21,16 +22,23 @@ public class PaymentEventConsumer {
 
     private final JsonMapper json;
     private final JobRepository jobs;
+    private final CandidatePasses passes;
 
-    public PaymentEventConsumer(JsonMapper json, JobRepository jobs) {
+    public PaymentEventConsumer(JsonMapper json, JobRepository jobs, CandidatePasses passes) {
         this.json = json;
         this.jobs = jobs;
+        this.passes = passes;
     }
 
     @KafkaListener(topics = Topics.PAYMENT_PAID)
     @Transactional
     public void onPaid(String payload) {
         PaymentEvent e = json.readValue(payload, PaymentEvent.class);
+        if ("candidate_pass".equals(e.kind())) {
+            log.info("Nhà tuyển dụng {} mở khóa xem hồ sơ tới {} (giao dịch {})", e.companyId(),
+                    passes.record(e.companyId(), e.paymentId(), e.paidAt()), e.paymentId());
+            return;
+        }
         // Khóa dòng tin: không chạy chồng với thao tác sửa / đóng tin cùng lúc
         jobs.findByIdForUpdate(e.jobId()).ifPresentOrElse(job -> {
             if (job.getPaidAt() == null) {

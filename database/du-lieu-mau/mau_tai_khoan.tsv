@@ -1,0 +1,40 @@
+student	1001	anh.nm1001@viecsv.test	Nguyễn Minh Anh	TP. Hồ Chí Minh	Quản trị kinh doanh	cv
+student	1002	bao.tq1002@viecsv.test	Trần Quốc Bảo	TP. Hồ Chí Minh	Marketing	
+student	1003	ha.ltt1003@viecsv.test	Lê Thị Thu Hà	TP. Hồ Chí Minh	Ngôn ngữ Anh	cv
+student	1004	huy.pd1004@viecsv.test	Phạm Đức Huy	TP. Hồ Chí Minh	Công nghệ thông tin	
+student	1005	han.vn1005@viecsv.test	Võ Ngọc Hân	TP. Hồ Chí Minh	Kế toán	cv
+student	1006	long.dh1006@viecsv.test	Đặng Hoàng Long	TP. Hồ Chí Minh	Sư phạm Toán	
+student	1007	linh.bk1007@viecsv.test	Bùi Khánh Linh	TP. Hồ Chí Minh	Quản trị khách sạn	cv
+student	1008	khang.hg1008@viecsv.test	Hoàng Gia Khang	TP. Hồ Chí Minh	Truyền thông đa phương tiện	
+student	1009	vy.nt1009@viecsv.test	Ngô Thảo Vy	TP. Hồ Chí Minh	Logistics và chuỗi cung ứng	cv
+student	1010	quan.dm1010@viecsv.test	Đỗ Minh Quân	TP. Hồ Chí Minh	Thiết kế đồ họa	
+student	1011	phuong.hm1011@viecsv.test	Huỳnh Mai Phương	TP. Hồ Chí Minh	Tài chính ngân hàng	cv
+student	1012	dat.tt1012@viecsv.test	Trương Thành Đạt	TP. Hồ Chí Minh	Báo chí	
+student	1013	ngoc.lb1013@viecsv.test	Lý Bảo Ngọc	TP. Hồ Chí Minh	Quản trị kinh doanh	cv
+student	1014	kiet.pt1014@viecsv.test	Phan Tuấn Kiệt	TP. Hồ Chí Minh	Marketing	
+student	1015	trang.dt1015@viecsv.test	Dương Thùy Trang	Hà Nội	Ngôn ngữ Anh	cv
+student	1016	phuc.nh1016@viecsv.test	Nguyễn Hữu Phúc	Hà Nội	Công nghệ thông tin	
+student	1017	chi.tl1017@viecsv.test	Trịnh Lan Chi	Hà Nội	Kế toán	cv
+student	1018	tuan.ma1018@viecsv.test	Mai Anh Tuấn	Hà Nội	Sư phạm Toán	
+student	1019	yen.dt1019@viecsv.test	Đinh Thị Yến	Hà Nội	Quản trị khách sạn	cv
+student	1020	vinh.lq1020@viecsv.test	Lâm Quang Vinh	Hà Nội	Truyền thông đa phương tiện	
+student	1021	nhung.th1021@viecsv.test	Tạ Hồng Nhung	Hà Nội	Logistics và chuỗi cung ứng	cv
+student	1022	tri.cm1022@viecsv.test	Châu Minh Trí	Hà Nội	Thiết kế đồ họa	
+student	1023	my.kd1023@viecsv.test	Kiều Diễm My	Hà Nội	Tài chính ngân hàng	cv
+student	1024	nam.vd1024@viecsv.test	Vũ Đình Nam	Hà Nội	Báo chí	
+student	1025	tram.hn1025@viecsv.test	Hồ Ngọc Trâm	Đà Nẵng	Quản trị kinh doanh	cv
+student	1026	thang.cv1026@viecsv.test	Cao Văn Thắng	Đà Nẵng	Marketing	
+student	1027	thao.lp1027@viecsv.test	Lưu Phương Thảo	Đà Nẵng	Ngôn ngữ Anh	cv
+student	1028	dang.th1028@viecsv.test	Tô Hải Đăng	Đà Nẵng	Công nghệ thông tin	
+student	1029	ngan.qb1029@viecsv.test	Quách Bích Ngân	Đà Nẵng	Kế toán	cv
+student	1030	khoi.tm1030@viecsv.test	Thái Minh Khôi	Đà Nẵng	Sư phạm Toán	
+employer	1101	tuyendung.1101@viecsv.test	Cà phê Góc Phố	TP. Hồ Chí Minh	Ăn uống	
+employer	1102	tuyendung.1102@viecsv.test	Trung tâm Gia sư Ánh Dương	TP. Hồ Chí Minh	Giáo dục	
+employer	1103	tuyendung.1103@viecsv.test	Cửa hàng tiện lợi Xanh Mart	TP. Hồ Chí Minh	Bán lẻ	
+employer	1104	tuyendung.1104@viecsv.test	Công ty TNHH Giao nhận Nhanh Việt	TP. Hồ Chí Minh	Vận tải, giao nhận	
+employer	1105	tuyendung.1105@viecsv.test	Studio ảnh Mây Trắng	TP. Hồ Chí Minh	Nhiếp ảnh, truyền thông	
+employer	1106	tuyendung.1106@viecsv.test	Nhà hàng Lẩu Nấm Thu Hà	Hà Nội	Ăn uống	
+employer	1107	tuyendung.1107@viecsv.test	Công ty Truyền thông Sóng Mới	Hà Nội	Truyền thông, quảng cáo	
+employer	1108	tuyendung.1108@viecsv.test	Trung tâm Anh ngữ Bình Minh	Hà Nội	Giáo dục	
+employer	1109	tuyendung.1109@viecsv.test	Khách sạn Biển Xanh Đà Nẵng	Đà Nẵng	Du lịch, khách sạn	
+employer	1110	tuyendung.1110@viecsv.test	Công ty Phần mềm Sông Hàn	Đà Nẵng	Công nghệ thông tin	

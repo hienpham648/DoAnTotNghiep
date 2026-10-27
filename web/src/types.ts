@@ -223,6 +223,8 @@ export interface CandidateSearch {
   total: number
   ai: boolean
   viewsLeft: number
+  // Hạn của gói mở khóa xem không giới hạn (null là không có gói còn hạn)
+  passUntil: string | null
 }
 
 export interface CandidateDetail {
@@ -244,6 +246,7 @@ export interface CandidateDetail {
   invites: { jobId: number; jobTitle: string; invitedAt: string }[]
   appliedJobIds: number[]
   viewsLeft: number
+  passUntil: string | null
 }
 
 /** Một dòng trong các mục nhiều dòng của CV (học vấn, kinh nghiệm, hoạt động, chứng chỉ). */
@@ -305,11 +308,15 @@ export interface Pricing {
 }
 
 // Một giao dịch thanh toán phí đăng tin, kèm thông tin để hiện mã QR chuyển khoản
+/** job_fee: phí đăng tin; candidate_pass: mở khóa xem hồ sơ ứng viên 24 giờ (không gắn với tin, không có loại tin) */
+export type PaymentKind = 'job_fee' | 'candidate_pass'
+
 export interface PaymentInfo {
   id: number
-  jobId: number
+  kind: PaymentKind
+  jobId: number | null
   jobTitle: string
-  tier: JobTier
+  tier: JobTier | null
   amount: number
   status: PaymentStatus
   // Nội dung chuyển khoản
@@ -705,11 +712,12 @@ export interface ReviewJob {
 /** Một dòng trong lịch sử giao dịch thanh toán phí đăng tin. orderCode: mã đơn bên cổng thanh toán. */
 export interface PaymentRow {
   id: number
-  jobId: number
+  kind: PaymentKind
+  jobId: number | null
   jobTitle: string
   companyId: number
   companyName: string
-  tier: JobTier
+  tier: JobTier | null
   amount: number
   status: PaymentStatus
   // Nội dung chuyển khoản

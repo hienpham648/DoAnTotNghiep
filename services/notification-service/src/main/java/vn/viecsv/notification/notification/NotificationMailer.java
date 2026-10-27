@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.HtmlUtils;
+import vn.viecsv.common.mail.EmailHtml;
 import vn.viecsv.notification.mail.EmailSender;
 import vn.viecsv.notification.user.User;
 import vn.viecsv.notification.user.UserRepository;
@@ -72,7 +73,7 @@ public class NotificationMailer {
         }
         String url = link == null ? webUrl : webUrl + link;
         try {
-            emailSender.send(user.getEmail(), title, html(title, body, url), title + " | " + body);
+            emailSender.send(user.getEmail(), title, html(title, body, url), body + "\n\nXem trên ViệcSV: " + url);
             log.info("Đã gửi email thông báo \"{}\" tới người dùng {}", type, userId);
         } catch (RuntimeException e) {
             log.warn("Không gửi được email thông báo \"{}\" tới người dùng {}: {}", type, userId, e.getMessage());
@@ -84,19 +85,21 @@ public class NotificationMailer {
         return settings.findById(userId).map(EmailSetting::isEnabled).orElse(true);
     }
 
-    /** Nội dung email: tiêu đề, nội dung thông báo và một nút mở đúng trang liên quan trên web. */
+    /**
+     * Nội dung email: tiêu đề, nội dung thông báo và một nút mở đúng trang liên quan trên web. Đoạn xem trước là nội
+     * dung thông báo, nên ở hộp thư và thông báo trên điện thoại hiện "chủ đề + nội dung", không lặp tên ViệcSV, tiêu đề.
+     */
     private static String html(String title, String body, String url) {
-        return """
+        return EmailHtml.preheader(body) + """
                 <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937">
-                  <p style="font-size:18px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
+                  <p style="font-size:15px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
                   <h1 style="font-size:20px;margin:0 0 12px">%s</h1>
                   <p style="font-size:15px;line-height:1.6;margin:0 0 24px">%s</p>
                   <p style="margin:0 0 24px">
-                    <a href="%s" style="display:inline-block;background:#6846e0;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px">Xem trên ViệcSV</a>
+                    <a href="%s" style="display:inline-block;background:#6846e0;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px">Xem chi tiết</a>
                   </p>
                   <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">
-                    Bạn nhận được thư này vì có việc quan trọng liên quan tới tài khoản ViệcSV của bạn.
-                    Không muốn nhận nữa, hãy đăng nhập, mở cái chuông thông báo và tắt mục "Gửi email khi có việc quan trọng".
+                    Không muốn nhận email thông báo? Tắt ở mục thông báo (biểu tượng cái chuông) trên ViệcSV.
                   </p>
                 </div>
                 """.formatted(HtmlUtils.htmlEscape(title), HtmlUtils.htmlEscape(body), HtmlUtils.htmlEscape(url));

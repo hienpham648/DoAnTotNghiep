@@ -170,6 +170,8 @@ export const employerApi = {
   sendFeedback: (body: { kind: FeedbackKind; suggestedName: string | null; content: string }) =>
     post<Feedback>('/employer/feedback', body),
   startPayment: (jobId: number) => post<PaymentInfo>(`/employer/jobs/${jobId}/payment`),
+  // Mở khóa xem hồ sơ ứng viên không giới hạn trong 24 giờ (10.000 đ)
+  startCandidatePass: () => post<PaymentInfo>('/employer/candidate-pass/payment'),
   payment: (id: number) => get<PaymentInfo>(`/employer/payments/${id}`),
   // Lịch sử thanh toán của mình
   payments: () => get<PaymentRow[]>('/employer/payments'),

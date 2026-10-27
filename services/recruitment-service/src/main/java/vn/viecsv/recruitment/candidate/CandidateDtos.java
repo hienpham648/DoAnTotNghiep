@@ -25,15 +25,16 @@ public final class CandidateDtos {
     /**
      * @param ai        mức phù hợp đang được Gemini so theo nghĩa (false: so bằng bảng từ khóa hoặc không chọn tin)
      * @param viewsLeft số hồ sơ mới còn được mở hôm nay
+     * @param passUntil hạn của gói mở khóa xem không giới hạn (null là không có gói còn hạn)
      */
-    public record SearchResult(List<Card> items, long total, boolean ai, int viewsLeft) {
+    public record SearchResult(List<Card> items, long total, boolean ai, int viewsLeft, Instant passUntil) {
     }
 
     /** Hồ sơ chi tiết: đủ thông tin như trang Ứng viên, kèm các lời mời nhà tuyển dụng này đã gửi. */
     public record Detail(Long studentId, String fullName, String email, String phone, String school, String major,
                          Integer studyYear, String city, LocalDate dateOfBirth, String bio, List<String> skills,
                          List<String> shifts, String cvFileName, Double rating, long reviewCount,
-                         List<Invite> invites, List<Long> appliedJobIds, int viewsLeft) {
+                         List<Invite> invites, List<Long> appliedJobIds, int viewsLeft, Instant passUntil) {
     }
 
     public record Invite(Long jobId, String jobTitle, Instant invitedAt) {

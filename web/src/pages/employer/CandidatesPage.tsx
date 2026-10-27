@@ -1,9 +1,11 @@
-import { FileText, Target } from 'lucide-react'
+import { FileText, LockOpen, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import PaymentDialog from '../../components/PaymentDialog'
 import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
+import { formatDateTime } from '../../components/PaymentTable'
 import { SHIFT_LABEL } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import { usePagedApi } from '../../lib/usePaged'
@@ -13,6 +15,31 @@ import type { CandidateCard, Job } from '../../types'
 export function openJobs(list: { job: Job }[] | undefined) {
   const today = new Date().toISOString().slice(0, 10)
   return (list ?? []).map(m => m.job).filter(j => j.status === 'approved' && j.deadline >= today)
+}
+
+/**
+ * Số hồ sơ còn xem được hôm nay, hoặc hạn của gói mở khóa. Xem hết thì có nút mở khóa 24 giờ (10.000 đ, qua payOS).
+ * Dùng chung cho trang danh sách và trang hồ sơ chi tiết.
+ */
+export function ViewQuota({ viewsLeft, passUntil, onUnlocked }: { viewsLeft: number; passUntil: string | null; onUnlocked: () => void }) {
+  const [paying, setPaying] = useState(false)
+  return (
+    <>
+      {passUntil ? (
+        <span className="inline-flex items-center gap-1.5 text-emerald-700"><LockOpen className="h-4 w-4" />Xem không giới hạn đến {formatDateTime(passUntil)}</span>
+      ) : (
+        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          Hôm nay còn xem được {viewsLeft} hồ sơ
+          {viewsLeft <= 0 && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setPaying(true)}>
+              <LockOpen className="h-4 w-4" />Mở khóa 24 giờ · 10.000 đ
+            </button>
+          )}
+        </span>
+      )}
+      {paying && <PaymentDialog candidatePass onClose={() => setPaying(false)} onPaid={onUnlocked} />}
+    </>
+  )
 }
 
 /** jobId: tin đang chọn ở ô "Phù hợp với tin của tôi", mở hồ sơ thì ô mời ứng tuyển chọn sẵn tin này. */
@@ -67,13 +94,15 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
 export default function CandidatesPage() {
   const [params, setParams] = useSearchParams()
   const jobId = params.get('job') ?? ''
-  const [viewsLeft, setViewsLeft] = useState(0)
+  const [quota, setQuota] = useState<{ viewsLeft: number; passUntil: string | null }>({ viewsLeft: 0, passUntil: null })
+  // Quay lại từ trang của cổng thanh toán: đường dẫn có ?payment=<mã giao dịch>
+  const returnedPaymentId = Number(params.get('payment')) || null
   const jobs = useApi(() => employerApi.jobs(), [])
   const open = openJobs(jobs.data)
 
   const list = usePagedApi(
     (page, size) => employerApi.candidates({ jobId: jobId ? Number(jobId) : undefined, page, size })
-      .then(r => { setViewsLeft(r.viewsLeft); return r }),
+      .then(r => { setQuota({ viewsLeft: r.viewsLeft, passUntil: r.passUntil }); return r }),
     [jobId],
   )
 
@@ -98,9 +127,9 @@ export default function CandidatesPage() {
         <ErrorBox message={list.error} onRetry={list.reload} />
       ) : list.data?.length ? (
         <>
-          <p className="mb-3 text-sm text-slate-500">
-            Hôm nay còn xem được {viewsLeft} hồ sơ
-          </p>
+          <div className="mb-3 text-sm text-slate-500">
+            <ViewQuota viewsLeft={quota.viewsLeft} passUntil={quota.passUntil} onUnlocked={list.reload} />
+          </div>
           <ul className="space-y-3">
             {list.data.map(c => <Card key={c.studentId} c={c} jobId={jobId} />)}
           </ul>
@@ -109,6 +138,10 @@ export default function CandidatesPage() {
         <EmptyState title="Chưa có ứng viên nào" />
       )}
       {list.pager}
+      {returnedPaymentId != null && (
+        <PaymentDialog paymentId={returnedPaymentId} onPaid={list.reload}
+          onClose={() => setParams(jobId ? { job: jobId } : {}, { replace: true })} />
+      )}
     </>
   )
 }

@@ -175,7 +175,7 @@ const EMPLOYER: Step[] = [
     points: [
       <>Mục <B>Tìm ứng viên</B> (miễn phí, cần doanh nghiệp đã xác minh) liệt kê sinh viên đã điền đủ hồ sơ và cho phép nhà tuyển dụng tìm thấy.</>,
       <>Chọn một tin ở ô <B>Phù hợp với tin của tôi</B> để xếp ứng viên theo mức phù hợp: hợp ngành học, kỹ năng (AI so theo nghĩa), cùng thành phố, muốn làm ca của tin.</>,
-      <>Bấm <B>Xem hồ sơ</B> để thấy số điện thoại, email, CV. Mỗi ngày xem được tối đa 20 hồ sơ mới (mở lại hồ sơ đã mở trong ngày không tính); ứng viên biết công ty nào đã xem hồ sơ của mình.</>,
+      <>Bấm <B>Xem hồ sơ</B> để thấy số điện thoại, email, CV. Mỗi ngày xem được tối đa 10 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm <B>Mở khóa 24 giờ</B> và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn; hết 24 giờ thì quay về 10 hồ sơ mỗi ngày.</>,
       <>Ở hồ sơ, chọn một tin đang tuyển và bấm <B>Gửi lời mời</B>: ứng viên nhận thông báo và email có liên kết tới tin. Ứng viên ứng tuyển thì hồ sơ hiện ở trang Ứng viên của tin như bình thường.</>,
     ],
     links: [{ to: '/employer/candidates', label: 'Tìm ứng viên' }],
