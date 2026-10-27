@@ -71,6 +71,10 @@ public class StudentProfile {
     @Column(name = "cv_uploaded_at")
     private Instant cvUploadedAt;
 
+    /** Hiện ở mục Tìm ứng viên: sinh viên bật và tài khoản đang hoạt động (identity-service tính sẵn) */
+    @Column(nullable = false)
+    private boolean searchable;
+
     @ManyToMany
     @JoinTable(name = "student_skills",
             joinColumns = @JoinColumn(name = "student_id"),
@@ -133,6 +137,9 @@ public class StudentProfile {
     public void clearCv() {
         setCv(null, null, null);
     }
+
+    public boolean isSearchable() { return searchable; }
+    public void setSearchable(boolean searchable) { this.searchable = searchable; }
 
     public Set<Skill> getSkills() { return skills; }
     public Set<Availability> getAvailability() { return availability; }

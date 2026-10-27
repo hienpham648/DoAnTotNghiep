@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
+import vn.viecsv.recruitment.student.JobInteractions;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -51,12 +52,15 @@ public class PublicJobController {
     private final CityRepository cities;
 
     private final JobViews views;
+    private final JobInteractions interactions;
 
     public PublicJobController(JobRepository jobs, CategoryRepository categories, CompanyRepository companies,
-                               ApplicationRepository applications, CityRepository cities, JobViews views) {
+                               ApplicationRepository applications, CityRepository cities, JobViews views,
+                               JobInteractions interactions) {
         this.applications = applications;
         this.cities = cities;
         this.views = views;
+        this.interactions = interactions;
         this.jobs = jobs;
         this.categories = categories;
         this.companies = companies;
@@ -198,6 +202,10 @@ public class PublicJobController {
                 return;
             }
             viewer = "u" + jwt.getSubject();
+            // Sinh viên xem tin: ghi lại để gợi ý việc làm biết sinh viên quan tâm ngành nào
+            if ("student".equals(role)) {
+                interactions.recordView(Long.valueOf(jwt.getSubject()), job.getId());
+            }
         } else {
             // Khách: phân biệt theo địa chỉ IP. Yêu cầu đi qua Gateway nên IP thật nằm trong X-Forwarded-For
             String forwarded = request.getHeader("X-Forwarded-For");

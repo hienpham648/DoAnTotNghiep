@@ -41,11 +41,11 @@ spring:
                     name: identity-service
                     fallbackUri: forward:/fallback
 
-            # Tài khoản, hồ sơ sinh viên và CV, hồ sơ doanh nghiệp, ảnh đại diện, quản lý người dùng, xác minh doanh nghiệp
+            # Tài khoản, hồ sơ sinh viên và CV (kể cả tạo CV trực tuyến), hồ sơ doanh nghiệp, ảnh đại diện, quản lý người dùng, xác minh doanh nghiệp
             - id: identity
               uri: lb://identity-service
               predicates:
-                - Path=/api/auth/**,/api/student/profile,/api/student/cv,/api/employer/profile,/api/avatars/**,/api/admin/users/**,/api/admin/companies/**
+                - Path=/api/auth/**,/api/student/profile,/api/student/profile/searchable,/api/student/cv,/api/student/cv-builder/**,/api/employer/profile,/api/avatars/**,/api/admin/users/**,/api/admin/companies/**
               filters:
                 - name: RequestRateLimiter
                   args:

@@ -72,6 +72,7 @@ export default function CompanyPage() {
           title="Đánh giá từ sinh viên đã làm việc"
           load={() => reviewApi.ofCompany(company.id)}
           emptyText="Chưa có sinh viên nào đánh giá nhà tuyển dụng này."
+          direction="to_employer"
         />
       </div>
 

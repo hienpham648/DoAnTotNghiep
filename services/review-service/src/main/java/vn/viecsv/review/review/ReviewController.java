@@ -20,6 +20,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.viecsv.common.JwtConstants;
 import vn.viecsv.review.review.ReviewService.Board;
+import vn.viecsv.review.review.ReviewService.Dispute;
+import vn.viecsv.review.review.ReviewService.DisputeRequest;
+import vn.viecsv.review.review.ReviewService.ReplyRequest;
+import vn.viecsv.review.review.ReviewService.ResolveRequest;
 import vn.viecsv.review.review.ReviewService.Engagement;
 import vn.viecsv.review.review.ReviewService.HideRequest;
 import vn.viecsv.review.review.ReviewService.ReportRequest;
@@ -66,6 +70,12 @@ public class ReviewController {
         return service.confirm(me(jwt), ref);
     }
 
+    /** Phản hồi công khai dưới một đánh giá về doanh nghiệp, viết một lần. */
+    @PostMapping("/api/employer/reviews/{id}/reply")
+    public ReviewView employerReply(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody ReplyRequest req) {
+        return service.reply(me(jwt), id, req.content());
+    }
+
     /** Báo cáo chỉ có nội dung (JSON). */
     @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ReviewView employerReport(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
@@ -92,6 +102,23 @@ public class ReviewController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewView reviewEmployer(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReviewRequest req) {
         return service.review(me(jwt), false, req);
+    }
+
+    /** Sinh viên tự xác nhận đã làm xong khi nhà tuyển dụng chưa xác nhận sau 14 ngày kể từ lúc nhận. */
+    @PostMapping("/api/student/reviews/confirm")
+    public Engagement studentConfirm(@AuthenticationPrincipal Jwt jwt, @RequestBody WorkRef ref) {
+        return service.confirmByStudent(me(jwt), ref);
+    }
+
+    /** Sinh viên cho biết chưa đi làm dù nhà tuyển dụng đã xác nhận làm xong; quản trị viên xem xét. */
+    @PostMapping("/api/student/reviews/dispute")
+    public Engagement studentDispute(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DisputeRequest req) {
+        return service.dispute(me(jwt), req);
+    }
+
+    @PostMapping("/api/student/reviews/{id}/reply")
+    public ReviewView studentReply(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody ReplyRequest req) {
+        return service.reply(me(jwt), id, req.content());
     }
 
     @PostMapping(path = "/api/student/reviews/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -135,6 +162,17 @@ public class ReviewController {
     @GetMapping("/api/admin/reviews")
     public List<ReviewView> reported(@RequestParam(defaultValue = "pending") String state) {
         return service.reported(state);
+    }
+
+    /** Tranh chấp "đã làm xong". state: pending (chờ xem xét) hoặc resolved (đã kết luận). */
+    @GetMapping("/api/admin/reviews/disputes")
+    public List<Dispute> disputes(@RequestParam(defaultValue = "pending") String state) {
+        return service.disputes(state);
+    }
+
+    @PostMapping("/api/admin/reviews/disputes/{workId}/resolve")
+    public Dispute resolve(@AuthenticationPrincipal Jwt jwt, @PathVariable Long workId, @Valid @RequestBody ResolveRequest req) {
+        return service.resolve(me(jwt), workId, req);
     }
 
     @PostMapping("/api/admin/reviews/{id}/keep")

@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, Clock, Flag, Info, Lightbulb, Star, UserCheck, UserPlus, Wallet, XCircle, type LucideIcon } from 'lucide-react'
+import { Bell, CheckCircle2, Clock, Eye, Mail, Flag, Info, Lightbulb, Star, MessageSquareReply, UserCheck, UserPlus, UserX, Wallet, XCircle, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -21,6 +21,12 @@ const ICONS: Record<string, { icon: LucideIcon; cls: string }> = {
   post_rejected: { icon: XCircle, cls: 'text-red-500' },
   company_rejected: { icon: XCircle, cls: 'text-red-500' },
   new_application: { icon: UserPlus, cls: 'text-brand-600' },
+  application_viewed: { icon: Eye, cls: 'text-sky-600' },
+  application_stage: { icon: Info, cls: 'text-sky-600' },
+  interview_invited: { icon: Mail, cls: 'text-brand-600' },
+  job_invited: { icon: Mail, cls: 'text-brand-600' },
+  candidate_viewed: { icon: Eye, cls: 'text-sky-600' },
+  profile_discoverable: { icon: UserCheck, cls: 'text-brand-600' },
   picked: { icon: UserCheck, cls: 'text-brand-600' },
   job_pending: { icon: Clock, cls: 'text-amber-600' },
   job_awaiting_payment: { icon: Wallet, cls: 'text-brand-600' },
@@ -39,6 +45,11 @@ const ICONS: Record<string, { icon: LucideIcon; cls: string }> = {
   review_reported: { icon: Flag, cls: 'text-red-500' },
   review_report_kept: { icon: Info, cls: 'text-slate-500' },
   review_report_removed: { icon: CheckCircle2, cls: 'text-emerald-600' },
+  review_published: { icon: Star, cls: 'text-amber-600' },
+  review_reply: { icon: MessageSquareReply, cls: 'text-brand-600' },
+  work_self_confirmed: { icon: CheckCircle2, cls: 'text-brand-600' },
+  work_disputed: { icon: UserX, cls: 'text-amber-600' },
+  dispute_resolved: { icon: Info, cls: 'text-slate-500' },
 }
 
 /** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước", quá 7 ngày thì ghi ngày */

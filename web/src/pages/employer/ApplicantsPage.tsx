@@ -7,17 +7,79 @@ import { Avatar, Badge, Chip, EmptyState, Loading, Notice, PageHeader } from '..
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
-import { APPLICATION_STATUS } from '../../lib/labels'
+import { applicationLabel } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
 import { usePaged } from '../../lib/usePaged'
-import type { Applicant } from '../../types'
+import type { Applicant, ApplicationStage, Job } from '../../types'
 
-function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean; onReviewed: () => void }) {
+/**
+ * Soạn email mời phỏng vấn (giống TopCV: lời mời gửi qua email, không hẹn lịch trên trang).
+ * Nội dung điền sẵn một mẫu để nhà tuyển dụng sửa: thời gian, địa điểm, người liên hệ.
+ */
+function InviteForm({ app, job, onSent, onClose }: { app: Applicant; job: Job; onSent: () => void; onClose: () => void }) {
+  const place = [job.address, job.city].filter(Boolean).join(', ')
+  const [subject, setSubject] = useState(`Mời phỏng vấn vị trí ${job.title} - ${job.companyName}`)
+  const [content, setContent] = useState(
+    `Chào ${app.studentName},\n\n${job.companyName} cảm ơn bạn đã ứng tuyển vị trí "${job.title}". `
+    + 'Chúng tôi mời bạn tham gia buổi phỏng vấn:\n\n'
+    + '- Thời gian: \n'
+    + `- Địa điểm: ${place}\n`
+    + '- Mang theo: CCCD\n\n'
+    + 'Bạn vui lòng phản hồi qua email, điện thoại hoặc nhắn tin trên ViệcSV để xác nhận.\n\nTrân trọng.',
+  )
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function send() {
+    setError('')
+    setBusy(true)
+    try {
+      await employerApi.inviteInterview(app.id, subject.trim(), content.trim())
+      onSent()
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-3 space-y-3 rounded-lg border border-slate-200 p-3">
+      <p className="text-sm font-semibold text-slate-900">Gửi email mời phỏng vấn tới {app.email}</p>
+      <div>
+        <label className="label" htmlFor={`iv-sub-${app.id}`}>Tiêu đề</label>
+        <input id={`iv-sub-${app.id}`} className="input" maxLength={150} value={subject} onChange={e => setSubject(e.target.value)} />
+      </div>
+      <div>
+        <label className="label" htmlFor={`iv-body-${app.id}`}>Nội dung (ghi rõ thời gian, địa điểm hoặc cách phỏng vấn)</label>
+        <textarea id={`iv-body-${app.id}`} className="input min-h-56" maxLength={3000} value={content} onChange={e => setContent(e.target.value)} />
+      </div>
+      <p className="text-xs text-slate-500">Thư gửi kèm thông tin liên hệ trong hồ sơ doanh nghiệp của bạn, để ứng viên trả lời trực tiếp.</p>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void send()}>Gửi email</button>
+        <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={onClose}>Thôi</button>
+      </div>
+    </div>
+  )
+}
+
+function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job; full: boolean; onReviewed: () => void }) {
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const s = APPLICATION_STATUS[app.status]
+  const [inviting, setInviting] = useState(false)
+  const s = applicationLabel(app, 'employer')
+
+  async function setStage(stage: ApplicationStage) {
+    setError('')
+    try {
+      await employerApi.setStage(app.id, stage)
+      onReviewed()
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
 
   async function review(decision: 'accepted' | 'rejected') {
     setError('')
@@ -92,6 +154,26 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
         </div>
       )}
 
+      {/* Gắn trạng thái và mời phỏng vấn qua email (giống TopCV); vẫn nhận / từ chối thẳng được */}
+      {app.status === 'pending' && (
+        <>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-slate-500">Cập nhật trạng thái:</span>
+            {([['reviewed', 'Đã xem xét'], ['interviewed', 'Đã phỏng vấn']] as const).map(([value, label]) => (
+              <button key={value} type="button" disabled={app.stage === value} onClick={() => void setStage(value)}
+                className={`btn btn-sm ${app.stage === value ? 'btn-primary' : 'btn-outline'}`}>{label}</button>
+            ))}
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setInviting(v => !v)}>
+              <Mail className="h-4 w-4" />Gửi email mời phỏng vấn
+            </button>
+          </div>
+          {app.interviewInvitedAt && (
+            <p className="mt-2 text-xs text-slate-500">Đã gửi email mời phỏng vấn lúc {new Date(app.interviewInvitedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</p>
+          )}
+          {inviting && <InviteForm app={app} job={job} onClose={() => setInviting(false)} onSent={() => { setInviting(false); onReviewed() }} />}
+        </>
+      )}
+
       {app.status === 'pending' && (
         <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
           <label htmlFor={`fb-${app.id}`} className="label">Phản hồi cho ứng viên (không bắt buộc)</label>
@@ -101,11 +183,11 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
             maxLength={1000}
             value={feedback}
             onChange={e => setFeedback(e.target.value)}
-            placeholder="Ví dụ: mời bạn đến phỏng vấn lúc 9h thứ Hai"
+            placeholder="Ví dụ: cảm ơn bạn, hẹn gặp bạn ngày đầu đi làm"
           />
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn btn-primary btn-sm" disabled={full || busy} onClick={() => void review('accepted')}>
-              Nhận
+              Tuyển dụng
             </button>
             <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => void review('rejected')}>
               Từ chối
@@ -119,10 +201,31 @@ function ApplicantRow({ app, full, onReviewed }: { app: Applicant; full: boolean
   )
 }
 
+type StatusTab = 'all' | 'new' | ApplicationStage | 'accepted' | 'rejected'
+
+const STATUS_TABS: { value: StatusTab; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'new', label: 'Chưa xem xét' },
+  { value: 'reviewed', label: 'Đã xem xét' },
+  { value: 'interviewed', label: 'Đã phỏng vấn' },
+  { value: 'accepted', label: 'Đã tuyển dụng' },
+  { value: 'rejected', label: 'Đã từ chối' },
+]
+
+function matches(a: Applicant, tab: StatusTab) {
+  if (tab === 'all') return true
+  if (tab === 'accepted' || tab === 'rejected') return a.status === tab
+  if (a.status !== 'pending') return false
+  return tab === 'new' ? a.stage === null : a.stage === tab
+}
+
 export default function ApplicantsPage() {
   const { id } = useParams()
   const data = useApi(() => employerApi.applicants(id!), [id])
-  const paged = usePaged(data.data?.applicants)
+  const [tab, setTab] = useState<StatusTab>('all')
+  const all = data.data?.applicants ?? []
+  const shown = all.filter(a => matches(a, tab))
+  const paged = usePaged(shown, 10, tab)
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) {
@@ -139,9 +242,22 @@ export default function ApplicantsPage() {
       </Link>
       <PageHeader title={job.title} description={`${applicants.length} ứng viên · đã nhận ${accepted}/${job.slots}`} />
       {full && <div className="mb-4"><Notice tone="amber">Tin đã nhận đủ người. Bạn có thể đóng tin để không nhận thêm hồ sơ.</Notice></div>}
-      {applicants.length ? (
+      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+        {STATUS_TABS.map(t => (
+          <button key={t.value} type="button" onClick={() => setTab(t.value)}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${
+              tab === t.value ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+            {t.label} <span className="tabular-nums text-slate-400">({all.filter(a => matches(a, t.value)).length})</span>
+          </button>
+        ))}
+      </div>
+      {applicants.length && shown.length === 0 ? (
+        <EmptyState title="Không có hồ sơ ở trạng thái này" />
+      ) : applicants.length ? (
         <ul className="space-y-3">
-          {paged.shown.map(a => <ApplicantRow key={a.id} app={a} full={full} onReviewed={data.reload} />)}
+          {paged.shown.map(a => (
+            <ApplicantRow key={a.id} app={a} job={job} full={full} onReviewed={data.reload} />
+          ))}
         </ul>
       ) : (
         <EmptyState title="Chưa có ứng viên" description="Hồ sơ ứng tuyển sẽ hiển thị tại đây." />

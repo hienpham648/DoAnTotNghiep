@@ -107,6 +107,37 @@ function downloadCsv(stats: AdminStats) {
  * phân bố theo ngành nghề, địa điểm, trạng thái, và bảng số liệu đầy đủ (xuất CSV hoặc in / lưu PDF được).
  * Khoảng ngày nằm trên đường dẫn nên tải lại trang vẫn giữ.
  */
+/**
+ * Chất lượng gợi ý việc làm, tính từ khi có chức năng (không theo khoảng thời gian ở trên):
+ * bao nhiêu lượt gợi ý, sinh viên bấm vào bao nhiêu, ứng tuyển sau khi bấm bao nhiêu.
+ */
+function RecommendationQuality() {
+  const m = useApi(() => adminApi.recommendationMetrics(), []).data
+  if (!m) return null
+  const pct = (a: number, b: number) => (b ? `${((100 * a) / b).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '–')
+  const tiles = [
+    { label: 'Lượt gợi ý (tin × sinh viên)', value: m.shown.toLocaleString('vi-VN') },
+    { label: 'Sinh viên được gợi ý', value: m.students.toLocaleString('vi-VN') },
+    { label: 'Tỉ lệ bấm vào gợi ý', value: pct(m.clicked, m.shown), note: `${m.clicked} lượt bấm` },
+    { label: 'Tỉ lệ ứng tuyển từ gợi ý', value: pct(m.applied, m.shown), note: `${m.applied} đơn, ${pct(m.applied, m.clicked)} số lần bấm` },
+  ]
+  return (
+    <section className="mt-8 break-inside-avoid">
+      <h2 className="text-lg font-semibold">Gợi ý việc làm</h2>
+      <p className="mb-3 text-sm text-slate-500">Tính từ khi có chức năng, không theo khoảng thời gian ở trên.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {tiles.map(t => (
+          <div key={t.label} className="card p-5">
+            <div className="text-sm text-slate-500">{t.label}</div>
+            <div className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{t.value}</div>
+            {t.note && <div className="mt-1 text-xs text-slate-500">{t.note}</div>}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export default function AdminStatsPage() {
   const [params, setParams] = useSearchParams()
   const preset = PRESETS.find(p => p.key === params.get('range'))
@@ -329,6 +360,7 @@ export default function AdminStatsPage() {
           </section>
         </div>
       )}
+      <RecommendationQuality />
     </>
   )
 }

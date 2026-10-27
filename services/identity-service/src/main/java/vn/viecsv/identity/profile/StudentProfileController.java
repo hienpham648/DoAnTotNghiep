@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.viecsv.common.storage.FileDownload;
 import vn.viecsv.identity.profile.ProfileDtos.ProfileResponse;
 import vn.viecsv.identity.profile.ProfileDtos.ProfileUpdateRequest;
+import vn.viecsv.identity.profile.ProfileDtos.SearchableRequest;
 
 /**
  * Hồ sơ và CV của sinh viên (chỉ tài khoản vai trò student gọi được, xem SecurityConfig).
@@ -47,6 +48,12 @@ public class StudentProfileController {
     @PutMapping("/profile")
     public ProfileResponse updateProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileUpdateRequest req) {
         return service.updateProfile(me(jwt), req);
+    }
+
+    /** Bật / tắt "Cho phép nhà tuyển dụng tìm thấy hồ sơ". */
+    @PutMapping("/profile/searchable")
+    public ProfileResponse setSearchable(@AuthenticationPrincipal Jwt jwt, @RequestBody SearchableRequest req) {
+        return service.setSearchable(me(jwt), req.searchable());
     }
 
     // ---------------------------------------------------------------- CV (PDF)

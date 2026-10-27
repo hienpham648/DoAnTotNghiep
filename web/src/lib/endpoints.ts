@@ -1,6 +1,6 @@
 import type {
   AdminDashboard, AdminStats, AppNotification, Applicant, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, EmployerStats, Job, JobDetail, JobStatus,
-  MyApplication, MyJob, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
+  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
   EmploymentType,
   JobPage,
   JobEdit,
@@ -16,6 +16,7 @@ import type {
   ReviewBoard,
   ReviewEngagement,
   ReviewSummary,
+  WorkDispute,
   CategoryRow,
   CityRow,
   Feedback,
@@ -65,12 +66,19 @@ export const publicApi = {
   company: (id: number | string) => get<{ company: Company; openJobs: Job[] }>(`/companies/${id}`),
 }
 
+/** Trạng thái hồ sơ sau khi nhà tuyển dụng cập nhật. */
+export interface ApplicationProgress {
+  stage: ApplicationStage | null
+  stageAt: string | null
+  interviewInvitedAt: string | null
+}
+
 export const studentApi = {
   // Báo xấu tin tuyển dụng cho quản trị viên (mỗi tin một lần)
   reportState: (jobId: number) => get<{ reported: boolean }>(`/student/jobs/${jobId}/report`),
   reportJob: (jobId: number, reason: string) => post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, { reason }),
   profile: () => get<StudentProfile>('/student/profile'),
-  updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt'>) =>
+  updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable'>) =>
     put<StudentProfile>('/student/profile', body),
   // CV (PDF): tải lên / xóa trả về hồ sơ mới; xem thì tải file về dạng blob (cần gửi kèm token)
   uploadCv: (file: File) => {
@@ -80,9 +88,30 @@ export const studentApi = {
   },
   deleteCv: () => api.delete<StudentProfile>('/student/cv').then(r => r.data),
   cvBlob: () => api.get<Blob>('/student/cv', { responseType: 'blob' }).then(r => r.data),
+  // Tạo CV trực tuyến: bản nháp, HTML xem trước, file PDF, đặt làm CV hiện tại
+  cvDraft: () => get<CvDraft>('/student/cv-builder'),
+  saveCvDraft: (content: CvContent) => api.put<CvDraft>('/student/cv-builder', content).then(r => r.data),
+  cvPreview: (content: CvContent) =>
+    api.post<string>('/student/cv-builder/preview', content, { responseType: 'text' }).then(r => r.data),
+  cvPdf: (content: CvContent) =>
+    api.post<Blob>('/student/cv-builder/pdf', content, { responseType: 'blob' }).then(r => r.data),
+  useBuiltCv: (content: CvContent) => post<StudentProfile>('/student/cv-builder/use', content),
   applications: () => get<MyApplication[]>('/student/applications'),
   apply: (jobId: number, message?: string) => post<MyApplication>('/student/applications', { jobId, message }),
   cancel: (id: number) => post<MyApplication>(`/student/applications/${id}/cancel`),
+  // Nhà tuyển dụng nào đã xem hồ sơ của mình
+  viewers: () => get<ProfileViewer[]>('/student/viewers'),
+  // Lời mời ứng tuyển từ mục Tìm ứng viên của nhà tuyển dụng; bật / tắt cho nhà tuyển dụng tìm thấy hồ sơ
+  invites: () => get<JobInvite[]>('/student/invites'),
+  setSearchable: (searchable: boolean) => put<StudentProfile>('/student/profile/searchable', { searchable }),
+  // Gợi ý việc làm: danh sách, độ phù hợp với một tin, "không quan tâm", ghi lần bấm, tùy chỉnh gợi ý
+  recommendations: (limit = 30) => get<RecommendationResult>('/student/recommendations', { limit }),
+  match: (jobId: number) => get<JobMatch>(`/student/recommendations/jobs/${jobId}`),
+  dismiss: (jobId: number) => post<void>(`/student/recommendations/${jobId}/dismiss`),
+  undoDismiss: (jobId: number) => del(`/student/recommendations/${jobId}/dismiss`),
+  recommendationClick: (jobId: number) => post<void>(`/student/recommendations/${jobId}/click`),
+  jobPrefs: () => get<JobPrefs>('/student/job-preferences'),
+  saveJobPrefs: (prefs: JobPrefs) => api.put<JobPrefs>('/student/job-preferences', prefs).then(r => r.data),
   savedJobs: () => get<Job[]>('/student/saved-jobs'),
   save: (jobId: number) => put<void>(`/student/saved-jobs/${jobId}`),
   unsave: (jobId: number) => del(`/student/saved-jobs/${jobId}`),
@@ -109,6 +138,18 @@ export interface JobCreateBody {
   longitude: number | null
 }
 
+export interface CandidateParams {
+  q?: string
+  city?: string
+  school?: string
+  studyYear?: number
+  shift?: Shift
+  hasCv?: boolean
+  jobId?: number
+  page: number
+  size: number
+}
+
 export const employerApi = {
   profile: () => get<CompanyProfile>('/employer/profile'),
   updateProfile: (body: Omit<CompanyProfile, 'accountEmail' | 'verificationStatus' | 'rejectReason'>) =>
@@ -132,10 +173,21 @@ export const employerApi = {
   payment: (id: number) => get<PaymentInfo>(`/employer/payments/${id}`),
   // Lịch sử thanh toán của mình
   payments: () => get<PaymentRow[]>('/employer/payments'),
+  // Tìm ứng viên: danh sách (jobId: xếp theo mức phù hợp với tin đó), hồ sơ chi tiết, CV hiện tại, mời ứng tuyển
+  candidates: (params: CandidateParams) => get<CandidateSearch>('/employer/candidates', params),
+  candidate: (id: number | string) => get<CandidateDetail>(`/employer/candidates/${id}`),
+  candidateCvBlob: (id: number) =>
+    api.get<Blob>(`/employer/candidates/${id}/cv`, { responseType: 'blob' }).then(r => r.data),
+  inviteCandidate: (id: number, jobId: number) => post<CandidateDetail>(`/employer/candidates/${id}/invite`, { jobId }),
   applicants: (jobId: number | string) =>
     get<{ job: Job; accepted: number; applicants: Applicant[] }>(`/employer/jobs/${jobId}/applications`),
   applicantCvBlob: (applicationId: number) =>
     api.get<Blob>(`/employer/applications/${applicationId}/cv`, { responseType: 'blob' }).then(r => r.data),
+  // Gắn trạng thái cho hồ sơ đang chờ; gửi email mời phỏng vấn do nhà tuyển dụng tự soạn
+  setStage: (applicationId: number, stage: ApplicationStage) =>
+    post<ApplicationProgress>(`/employer/applications/${applicationId}/stage`, { stage }),
+  inviteInterview: (applicationId: number, subject: string, content: string) =>
+    post<ApplicationProgress>(`/employer/applications/${applicationId}/interview-invite`, { subject, content }),
   review: (applicationId: number, decision: Extract<ApplicationStatus, 'accepted' | 'rejected'>, feedback?: string) =>
     post<Applicant>(`/employer/applications/${applicationId}/review`, { decision, feedback }),
 }
@@ -188,6 +240,9 @@ export const adminApi = {
   reviews: (state: 'pending' | 'removed' | 'kept') => get<Review[]>('/admin/reviews', { state }),
   keepReview: (id: number, reason?: string) => post<Review>(`/admin/reviews/${id}/keep`, { reason }),
   hideReview: (id: number, reason?: string) => post<Review>(`/admin/reviews/${id}/hide`, { reason }),
+  disputes: (state: 'pending' | 'resolved') => get<WorkDispute[]>('/admin/reviews/disputes', { state }),
+  resolveDispute: (workId: number, worked: boolean, note?: string) =>
+    post<WorkDispute>(`/admin/reviews/disputes/${workId}/resolve`, { worked, note }),
   // Danh mục ngành nghề
   categories: () => get<CategoryRow[]>('/admin/categories'),
   createCategory: (name: string) => post<CategoryRow>('/admin/categories', { name }),
@@ -208,6 +263,7 @@ export const adminApi = {
   dashboard: () => get<AdminDashboard>('/admin/dashboard'),
   // Thống kê, báo cáo theo khoảng ngày (from, to dạng yyyy-mm-dd, tính cả hai đầu)
   stats: (from: string, to: string) => get<AdminStats>('/admin/stats', { from, to }),
+  recommendationMetrics: () => get<RecommendationMetrics>('/admin/stats/recommendations'),
   jobs: (status: JobStatus) => get<ReviewJob[]>('/admin/jobs', { status }),
   jobsPage: (status: JobStatus, page: number, size: number) => getPaged<ReviewJob>('/admin/jobs', { status, page, size }),
   approveJob: (id: number) => post<Job>(`/admin/jobs/${id}/approve`),
@@ -239,12 +295,17 @@ export const assistantApi = {
 export const reviewApi = {
   // Trang "Đánh giá" của tài khoản đang đăng nhập
   board: (role: 'student' | 'employer') => get<ReviewBoard>(`/${role}/reviews`),
-  submit: (role: 'student' | 'employer', body: { applicationId: number | null; pickId: number | null; rating: number; comment: string | null }) =>
-    post<Review>(`/${role}/reviews`, body),
-  // Nhà tuyển dụng xác nhận sinh viên đã làm xong; từ lúc đó hai bên đánh giá nhau được
-  confirm: (body: { applicationId: number | null; pickId: number | null }) =>
-    post<ReviewEngagement>('/employer/reviews/confirm', body),
-  // Báo cáo một đánh giá về mình cho quản trị viên
+  submit: (role: 'student' | 'employer', body: {
+    applicationId: number | null; pickId: number | null; rating: number; criterion1: number; criterion2: number; comment: string | null
+  }) => post<Review>(`/${role}/reviews`, body),
+  // Xác nhận đã làm xong: nhà tuyển dụng bất cứ lúc nào, sinh viên khi nhà tuyển dụng chưa xác nhận sau 14 ngày
+  confirm: (role: 'student' | 'employer', body: { applicationId: number | null; pickId: number | null }) =>
+    post<ReviewEngagement>(`/${role}/reviews/confirm`, body),
+  // Sinh viên cho biết chưa đi làm dù nhà tuyển dụng đã xác nhận làm xong
+  dispute: (body: { applicationId: number | null; pickId: number | null; note: string }) =>
+    post<ReviewEngagement>('/student/reviews/dispute', body),
+  // Phản hồi công khai dưới một đánh giá về mình, viết một lần
+  reply: (role: 'student' | 'employer', id: number, content: string) => post<Review>(`/${role}/reviews/${id}/reply`, { content }),
   // Báo cáo một đánh giá về mình: nội dung tường thuật và tối đa 3 ảnh minh chứng
   report: (role: 'student' | 'employer', id: number, reason: string, images: File[] = []) => {
     const form = new FormData()

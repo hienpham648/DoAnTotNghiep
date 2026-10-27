@@ -16,6 +16,7 @@ import vn.viecsv.identity.user.StudentProfile;
 import vn.viecsv.identity.user.StudentProfileRepository;
 import vn.viecsv.identity.user.User;
 import vn.viecsv.identity.user.UserNames;
+import vn.viecsv.identity.user.UserStatus;
 
 /**
  * Phát sự kiện mỗi khi tài khoản hoặc hồ sơ thay đổi, để recruitment-service và communication-service
@@ -48,22 +49,24 @@ public class IdentityEvents {
                 user.isChatLocked(), user.getChatLockReason(), user.getCreatedAt()));
         switch (user.getRole()) {
             case student -> students.findById(user.getId())
-                    .ifPresent(p -> publisher.publish(Topics.IDENTITY_STUDENT, key, studentEvent(p, user.getEmail())));
+                    .ifPresent(p -> publisher.publish(Topics.IDENTITY_STUDENT, key, studentEvent(p, user)));
             case employer -> companies.findById(user.getId())
                     .ifPresent(c -> publisher.publish(Topics.IDENTITY_COMPANY, key, companyEvent(c, user.getEmail())));
             case admin -> { }
         }
     }
 
-    public static StudentEvent studentEvent(StudentProfile p, String email) {
+    public static StudentEvent studentEvent(StudentProfile p, User user) {
         List<String> skills = p.getSkills().stream().map(Skill::getName).toList();
         List<StudentEvent.Slot> slots = p.getAvailability().stream()
                 .sorted(Comparator.comparingInt(Availability::getDayOfWeek).thenComparing(Availability::getShift))
                 .map(a -> new StudentEvent.Slot(a.getDayOfWeek(), a.getShift().name()))
                 .toList();
-        return new StudentEvent(p.getUserId(), email, p.getFullName(), p.getPhone(), p.getDateOfBirth(),
+        // Tài khoản bị khóa thì không hiện ở mục Tìm ứng viên, mở khóa thì hiện lại theo lựa chọn của sinh viên
+        boolean searchable = p.isSearchable() && user.getStatus() == UserStatus.active;
+        return new StudentEvent(p.getUserId(), user.getEmail(), p.getFullName(), p.getPhone(), p.getDateOfBirth(),
                 p.getSchool(), p.getMajor(), p.getCity(), p.getStudyYear(), p.getBio(),
-                p.getCvKey(), p.getCvFileName(), p.getCvUploadedAt(), skills, slots);
+                p.getCvKey(), p.getCvFileName(), p.getCvUploadedAt(), skills, slots, searchable);
     }
 
     public static CompanyEvent companyEvent(Company c, String email) {

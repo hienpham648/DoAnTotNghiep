@@ -13,12 +13,12 @@ Mã nguồn nằm trong thư mục `services/` (Maven nhiều module, Spring Boo
 |---|---|---|---|
 | Eureka | `services/discovery-server` | 8761 | Danh bạ dịch vụ |
 | API Gateway | `services/api-gateway` | 8080 | Định tuyến, kiểm tra JWT, RBAC, giới hạn yêu cầu (Redis), chia tải, ngắt mạch |
-| identity-service | `services/identity-service` | 8081 | Đăng ký, đăng nhập, OTP, JWT, hồ sơ sinh viên, CV, hồ sơ doanh nghiệp, ảnh đại diện, quản lý người dùng, xác minh doanh nghiệp |
-| recruitment-service | `services/recruitment-service` | 8082 | Tin tuyển dụng, tìm kiếm, việc gần tôi, ứng tuyển, nhận / từ chối hồ sơ, việc đã lưu, kiểm duyệt tin, danh mục ngành nghề và địa điểm, theo dõi tuyển dụng, thống kê |
+| identity-service | `services/identity-service` | 8081 | Đăng ký, đăng nhập, OTP, JWT, hồ sơ sinh viên, CV (tải lên và tạo CV trực tuyến), hồ sơ doanh nghiệp, ảnh đại diện, quản lý người dùng, xác minh doanh nghiệp |
+| recruitment-service | `services/recruitment-service` | 8082 | Tin tuyển dụng, tìm kiếm, việc gần tôi, gợi ý việc làm (có vector Gemini), tìm ứng viên và mời ứng tuyển, ứng tuyển, trạng thái hồ sơ và email mời phỏng vấn, nhận / từ chối hồ sơ, việc đã lưu, kiểm duyệt tin, danh mục ngành nghề và địa điểm, theo dõi tuyển dụng, thống kê |
 | chat-service | `services/chat-service` | 8083 | Nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa |
 | notification-service | `services/notification-service` | 8084 | Thông báo ở cái chuông, email thông báo khi có việc quan trọng, email mã OTP (Brevo) |
 | payment-service | `services/payment-service` | 8085 | Phí đăng tin qua payOS (mã QR), lịch sử giao dịch, doanh thu |
-| review-service | `services/review-service` | 8086 | Lần làm việc, xác nhận đã làm xong, đánh giá hai chiều, báo cáo đánh giá kèm ảnh |
+| review-service | `services/review-service` | 8086 | Lần làm việc, xác nhận đã làm xong (sinh viên phản đối hoặc tự xác nhận), tranh chấp, đánh giá hai chiều mù hai phía, phản hồi, báo cáo đánh giá kèm ảnh |
 | moderation-service | `services/moderation-service` | 8087 | Báo xấu tin tuyển dụng, góp ý của nhà tuyển dụng, quản trị viên gỡ tin |
 | assistant-service | `services/assistant-service` | 8088 | Trợ lý AI (Gemini), không có database |
 | Thư viện chung | `services/common-lib` | | Lỗi API, cấu hình bảo mật, sự kiện Kafka, lưu file, gọi nội bộ có ngắt mạch (`InternalClient`) |
@@ -180,7 +180,11 @@ Lần chạy gần nhất: 23/10/2026, sau khi tách tám dịch vụ, chạy ng
 | `kiem_thu_yeu_cau_cv.py`, `kiem_thu_theo_doi.py`, `kiem_thu_thong_ke.py` | Tin yêu cầu CV, theo dõi tuyển dụng, thống kê (doanh thu lấy từ payment-service) | 12/12, 19/19, 35/35 |
 | `kiem_thu_dia_diem.py`, `kiem_thu_gop_y.py` | Danh mục địa điểm, ngành nghề; góp ý (moderation nhờ recruitment thêm danh mục) | 31/31, 36/36 |
 | `kiem_thu_bao_xau.py`, `kiem_thu_go_tin.py` | Báo xấu, quản trị viên gỡ tin (moderation nhờ recruitment gỡ tin) | 20/20, 18/18 |
-| `kiem_thu_danh_gia.py`, `kiem_thu_minh_chung_bao_cao.py` | Đánh giá hai chiều (lần làm việc tới review-service qua `recruitment.work`), báo cáo kèm ảnh | 68/68, 19/19 |
+| `kiem_thu_danh_gia.py`, `kiem_thu_minh_chung_bao_cao.py` | Đánh giá hai chiều (lần làm việc tới review-service qua `recruitment.work`), mù hai phía, tiêu chí, tranh chấp "chưa đi làm", tự xác nhận sau 14 ngày, hết hạn đánh giá, phản hồi, báo cáo kèm ảnh | 107/107, 19/19 |
+| `kiem_thu_trang_thai_ho_so.py` | Nhà tuyển dụng xem hồ sơ (sinh viên được báo, mục Lượt xem hồ sơ), gắn trạng thái đã xem xét / đã phỏng vấn, gửi email mời phỏng vấn (gửi một thư thật, chặn gửi lại trong 10 phút), thông tin liên hệ khi được nhận | Đúng hết |
+| `kiem_thu_goi_y.py` | Gợi ý việc làm: tùy chỉnh ca muốn làm, điểm 50 + 30 + 20 và lý do, so bằng bảng từ khóa và bằng AI (vector Gemini, gọi thật), độ phù hợp ở trang chi tiết, "Không quan tâm" và hoàn tác, ghi lượt xem / lượt bấm, số liệu cho quản trị viên | 41/41 |
+| `kiem_thu_tao_cv.py` | Tạo CV trực tuyến: bản nháp điền sẵn từ hồ sơ, làm sạch nội dung, xem trước (thoát ký tự HTML), PDF ba mẫu, CV dài sang nhiều trang, đặt làm CV hiện tại, phân quyền | 30/30 |
+| `kiem_thu_tim_ung_vien.py` | Tìm ứng viên: phân quyền, bật / tắt cho tìm thấy (đồng bộ qua Kafka sang recruitment-service), bộ lọc, phân trang, xếp theo mức phù hợp với tin, hồ sơ chi tiết và lượt xem, CV, giới hạn 20 hồ sơ mỗi ngày (Redis), mời ứng tuyển, thông báo khi hồ sơ vừa đủ thông tin | 48/48 |
 | `kiem_thu_email_thong_bao.py` | Email khi có việc quan trọng (notification-service, gửi một email thật) | 19/19 |
 | `kiem_thu_tro_ly.py` | Trợ lý AI (assistant-service tra dữ liệu qua recruitment-service, gọi Gemini thật) | 15/15 |
 | Sự kiện `payment.paid` | Gửi tay sự kiện lên Kafka cho một tin chờ thanh toán: tin hiển thị sau 1 giây; gửi trùng không sai | Đúng |

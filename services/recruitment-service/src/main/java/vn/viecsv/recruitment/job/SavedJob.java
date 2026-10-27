@@ -35,4 +35,5 @@ public class SavedJob {
     }
 
     public Key getId() { return id; }
+    public Instant getCreatedAt() { return createdAt; }
 }

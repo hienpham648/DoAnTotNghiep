@@ -1,14 +1,45 @@
-import { Briefcase, FileX, Flame, MapPinned, Search, Star, TrendingUp } from 'lucide-react'
+import { Briefcase, FileX, Flame, MapPinned, Search, Star, Target, TrendingUp } from 'lucide-react'
 import banner from '../../assets/banner.webp'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompactJobCard } from '../../components/JobCard'
+import { MatchScore } from '../../components/Match'
 import { EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import CitySelect, { useCities } from '../../components/CitySelect'
-import { publicApi } from '../../lib/endpoints'
+import { publicApi, studentApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 import type { JobTier } from '../../types'
+
+/**
+ * "Việc làm phù hợp" ở trang chủ, chỉ cho sinh viên đã đăng nhập: 6 việc phù hợp nhất (xem RecommendedPage).
+ * Không có gợi ý nào thì ẩn cả mục.
+ */
+function ForYouSection() {
+  const recs = useApi(() => studentApi.recommendations(6), [])
+  const items = recs.data?.items ?? []
+  if (!items.length) return null
+  return (
+    <section className="mx-auto max-w-7xl px-4 pt-10">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl"><Target className="h-6 w-6 text-brand-600" />Việc làm phù hợp</h2>
+        <Link to="/student/recommended" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(r => (
+          <div key={r.job.id} className="flex flex-col gap-1.5"
+            onClickCapture={e => { if ((e.target as HTMLElement).closest('a')) void studentApi.recommendationClick(r.job.id).catch(() => {}) }}>
+            <div className="flex-1"><CompactJobCard job={r.job} /></div>
+            <div className="flex min-w-0 items-center gap-2 px-1">
+              <MatchScore score={r.score} />
+              <span className="truncate text-xs text-slate-500">{r.reasons.join(' · ')}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 /**
  * Một mục tin trả phí ở trang chủ: tiêu đề, dải chọn thành phố và tối đa 9 thẻ việc làm của loại tin đó.
@@ -172,6 +203,8 @@ export default function HomePage() {
           />
         </div>
       </section>
+
+      {user?.role === 'student' && <ForYouSection />}
 
       {/* Hai mục tin trả phí: tuyển gấp (tin sắp hết hạn xếp trước) và nổi bật (tin mới xếp trước) */}
       <TierSection tier="urgent" title="Việc làm tuyển gấp" icon={<Flame className="h-6 w-6 text-amber-700" />} cities={cities} />

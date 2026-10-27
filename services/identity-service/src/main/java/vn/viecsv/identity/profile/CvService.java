@@ -1,5 +1,6 @@
 package vn.viecsv.identity.profile;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
@@ -60,6 +61,21 @@ public class CvService {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Không lưu được file CV, vui lòng thử lại.");
         }
         p.setCv(key, cleanFileName(file.getOriginalFilename()), Instant.now());
+        users.findById(studentId).ifPresent(events::accountChanged);
+        deleteAfterCommit(oldKey);
+    }
+
+    /**
+     * Đặt file PDF tạo từ chức năng "Tạo CV trực tuyến" làm CV hiện tại, thay CV cũ (giống tải lên).
+     * Từ đó ứng tuyển tự gửi kèm CV này.
+     */
+    @Transactional
+    public void saveGenerated(Long studentId, byte[] pdf, String fileName) {
+        StudentProfile p = profile(studentId);
+        String oldKey = p.getCvKey();
+        String key = PREFIX + studentId + "/" + UUID.randomUUID() + ".pdf";
+        storage.save(key, new ByteArrayInputStream(pdf));
+        p.setCv(key, cleanFileName(fileName), Instant.now());
         users.findById(studentId).ifPresent(events::accountChanged);
         deleteAfterCommit(oldKey);
     }

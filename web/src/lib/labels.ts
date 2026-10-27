@@ -1,4 +1,4 @@
-import type { ApplicationStatus, CompanySize, EmploymentType, FeedbackKind, FeedbackStatus, JobStatus, JobTier, PaymentStatus, ReportStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
+import type { ApplicationStage, ApplicationStatus, CompanySize, EmploymentType, FeedbackKind, FeedbackStatus, JobStatus, JobTier, PaymentStatus, ReportStatus, Role, SalaryUnit, Shift, UserStatus } from '../types'
 
 export type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue'
 
@@ -51,6 +51,24 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone
   accepted: { label: 'Được nhận', tone: 'green' },
   rejected: { label: 'Không phù hợp', tone: 'red' },
   cancelled: { label: 'Đã hủy', tone: 'slate' },
+}
+
+
+/**
+ * Trạng thái hồ sơ hiện cho sinh viên và cho nhà tuyển dụng, theo cách TopCV gọi:
+ * nhà tuyển dụng gắn "đã xem xét", "đã phỏng vấn", rồi tuyển dụng hoặc từ chối.
+ */
+export function applicationLabel(
+  app: { status: ApplicationStatus; stage: ApplicationStage | null; viewedAt?: string | null },
+  viewer: 'student' | 'employer',
+): { label: string; tone: Tone } {
+  if (app.status === 'accepted') return { label: viewer === 'student' ? 'Được nhận' : 'Đã tuyển dụng', tone: 'green' }
+  if (app.status === 'rejected') return { label: viewer === 'student' ? 'Chưa phù hợp' : 'Đã từ chối', tone: 'red' }
+  if (app.status === 'cancelled') return { label: 'Đã hủy', tone: 'slate' }
+  if (app.stage === 'interviewed') return { label: 'Đã phỏng vấn', tone: 'blue' }
+  if (app.stage === 'reviewed') return { label: viewer === 'student' ? 'Đã được xem xét' : 'Đã xem xét', tone: 'blue' }
+  if (viewer === 'student') return app.viewedAt ? { label: 'Nhà tuyển dụng đã xem', tone: 'blue' } : { label: 'Đã ứng tuyển', tone: 'amber' }
+  return { label: 'Chưa xem xét', tone: 'amber' }
 }
 
 export const FEEDBACK_STATUS: Record<FeedbackStatus, { label: string; tone: Tone }> = {

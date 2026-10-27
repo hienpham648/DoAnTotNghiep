@@ -102,7 +102,8 @@ public final class EmployerDtos {
                             String studentName, String email, String phone, String school, String major,
                             Integer studyYear, String city, LocalDate dateOfBirth, String bio, List<String> skills,
                             List<String> availability, String cvFileName,
-                            Long studentId, Double rating, long reviewCount) {
+                            Long studentId, Double rating, long reviewCount, String stage,
+                            Instant interviewInvitedAt) {
     }
 
     public record JobApplicants(JobSummary job, long accepted, List<Applicant> applicants) {

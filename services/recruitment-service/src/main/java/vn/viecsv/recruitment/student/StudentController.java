@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
@@ -38,10 +39,49 @@ public class StudentController {
         return Long.valueOf(jwt.getSubject());
     }
 
-    /** Việc làm gợi ý theo lịch rảnh, thành phố, ngành học / kỹ năng. */
+    // ---------------------------------------------------------------- gợi ý việc làm
+
+    /** Việc làm phù hợp: chấm theo hồ sơ, tùy chỉnh gợi ý và hành vi (xem, lưu, ứng tuyển). */
     @GetMapping("/recommendations")
-    public RecommendationService.Result recommendations(@AuthenticationPrincipal Jwt jwt) {
-        return recommendationService.recommend(me(jwt));
+    public RecommendationService.Result recommendations(@AuthenticationPrincipal Jwt jwt,
+                                                        @RequestParam(defaultValue = "30") int limit) {
+        return recommendationService.recommend(me(jwt), limit);
+    }
+
+    /** Độ phù hợp với một tin (trang chi tiết tin). */
+    @GetMapping("/recommendations/jobs/{jobId}")
+    public RecommendationService.Match match(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jobId) {
+        return recommendationService.match(me(jwt), jobId);
+    }
+
+    /** "Không quan tâm": tin không còn được gợi ý, ngành của tin bị giảm điểm. DELETE để hoàn tác. */
+    @PostMapping("/recommendations/{jobId}/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void dismiss(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jobId) {
+        recommendationService.dismiss(me(jwt), jobId);
+    }
+
+    @DeleteMapping("/recommendations/{jobId}/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void undoDismiss(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jobId) {
+        recommendationService.undoDismiss(me(jwt), jobId);
+    }
+
+    /** Sinh viên bấm vào một tin từ danh sách gợi ý (để đo tỉ lệ bấm). */
+    @PostMapping("/recommendations/{jobId}/click")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void click(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jobId) {
+        recommendationService.click(me(jwt), jobId);
+    }
+
+    @GetMapping("/job-preferences")
+    public JobPreferences.Prefs preferences(@AuthenticationPrincipal Jwt jwt) {
+        return recommendationService.preferences(me(jwt));
+    }
+
+    @PutMapping("/job-preferences")
+    public JobPreferences.Prefs savePreferences(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody JobPreferences.Prefs prefs) {
+        return recommendationService.savePreferences(me(jwt), prefs);
     }
 
     // ---------------------------------------------------------------- ứng tuyển
@@ -60,6 +100,18 @@ public class StudentController {
     @PostMapping("/applications/{id}/cancel")
     public MyApplication cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.cancel(me(jwt), id);
+    }
+
+    /** Nhà tuyển dụng đã xem hồ sơ của mình, mới xem trước. */
+    @GetMapping("/viewers")
+    public List<StudentDtos.Viewer> viewers(@AuthenticationPrincipal Jwt jwt) {
+        return service.viewers(me(jwt));
+    }
+
+    /** Lời mời ứng tuyển từ nhà tuyển dụng (mục Tìm ứng viên). */
+    @GetMapping("/invites")
+    public List<StudentDtos.JobInvite> invites(@AuthenticationPrincipal Jwt jwt) {
+        return service.invites(me(jwt));
     }
 
     @GetMapping("/saved-jobs")

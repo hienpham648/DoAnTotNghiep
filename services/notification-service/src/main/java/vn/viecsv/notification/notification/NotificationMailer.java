@@ -33,12 +33,12 @@ public class NotificationMailer {
     /** Các loại thông báo có gửi email: kết quả ứng tuyển, việc cần người dùng làm tiếp, kết quả kiểm duyệt, thanh toán. */
     static final Set<String> IMPORTANT = Set.of(
             // sinh viên
-            "application_accepted", "application_rejected", "picked", "work_confirmed", "post_approved", "post_rejected",
+            "application_accepted", "application_rejected", "job_invited", "picked", "work_confirmed", "post_approved", "post_rejected",
             // nhà tuyển dụng
             "new_application", "job_approved", "job_rejected", "job_awaiting_payment", "job_removed", "payment_success",
             "company_verified", "company_rejected",
             // cả hai
-            "account_unlocked");
+            "account_unlocked", "work_self_confirmed", "work_disputed", "dispute_resolved");
 
     /** Sự kiện xảy ra lâu hơn khoảng này thì coi là sự kiện cũ được phát lại, không gửi email */
     private static final Duration FRESH = Duration.ofMinutes(10);

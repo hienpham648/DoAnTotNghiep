@@ -1,5 +1,6 @@
 import { Eye, FileText, Trash2, Upload } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '../../lib/api'
 import { studentApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
@@ -104,6 +105,11 @@ export default function CvManager({ profile, onChange }: {
 
       <input ref={input} id="cv-file" type="file" accept="application/pdf,.pdf" className="sr-only" onChange={onPick} />
 
+      <p className="text-sm text-slate-600">
+        {profile.cvFileName ? 'Muốn làm CV mới trên web? ' : 'Chưa có CV? '}
+        <Link to="/student/cv-builder" className="font-medium text-brand-700 hover:underline">Tạo CV trực tuyến</Link> với 3 mẫu có sẵn,
+        điền sẵn từ hồ sơ của bạn.
+      </p>
       <p className="text-xs text-slate-500">
         Khi ứng tuyển, CV hiện tại được gửi kèm. Đổi hoặc xóa CV sau đó không ảnh hưởng các hồ sơ đã nộp:
         nhà tuyển dụng vẫn xem đúng bản bạn đã gửi.

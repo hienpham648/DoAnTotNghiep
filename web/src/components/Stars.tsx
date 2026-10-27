@@ -8,6 +8,15 @@ import { useApi } from '../lib/useApi'
 import type { Review, ReviewSummary } from '../types'
 import { Loading } from './ui'
 
+/** Tên hai tiêu chí chấm riêng theo chiều đánh giá (giống Airbnb chấm từng mặt). */
+export const CRITERIA: Record<Review['direction'], [string, string]> = {
+  to_student: ['Đúng giờ', 'Thái độ'],
+  to_employer: ['Trả lương đúng hẹn', 'Công việc đúng mô tả'],
+}
+
+/** Đủ chừng này đánh giá mới tính điểm trung bình (khớp với review-service). */
+export const MIN_FOR_AVERAGE = 3
+
 /** Hàng 5 ngôi sao chỉ để xem; value có thể lẻ (ví dụ 4.3 tô 4 sao). */
 export function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md' }) {
   const cls = size === 'md' ? 'h-5 w-5' : 'h-4 w-4'
@@ -21,9 +30,11 @@ export function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md
 }
 
 /** Hàng 5 ngôi sao bấm được, để chọn số sao khi viết đánh giá. */
-export function StarInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+export function StarInput({ value, onChange, label = 'Số sao', small = false }: {
+  value: number; onChange: (value: number) => void; label?: string; small?: boolean
+}) {
   return (
-    <span className="inline-flex gap-1" role="radiogroup" aria-label="Số sao">
+    <span className="inline-flex gap-1" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map(n => (
         <button
           key={n}
@@ -34,7 +45,7 @@ export function StarInput({ value, onChange }: { value: number; onChange: (value
           onClick={() => onChange(n)}
           className="rounded p-0.5 text-amber-500 hover:scale-110"
         >
-          <Star className="h-7 w-7" fill={n <= value ? 'currentColor' : 'none'} />
+          <Star className={small ? 'h-5 w-5' : 'h-7 w-7'} fill={n <= value ? 'currentColor' : 'none'} />
         </button>
       ))}
     </span>
@@ -56,7 +67,22 @@ export function ReviewItem({ review, showSubject = false, children }: { review: 
         <span className="text-xs text-slate-500">{formatDate(review.createdAt)}</span>
       </div>
       <p className="mt-0.5 text-xs text-slate-500">{review.context}</p>
+      {review.criterion1 != null && review.criterion2 != null && (
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-slate-600">
+          <span>{CRITERIA[review.direction][0]}: <b className="tabular-nums">{review.criterion1}/5</b></span>
+          <span>{CRITERIA[review.direction][1]}: <b className="tabular-nums">{review.criterion2}/5</b></span>
+        </p>
+      )}
       {review.comment && <p className="mt-1 text-sm whitespace-pre-line text-slate-700">{review.comment}</p>}
+      {review.reply && (
+        <div className="mt-2 border-l-2 border-slate-300 pl-3">
+          <p className="text-xs font-medium text-slate-700">
+            Phản hồi của {review.direction === 'to_employer' ? 'nhà tuyển dụng' : 'sinh viên'}
+            {review.repliedAt && <span className="font-normal text-slate-500"> · {formatDate(review.repliedAt)}</span>}
+          </p>
+          <p className="text-sm whitespace-pre-line text-slate-700">{review.reply}</p>
+        </div>
+      )}
       {review.hidden && (
         <p className="mt-1 text-xs text-red-600">
           Đã bị quản trị viên gỡ{review.hiddenReason && `: ${review.hiddenReason}`}
@@ -67,9 +93,15 @@ export function ReviewItem({ review, showSubject = false, children }: { review: 
   )
 }
 
-/** Điểm trung bình kèm số lượt đánh giá, ví dụ "4.5 (12 đánh giá)". Chưa có đánh giá thì ghi rõ. */
-export function RatingText({ average, count }: { average: number; count: number }) {
+/**
+ * Điểm trung bình kèm số lượt đánh giá, ví dụ "4.5 (12 đánh giá)". Chưa có đánh giá thì ghi rõ;
+ * chưa đủ 3 đánh giá thì chỉ ghi số lượt, không tính điểm.
+ */
+export function RatingText({ average, count }: { average: number | null; count: number }) {
   if (count === 0) return <span className="text-sm text-slate-500">Chưa có đánh giá</span>
+  if (average == null) {
+    return <span className="text-sm text-slate-500">{count} đánh giá (chưa đủ {MIN_FOR_AVERAGE} để tính điểm)</span>
+  }
   return (
     <span className="inline-flex items-center gap-1.5 text-sm">
       <Stars value={average} />
@@ -87,7 +119,7 @@ export function StudentRating({ studentId, average, count }: { studentId: number
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<ReviewSummary | null>(null)
   const [error, setError] = useState('')
-  if (!count || average == null) return <span className="text-xs text-slate-500">Chưa có đánh giá</span>
+  if (!count) return <span className="text-xs text-slate-500">Chưa có đánh giá</span>
 
   function toggle() {
     setOpen(o => !o)
@@ -97,9 +129,15 @@ export function StudentRating({ studentId, average, count }: { studentId: number
   return (
     <div>
       <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex items-center gap-1.5 text-sm hover:underline">
-        <Stars value={average} />
-        <b className="tabular-nums text-slate-900">{average.toFixed(1)}</b>
-        <span className="text-slate-500">({count} đánh giá)</span>
+        {average != null ? (
+          <>
+            <Stars value={average} />
+            <b className="tabular-nums text-slate-900">{average.toFixed(1)}</b>
+            <span className="text-slate-500">({count} đánh giá)</span>
+          </>
+        ) : (
+          <span className="text-slate-500">{count} đánh giá (chưa đủ {MIN_FOR_AVERAGE} để tính điểm)</span>
+        )}
       </button>
       {open && (
         <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
@@ -116,7 +154,9 @@ export function StudentRating({ studentId, average, count }: { studentId: number
  * Khối đánh giá về một người: điểm trung bình và danh sách nhận xét. Dùng ở trang công ty (đánh giá của sinh viên,
  * công khai) và trang chi tiết ứng viên (đánh giá của các nhà tuyển dụng, chỉ nhà tuyển dụng và quản trị viên xem).
  */
-export function ReviewsSection({ title, load, emptyText }: { title: string; load: () => Promise<ReviewSummary>; emptyText: string }) {
+export function ReviewsSection({ title, load, emptyText, direction }: {
+  title: string; load: () => Promise<ReviewSummary>; emptyText: string; direction: Review['direction']
+}) {
   const reviews = useApi(load, [])
   return (
     <section className="card p-6">
@@ -124,6 +164,7 @@ export function ReviewsSection({ title, load, emptyText }: { title: string; load
         <h2 className="font-semibold">{title}</h2>
         {reviews.data && <RatingText average={reviews.data.average} count={reviews.data.count} />}
       </div>
+      {reviews.data && <CriteriaAverages summary={reviews.data} direction={direction} />}
       {reviews.loading ? (
         <Loading />
       ) : reviews.error ? (
@@ -136,6 +177,17 @@ export function ReviewsSection({ title, load, emptyText }: { title: string; load
         <p className="mt-2 text-sm text-slate-500">{emptyText}</p>
       )}
     </section>
+  )
+}
+
+/** Điểm trung bình của hai tiêu chí, ví dụ "Đúng giờ 4.5 · Thái độ 4.8". Chưa đủ 3 đánh giá thì không hiện. */
+export function CriteriaAverages({ summary, direction }: { summary: ReviewSummary; direction: Review['direction'] }) {
+  if (summary.criterion1 == null || summary.criterion2 == null) return null
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-600">
+      <span>{CRITERIA[direction][0]}: <b className="tabular-nums text-slate-900">{summary.criterion1.toFixed(1)}</b></span>
+      <span>{CRITERIA[direction][1]}: <b className="tabular-nums text-slate-900">{summary.criterion2.toFixed(1)}</b></span>
+    </p>
   )
 }
 

@@ -12,7 +12,51 @@ import { useApi } from '../../lib/useApi'
 import type { StudentProfile } from '../../types'
 import CvManager from './CvManager'
 
-type Form = Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt'>
+/** Bật / tắt cho nhà tuyển dụng tìm thấy hồ sơ ở mục Tìm ứng viên; có hiệu lực ngay, không cần bấm Lưu. */
+function SearchableToggle({ value, complete, onChange }: { value: boolean; complete: boolean; onChange: (p: StudentProfile) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function toggle() {
+    setError('')
+    setBusy(true)
+    try {
+      onChange(await studentApi.setSearchable(!value))
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card mb-6 p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-semibold" id="searchable-label">Cho phép nhà tuyển dụng tìm thấy hồ sơ</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Nhà tuyển dụng xem được hồ sơ, CV và mời bạn ứng tuyển.
+            {value && !complete && ' Cần điền đủ các ô bắt buộc.'}
+          </p>
+          {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          aria-labelledby="searchable-label"
+          disabled={busy}
+          onClick={() => void toggle()}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${value ? 'bg-brand-600' : 'bg-slate-300'}`}
+        >
+          <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${value ? 'translate-x-6' : 'translate-x-1'}`} />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+type Form = Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable'>
 
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -27,7 +71,7 @@ export default function ProfilePage() {
   // Nạp form một lần khi tải xong hồ sơ; về sau dữ liệu đổi (ví dụ tải CV) thì không ghi đè phần đang sửa dở
   useEffect(() => {
     if (!loaded.data || form) return
-    const { email: _email, cvFileName: _cv, cvUploadedAt: _at, ...rest } = loaded.data
+    const { email: _email, cvFileName: _cv, cvUploadedAt: _at, searchable: _s, ...rest } = loaded.data
     setForm(rest)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded.data])
@@ -81,6 +125,13 @@ export default function ProfilePage() {
       )}
 
       <AvatarUploader />
+      {loaded.data && (
+        <SearchableToggle
+          value={loaded.data.searchable}
+          complete={missingProfileFields(loaded.data).length === 0}
+          onChange={updated => loaded.setData(prev => (prev ? { ...prev, searchable: updated.searchable } : updated))}
+        />
+      )}
 
       <form onSubmit={onSubmit} className="space-y-6">
         <section className="card p-6">

@@ -11,4 +11,10 @@ public interface WorkRepository extends JpaRepository<Work, Long> {
     List<Work> findByCompany_UserIdOrderBySinceDesc(Long companyId);
 
     List<Work> findByStudent_UserIdOrderBySinceDesc(Long studentId);
+
+    /** Tranh chấp "đã làm xong" chưa được quản trị viên xem xét, cũ nhất trước. */
+    List<Work> findByDisputedAtIsNotNullAndDisputeResolvedAtIsNullOrderByDisputedAtAsc();
+
+    /** Tranh chấp đã giải quyết, mới nhất trước. */
+    List<Work> findByDisputeResolvedAtIsNotNullOrderByDisputeResolvedAtDesc();
 }

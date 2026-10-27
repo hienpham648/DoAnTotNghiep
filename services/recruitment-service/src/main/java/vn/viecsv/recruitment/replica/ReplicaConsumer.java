@@ -52,6 +52,7 @@ public class ReplicaConsumer {
         p.updateInfo(e.fullName(), e.phone(), e.dateOfBirth(), e.school(), e.major(), e.studyYear(), e.city(), e.bio());
         p.setEmail(e.email());
         p.setCv(e.cvKey(), e.cvFileName(), e.cvUploadedAt());
+        p.setSearchable(Boolean.TRUE.equals(e.searchable()));
 
         Set<Skill> newSkills = new LinkedHashSet<>();
         if (e.skills() != null) {

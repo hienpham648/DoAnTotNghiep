@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, BriefcaseBusiness, Building2, FileCheck2, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, UserRound, Users } from 'lucide-react'
+import { BarChart3, Bookmark, BriefcaseBusiness, Building2, Eye, FileCheck2, FilePen, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, Target, UserRound, UserSearch, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AssistantWidget from './components/AssistantWidget'
@@ -25,6 +25,8 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import ApplicantsPage from './pages/employer/ApplicantsPage'
+import CandidateDetailPage from './pages/employer/CandidateDetailPage'
+import CandidatesPage from './pages/employer/CandidatesPage'
 import CompanyProfilePage from './pages/employer/CompanyProfilePage'
 import EmployerDashboard from './pages/employer/EmployerDashboard'
 import EmployerLayout from './pages/employer/EmployerLayout'
@@ -38,23 +40,30 @@ import GuidePage from './pages/public/GuidePage'
 import HomePage from './pages/public/HomePage'
 import JobDetailPage from './pages/public/JobDetailPage'
 import JobListPage from './pages/public/JobListPage'
+import ViewersPage from './pages/student/ViewersPage'
+import RecommendedPage from './pages/student/RecommendedPage'
+import CvBuilderPage from './pages/student/CvBuilderPage'
 import ApplicationsPage from './pages/student/ApplicationsPage'
 import ProfilePage from './pages/student/ProfilePage'
 import SavedJobsPage from './pages/student/SavedJobsPage'
 import LockedPage from './pages/support/LockedPage'
 
 const STUDENT_NAV: NavItem[] = [
+  { to: '/student/recommended', label: 'Việc làm phù hợp', icon: Target },
   { to: '/student/applications', label: 'Việc đã ứng tuyển', icon: FileCheck2 },
+  { to: '/student/viewers', label: 'Lượt xem hồ sơ', icon: Eye },
   { to: '/student/messages', label: 'Tin nhắn', icon: MessageCircle, badge: 'messages' },
   { to: '/student/saved', label: 'Việc đã lưu', icon: Bookmark },
   { to: '/student/reviews', label: 'Đánh giá', icon: Star },
   { to: '/student/profile', label: 'Hồ sơ của tôi', icon: UserRound },
+  { to: '/student/cv-builder', label: 'Tạo CV', icon: FilePen },
   { to: '/student/password', label: 'Đổi mật khẩu', icon: KeyRound },
 ]
 
 const EMPLOYER_NAV: NavItem[] = [
   { to: '/employer', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/employer/jobs', label: 'Tin tuyển dụng', icon: BriefcaseBusiness },
+  { to: '/employer/candidates', label: 'Tìm ứng viên', icon: UserSearch },
   { to: '/employer/stats', label: 'Theo dõi tuyển dụng', icon: BarChart3 },
   { to: '/employer/payments', label: 'Lịch sử thanh toán', icon: Receipt },
   { to: '/employer/reviews', label: 'Đánh giá', icon: Star },
@@ -126,15 +135,16 @@ export default function App() {
       <Route path="locked" element={<LockedPage />} />
 
       <Route path="student" element={<RequireRole role="student"><DashboardLayout items={STUDENT_NAV} /></RequireRole>}>
-        {/* Trang "Gợi ý cho bạn" đã bỏ: đường dẫn cũ đưa về trang tìm việc */}
-        <Route path="recommended" element={<Navigate to="/jobs" replace />} />
+        <Route path="recommended" element={<RecommendedPage />} />
         <Route path="applications" element={<ApplicationsPage />} />
+        <Route path="viewers" element={<ViewersPage />} />
         <Route path="saved" element={<SavedJobsPage />} />
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="posts/*" element={<Navigate to="/jobs" replace />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="cv-builder" element={<CvBuilderPage />} />
         <Route path="support" element={<Navigate to="/jobs" replace />} />
         <Route path="password" element={<ChangePasswordPage />} />
       </Route>
@@ -143,10 +153,14 @@ export default function App() {
         <Route index element={<EmployerDashboard />} />
         <Route path="jobs" element={<EmployerJobsPage />} />
         <Route path="stats" element={<EmployerStatsPage />} />
+        {/* Trang lịch phỏng vấn đã bỏ (lời mời phỏng vấn gửi qua email, giống TopCV) */}
+        <Route path="interviews" element={<Navigate to="/employer/jobs" replace />} />
         <Route path="payments" element={<EmployerPaymentsPage />} />
         <Route path="jobs/new" element={<JobFormPage />} />
         <Route path="jobs/:id/edit" element={<JobFormPage />} />
         <Route path="jobs/:id/applicants" element={<ApplicantsPage />} />
+        <Route path="candidates" element={<CandidatesPage />} />
+        <Route path="candidates/:id" element={<CandidateDetailPage />} />
         <Route path="profile" element={<CompanyProfilePage />} />
         <Route path="picks" element={<Navigate to="/employer" replace />} />
         <Route path="reviews" element={<ReviewsPage />} />

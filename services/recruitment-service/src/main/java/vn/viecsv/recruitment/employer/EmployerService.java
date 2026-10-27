@@ -281,10 +281,22 @@ public class EmployerService {
         }
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Danh sách ứng viên của một tin. Mở danh sách là nhà tuyển dụng đã xem các hồ sơ trong đó:
+     * hồ sơ đang chờ lần đầu được xem thì ghi nhận và báo cho sinh viên "nhà tuyển dụng đã xem hồ sơ".
+     */
+    @Transactional
     public JobApplicants applicants(Long companyId, Long jobId) {
         Job job = ownJob(companyId, jobId);
         List<Application> found = applications.findByJob_IdAndStatusNotOrderByCreatedAtAsc(jobId, ApplicationStatus.cancelled);
+        Instant now = Instant.now();
+        for (Application a : found) {
+            if (a.getStatus() == ApplicationStatus.pending && a.markViewed(now)) {
+                notifications.notify(a.getStudent().getUserId(), "application_viewed", "Nhà tuyển dụng đã xem hồ sơ của bạn",
+                        job.getCompany().getCompanyName() + " đã xem hồ sơ ứng tuyển vị trí \"" + job.getTitle() + "\".",
+                        "/student/applications");
+            }
+        }
         // Điểm đánh giá của mọi ứng viên hỏi review-service một lần
         Map<Long, RatingClient.Stat> stats = ratings.ofStudents(
                 found.stream().map(a -> a.getStudent().getUserId()).toList());
@@ -322,9 +334,10 @@ public class EmployerService {
             events.publish(Topics.RECRUITMENT_WORK, String.valueOf(a.getId()),
                     new WorkEvent(a.getId(), companyId, company, a.getStudent().getUserId(),
                             a.getStudent().getFullName(), job.getTitle(), a.getReviewedAt()));
-            notifications.notify(a.getStudent().getUserId(), "application_accepted", "Hồ sơ của bạn được nhận",
-                    company + " đã nhận bạn vào vị trí \"" + job.getTitle() + "\". Bạn có thể nhắn tin với nhà tuyển dụng để trao đổi lịch làm việc."
-                            + feedback, "/student/applications");
+            notifications.notify(a.getStudent().getUserId(), "application_accepted", "Chúc mừng, bạn đã được nhận",
+                    company + " đã nhận bạn vào vị trí \"" + job.getTitle() + "\". Hãy chú ý email, điện thoại và tin nhắn"
+                            + " trên ViệcSV để nhà tuyển dụng liên hệ trao đổi lịch làm việc." + feedback,
+                    "/student/applications");
         } else {
             notifications.notify(a.getStudent().getUserId(), "application_rejected", "Hồ sơ chưa phù hợp",
                     company + " chưa chọn hồ sơ của bạn cho vị trí \"" + job.getTitle() + "\"." + feedback
@@ -375,7 +388,8 @@ public class EmployerService {
                 s.getFullName(), s.getEmail(), s.getPhone(), s.getSchool(), s.getMajor(),
                 s.getStudyYear(), s.getCity(), s.getDateOfBirth(), s.getBio(),
                 s.getSkills().stream().map(Skill::getName).toList(), availabilityShifts(s),
-                a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count());
+                a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count(),
+                a.getStage(), a.getInterviewInvitedAt());
     }
 
     /** Tóm tắt lịch rảnh thành các ca: sáng / chiều / tối / đêm. */

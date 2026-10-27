@@ -13,6 +13,7 @@ import { publicApi, studentApi } from '../../lib/endpoints'
 import { daysLeft, deadlineText, formatDate, formatSalary } from '../../lib/format'
 import { APPLICATION_STATUS, EMPLOYMENT_TYPE_LABEL, SALARY_UNIT_LABEL, SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
+import { MatchBox } from '../../components/Match'
 import { CompanyRating } from '../../components/Stars'
 import { missingProfileFields } from '../../lib/profile'
 import { useApi } from '../../lib/useApi'
@@ -414,6 +415,7 @@ export default function JobDetailPage() {
           </article>
 
           <aside className="space-y-6 lg:w-96 lg:shrink-0">
+            <MatchBox jobId={job.id} />
             <section className="card flex flex-col items-center p-6 text-center">
               <Avatar role="employer" userId={company.id} name={company.name} size="lg" />
               <h2 className="mt-3 text-lg font-semibold">{company.name}</h2>

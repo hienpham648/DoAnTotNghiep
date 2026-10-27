@@ -115,6 +115,169 @@ export interface MyApplication {
   // Tên file CV đã gửi kèm lúc ứng tuyển (null nếu không có)
   cvFileName: string | null
   job: Job
+  // Lúc nhà tuyển dụng xem hồ sơ lần đầu (null là chưa xem)
+  viewedAt: string | null
+  // Trạng thái nhà tuyển dụng gắn khi hồ sơ còn chờ: reviewed (đã xem xét), interviewed (đã phỏng vấn)
+  stage: ApplicationStage | null
+  // Lần gần nhất nhà tuyển dụng gửi email mời phỏng vấn
+  interviewInvitedAt: string | null
+  // Cách liên hệ nhà tuyển dụng, chỉ có khi đã được nhận
+  contact: EmployerContact | null
+}
+
+/** Trạng thái nhà tuyển dụng gắn cho hồ sơ đang chờ (giống TopCV). Đã tuyển dụng / đã từ chối nằm ở status. */
+export type ApplicationStage = 'reviewed' | 'interviewed'
+
+export interface EmployerContact {
+  contactName: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+}
+
+/** Một lần nhà tuyển dụng xem hồ sơ (trang "Nhà tuyển dụng xem hồ sơ" của sinh viên). */
+/** Một việc được gợi ý: điểm phù hợp 0–100 và các lý do chính. */
+export interface Recommendation {
+  job: Job
+  score: number
+  reasons: string[]
+}
+
+/** Tùy chỉnh gợi ý của sinh viên: ca muốn làm. */
+export interface JobPrefs {
+  shifts: Shift[]
+}
+
+/**
+ * Danh sách việc làm phù hợp. missing: thông tin còn thiếu làm gợi ý kém chính xác (city, major, shifts);
+ * cold: chưa biết gì về sinh viên nên đang gợi ý tin được xem nhiều;
+ * ai: phần "hợp hồ sơ" được AI (Gemini) so theo nghĩa, false là đang so bằng bảng từ khóa.
+ */
+export interface RecommendationResult {
+  missing: ('city' | 'major' | 'shifts')[]
+  cold: boolean
+  ai: boolean
+  prefs: JobPrefs
+  items: Recommendation[]
+}
+
+/** Độ phù hợp với một tin (trang chi tiết tin): điểm, điểm cộng, điều còn thiếu. */
+export interface JobMatch {
+  jobId: number
+  score: number
+  ai: boolean
+  reasons: string[]
+  gaps: string[]
+}
+
+/** Số liệu đo chất lượng gợi ý (quản trị viên). */
+export interface RecommendationMetrics {
+  shown: number
+  clicked: number
+  applied: number
+  students: number
+}
+
+/** source: application = xem hồ sơ ứng tuyển tin jobId; search = xem qua mục Tìm ứng viên (không có jobId) */
+export interface ProfileViewer {
+  companyId: number
+  companyName: string
+  jobId: number | null
+  jobTitle: string | null
+  viewedAt: string
+  source: 'application' | 'search'
+}
+
+/** Lời mời ứng tuyển nhà tuyển dụng gửi qua mục Tìm ứng viên. open: tin còn nhận hồ sơ */
+export interface JobInvite {
+  companyId: number
+  companyName: string
+  jobId: number
+  jobTitle: string
+  invitedAt: string
+  applied: boolean
+  open: boolean
+}
+
+/** Một sinh viên trong mục Tìm ứng viên. score: mức phù hợp với tin đang chọn (null khi không chọn tin) */
+export interface CandidateCard {
+  studentId: number
+  fullName: string
+  school: string | null
+  major: string | null
+  studyYear: number | null
+  city: string | null
+  skills: string[]
+  shifts: Shift[]
+  hasCv: boolean
+  rating: number | null
+  reviewCount: number
+  score: number | null
+  reasons: string[]
+  applied: boolean
+  viewedAt: string | null
+}
+
+export interface CandidateSearch {
+  items: CandidateCard[]
+  total: number
+  ai: boolean
+  viewsLeft: number
+}
+
+export interface CandidateDetail {
+  studentId: number
+  fullName: string
+  email: string | null
+  phone: string | null
+  school: string | null
+  major: string | null
+  studyYear: number | null
+  city: string | null
+  dateOfBirth: string | null
+  bio: string | null
+  skills: string[]
+  shifts: Shift[]
+  cvFileName: string | null
+  rating: number | null
+  reviewCount: number
+  invites: { jobId: number; jobTitle: string; invitedAt: string }[]
+  appliedJobIds: number[]
+  viewsLeft: number
+}
+
+/** Một dòng trong các mục nhiều dòng của CV (học vấn, kinh nghiệm, hoạt động, chứng chỉ). */
+export interface CvItem {
+  title: string | null
+  subtitle: string | null
+  time: string | null
+  description: string | null
+}
+
+/** Mẫu CV: cổ điển, hiện đại (cột màu bên trái), có ảnh đại diện. */
+export type CvTemplate = 'classic' | 'modern' | 'photo'
+
+/** Nội dung CV soạn trên web (Tạo CV trực tuyến). Mục để trống thì không hiện trên CV. */
+export interface CvContent {
+  template: CvTemplate
+  fullName: string | null
+  position: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  dateOfBirth: string | null
+  objective: string | null
+  education: CvItem[]
+  experience: CvItem[]
+  activities: CvItem[]
+  certificates: CvItem[]
+  skills: string[]
+}
+
+/** Bản nháp CV; savedAt null là chưa lưu lần nào (đang điền sẵn từ hồ sơ). */
+export interface CvDraft {
+  content: CvContent
+  savedAt: string | null
 }
 
 export interface StudentProfile {
@@ -131,6 +294,8 @@ export interface StudentProfile {
   availability: { day: number; shift: Shift }[]
   cvFileName: string | null
   cvUploadedAt: string | null
+  // Cho phép nhà tuyển dụng tìm thấy hồ sơ ở mục Tìm ứng viên
+  searchable: boolean
 }
 
 // Bảng giá đăng tin; freePostAvailable: tài khoản còn lượt đăng tin thường miễn phí
@@ -186,6 +351,8 @@ export interface Applicant {
   // Điểm trung bình các nhà tuyển dụng đã đánh giá sinh viên này (null khi chưa có) và số lượt
   rating: number | null
   reviewCount: number
+  stage: ApplicationStage | null
+  interviewInvitedAt: string | null
 }
 
 export interface EmployerDashboard {
@@ -359,6 +526,10 @@ export interface Review {
   id: number
   direction: 'to_student' | 'to_employer'
   rating: number
+  // Hai tiêu chí chấm riêng (null với đánh giá cũ). to_student: đúng giờ, thái độ;
+  // to_employer: trả lương đúng hẹn, công việc đúng mô tả
+  criterion1: number | null
+  criterion2: number | null
   comment: string | null
   createdAt: string
   authorId: number | null
@@ -366,6 +537,14 @@ export interface Review {
   subjectId: number
   subjectName: string
   context: string
+  // Phản hồi công khai của người bị đánh giá
+  reply: string | null
+  repliedAt: string | null
+  // Đánh giá mù hai chiều: đã công bố (cả hai bên đã đánh giá hoặc hết hạn); chưa thì publishAt là lúc tự công bố
+  published: boolean
+  publishAt: string | null
+  // Đánh giá của nhà tuyển dụng đang tạm giữ vì sinh viên cho biết chưa đi làm
+  held: boolean
   // Đã bị quản trị viên gỡ
   hidden: boolean
   hiddenReason: string | null
@@ -379,10 +558,12 @@ export interface Review {
   reportImages: number
 }
 
-/** Điểm trung bình, số lượt và các đánh giá còn hiển thị về một người. */
+/** Điểm và các đánh giá đang hiển thị về một người. Các điểm là null khi chưa đủ 3 đánh giá. */
 export interface ReviewSummary {
-  average: number
+  average: number | null
   count: number
+  criterion1: number | null
+  criterion2: number | null
   items: Review[]
 }
 
@@ -397,7 +578,40 @@ export interface ReviewEngagement {
   partnerName: string
   context: string
   since: string
+  // Đánh giá được ngay (đã làm xong, còn hạn, không vướng tranh chấp)
   ready: boolean
+  // Ai xác nhận làm xong; null khi chưa
+  doneBy: 'employer' | 'student' | null
+  // Hạn cuối để đánh giá
+  deadline: string | null
+  // Lúc sinh viên được tự xác nhận làm xong (khi nhà tuyển dụng chưa xác nhận)
+  selfConfirmFrom: string | null
+  canSelfConfirm: boolean
+  // Sinh viên bấm "Tôi chưa đi làm" được
+  canDispute: boolean
+  // Bên kia đã đánh giá (chưa cho xem nội dung)
+  partnerReviewed: boolean
+  disputeState: 'pending' | 'worked' | 'not_worked' | null
+  disputeNote: string | null
+  disputeAdminNote: string | null
+}
+
+/** Tranh chấp "đã làm xong": nhà tuyển dụng xác nhận nhưng sinh viên cho biết chưa đi làm. */
+export interface WorkDispute {
+  workId: number
+  companyId: number
+  companyName: string
+  studentId: number
+  studentName: string
+  context: string
+  since: string
+  employerDoneAt: string | null
+  disputedAt: string
+  disputeNote: string
+  result: 'worked' | 'not_worked' | null
+  resolvedAt: string | null
+  adminNote: string | null
+  employerReview: Review | null
 }
 
 /** Trang "Đánh giá": đánh giá nhận được, các lần làm việc chờ đánh giá, đánh giá đã viết. */

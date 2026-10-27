@@ -97,14 +97,14 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
 /** Thẻ việc làm gọn: lưới 3 cột ở trang chủ, cột "Việc làm tương tự" ở trang chi tiết tin. */
 export function CompactJobCard({ job }: { job: Job }) {
   return (
-    <article className="card flex min-w-0 flex-col p-4 transition-shadow hover:shadow-md">
+    <article className="card flex h-full min-w-0 flex-col p-4 transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between gap-2">
         <Link to={`/jobs/${job.id}`} className="truncate font-semibold text-slate-900 hover:text-brand-700" title={job.title}>
           {job.title}
         </Link>
         <div className="-m-2 shrink-0"><SaveButton jobId={job.id} /></div>
       </div>
-      <div className="mt-2 flex gap-3">
+      <div className="mt-2 mb-3 flex gap-3">
         <Avatar role="employer" userId={job.companyId} name={job.companyName} />
         <div className="min-w-0 text-sm">
           <p className="truncate text-slate-500">{job.companyName}</p>
@@ -116,11 +116,12 @@ export function CompactJobCard({ job }: { job: Job }) {
           </p>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
-        <span className="flex min-w-0 flex-wrap gap-1.5">
+      {/* Nhãn luôn trên một dòng (ngành nghề dài thì cắt bớt) để các thẻ cao bằng nhau */}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
+        <span className="flex min-w-0 gap-1.5 whitespace-nowrap">
           <TierTag tier={job.tier} />
-          <Chip>{job.category}</Chip>
-          <Chip>{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</Chip>
+          <span className="min-w-0 truncate rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600" title={job.category}>{job.category}</span>
+          <span className="shrink-0"><Chip>{EMPLOYMENT_TYPE_LABEL[job.employmentType]}</Chip></span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1.5 text-slate-600">
           <Clock className="h-4 w-4 text-slate-400" />{deadlineText(job.deadline)}

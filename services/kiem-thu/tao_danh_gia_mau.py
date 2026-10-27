@@ -54,12 +54,12 @@ for student, company, by_employer, by_student, reporter, reason in CASES:
     # Nhà tuyển dụng xác nhận đã làm xong thì hai bên mới đánh giá được
     assert call('POST', '/api/employer/reviews/confirm', em, {'applicationId': app_id, 'pickId': None})[0] == 200
     status, r1 = call('POST', '/api/employer/reviews', em,
-                      {'applicationId': app_id, 'pickId': None, 'rating': by_employer[0], 'comment': by_employer[1]})
+                      {'applicationId': app_id, 'pickId': None, 'rating': by_employer[0], 'criterion1': by_employer[0], 'criterion2': by_employer[0], 'comment': by_employer[1]})
     assert status == 201, (status, r1)
     target = r1
     if by_student:
         status, r2 = call('POST', '/api/student/reviews', st,
-                          {'applicationId': app_id, 'pickId': None, 'rating': by_student[0], 'comment': by_student[1]})
+                          {'applicationId': app_id, 'pickId': None, 'rating': by_student[0], 'criterion1': by_student[0], 'criterion2': by_student[0], 'comment': by_student[1]})
         assert status == 201, (status, r2)
         if reporter == 'employer':
             target = r2

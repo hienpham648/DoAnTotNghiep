@@ -39,11 +39,14 @@ public class EmployerController {
     private final EmployerService service;
     private final EmployerStatsService statsService;
     private final FileStorage storage;
+    private final ApplicationStageService stages;
 
-    public EmployerController(EmployerService service, EmployerStatsService statsService, FileStorage storage) {
+    public EmployerController(EmployerService service, EmployerStatsService statsService, FileStorage storage,
+                              ApplicationStageService stages) {
         this.service = service;
         this.statsService = statsService;
         this.storage = storage;
+        this.stages = stages;
     }
 
     private static Long me(Jwt jwt) {
@@ -105,6 +108,20 @@ public class EmployerController {
     public ResponseEntity<Resource> applicantCv(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         Application a = service.applicationWithCv(me(jwt), id);
         return FileDownload.pdf(storage.load(a.getCvFileKey()), a.getCvFileName());
+    }
+
+    /** Gắn trạng thái cho hồ sơ đang chờ: reviewed (đã xem xét) hoặc interviewed (đã phỏng vấn). */
+    @PostMapping("/applications/{id}/stage")
+    public ApplicationStageService.Progress stage(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                                  @RequestBody ApplicationStageService.StageRequest req) {
+        return stages.changeStage(me(jwt), id, req);
+    }
+
+    /** Gửi email mời phỏng vấn do nhà tuyển dụng tự soạn tới ứng viên. */
+    @PostMapping("/applications/{id}/interview-invite")
+    public ApplicationStageService.Progress invite(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                                   @RequestBody ApplicationStageService.InviteRequest req) {
+        return stages.invite(me(jwt), id, req);
     }
 
     @PostMapping("/applications/{id}/review")

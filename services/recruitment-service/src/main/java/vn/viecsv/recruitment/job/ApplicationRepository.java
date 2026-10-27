@@ -35,6 +35,9 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             where a.job.company.userId = :companyId group by a.job.id, a.status""")
     List<Object[]> countByJobAndStatus(@Param("companyId") Long companyId);
 
+    /** Các đơn của một sinh viên đã được nhà tuyển dụng xem, mới xem trước (trang "Nhà tuyển dụng xem hồ sơ"). */
+    List<Application> findByStudent_UserIdAndViewedAtIsNotNullOrderByViewedAtDesc(Long studentId);
+
     /** Số đơn (chưa hủy) theo ngành nghề, cho thống kê của quản trị viên. */
     @Query("""
             select a.job.category.name, count(a) from Application a

@@ -64,6 +64,22 @@ public class Review {
 
     private String comment;
 
+    /**
+     * Hai tiêu chí chấm riêng, 1–5 sao; null với đánh giá viết trước khi có tiêu chí.
+     * to_student: đúng giờ, thái độ. to_employer: trả lương đúng hẹn, công việc đúng mô tả.
+     */
+    @Column(name = "criterion1")
+    private Short criterion1;
+
+    @Column(name = "criterion2")
+    private Short criterion2;
+
+    /** Phản hồi công khai của người bị đánh giá, viết một lần, không sửa */
+    private String reply;
+
+    @Column(name = "replied_at")
+    private Instant repliedAt;
+
     /** Quản trị viên đã gỡ: không hiển thị, không tính vào điểm trung bình */
     @Column(nullable = false)
     private boolean hidden;
@@ -101,7 +117,8 @@ public class Review {
     protected Review() {
     }
 
-    public Review(ReviewDirection direction, Work work, int rating, String comment, Instant createdAt) {
+    public Review(ReviewDirection direction, Work work, int rating, int criterion1, int criterion2, String comment,
+                  Instant createdAt) {
         this.direction = direction;
         this.work = work;
         this.company = work.getCompany();
@@ -112,8 +129,15 @@ public class Review {
             this.pickId = work.getSourceId();
         }
         this.rating = (short) rating;
+        this.criterion1 = (short) criterion1;
+        this.criterion2 = (short) criterion2;
         this.comment = comment;
         this.createdAt = createdAt;
+    }
+
+    public void reply(String text, Instant now) {
+        this.reply = text;
+        this.repliedAt = now;
     }
 
     public void hide(Long adminId, String reason, Instant now) {
@@ -168,6 +192,10 @@ public class Review {
     public Work getWork() { return work; }
     public int getRating() { return rating; }
     public String getComment() { return comment; }
+    public Integer getCriterion1() { return criterion1 == null ? null : criterion1.intValue(); }
+    public Integer getCriterion2() { return criterion2 == null ? null : criterion2.intValue(); }
+    public String getReply() { return reply; }
+    public Instant getRepliedAt() { return repliedAt; }
     public boolean isHidden() { return hidden; }
     public String getHiddenReason() { return hiddenReason; }
     public String getReportReason() { return reportReason; }

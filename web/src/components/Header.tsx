@@ -25,8 +25,10 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 
 // Mục con của "Quản lý việc làm": các trang của sinh viên (khách bấm vào sẽ được đưa sang đăng nhập)
 const JOB_MANAGE_LINKS = [
+  { to: '/student/recommended', label: 'Việc làm phù hợp' },
   { to: '/student/applications', label: 'Việc làm đã ứng tuyển' },
   { to: '/student/saved', label: 'Việc làm đã lưu' },
+  { to: '/student/viewers', label: 'Lượt xem hồ sơ' },
 ]
 
 /** Menu "Việc làm" cạnh logo: bấm để mở, bấm ra ngoài / nhấn Esc / chuyển trang thì đóng. */
@@ -151,6 +153,7 @@ export default function Header() {
             <NavLink to="/" end className={navCls}>Trang chủ</NavLink>
             <JobsMenu />
             <GuideMenu />
+            {user?.role === 'employer' && <NavLink to="/employer/candidates" className={navCls}>Tìm ứng viên</NavLink>}
           </nav>
         )}
 

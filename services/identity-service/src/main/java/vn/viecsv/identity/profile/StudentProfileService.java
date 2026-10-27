@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.identity.events.IdentityEvents;
+import vn.viecsv.identity.events.Notifications;
 import vn.viecsv.identity.profile.ProfileDtos.ProfileResponse;
 import vn.viecsv.identity.profile.ProfileDtos.ProfileUpdateRequest;
 import vn.viecsv.identity.profile.ProfileDtos.Slot;
@@ -34,9 +35,11 @@ public class StudentProfileService {
     private final SkillRepository skills;
     private final Cities cities;
     private final IdentityEvents events;
+    private final Notifications notifications;
 
     public StudentProfileService(StudentProfileRepository profiles, UserRepository users, SkillRepository skills,
-                                 Cities cities, IdentityEvents events) {
+                                 Cities cities, IdentityEvents events, Notifications notifications) {
+        this.notifications = notifications;
         this.profiles = profiles;
         this.users = users;
         this.skills = skills;
@@ -52,6 +55,7 @@ public class StudentProfileService {
     @Transactional
     public ProfileResponse updateProfile(Long studentId, ProfileUpdateRequest req) {
         StudentProfile p = profile0(studentId);
+        boolean wasComplete = p.missingForApplying().isEmpty();
         p.updateInfo(req.fullName().trim(), blankToNull(req.phone()), req.dateOfBirth(), blankToNull(req.school()),
                 blankToNull(req.major()), req.studyYear(), cities.optional(req.city()), blankToNull(req.bio()));
         // Kỹ năng: dùng lại kỹ năng đã có trong danh mục (không phân biệt hoa thường), chưa có thì thêm mới
@@ -69,6 +73,26 @@ public class StudentProfileService {
             req.availability().forEach(s -> p.getAvailability().add(new Availability(s.day(), WorkShift.valueOf(s.shift()))));
         }
         events.accountChanged(user(studentId));
+        // Hồ sơ vừa đủ thông tin: báo cho sinh viên biết nhà tuyển dụng đã tìm thấy hồ sơ (và cách tắt)
+        if (!wasComplete && p.missingForApplying().isEmpty() && p.isSearchable()) {
+            notifications.notify("ProfileDiscoverable", studentId, "profile_discoverable",
+                    "Nhà tuyển dụng đã có thể tìm thấy hồ sơ của bạn",
+                    "Hồ sơ của bạn đã đủ thông tin nên hiện ở mục Tìm ứng viên của các nhà tuyển dụng đã xác minh: họ xem được "
+                            + "hồ sơ, CV, số điện thoại, email và có thể mời bạn ứng tuyển. Không muốn thì tắt ô \"Cho phép nhà "
+                            + "tuyển dụng tìm thấy hồ sơ\" ở trang Hồ sơ.",
+                    "/student/profile");
+        }
+        return toResponse(p);
+    }
+
+    /** Bật / tắt cho nhà tuyển dụng tìm thấy hồ sơ ở mục Tìm ứng viên. */
+    @Transactional
+    public ProfileResponse setSearchable(Long studentId, boolean searchable) {
+        StudentProfile p = profile0(studentId);
+        if (p.isSearchable() != searchable) {
+            p.setSearchable(searchable);
+            events.accountChanged(user(studentId));
+        }
         return toResponse(p);
     }
 
@@ -91,7 +115,7 @@ public class StudentProfileService {
                 .toList();
         return new ProfileResponse(p.getFullName(), email, p.getPhone(), p.getDateOfBirth(), p.getSchool(),
                 p.getMajor(), p.getStudyYear(), p.getCity(), p.getBio(), skillNames, slots, p.getCvFileName(),
-                p.getCvUploadedAt());
+                p.getCvUploadedAt(), p.isSearchable());
     }
 
     private static String blankToNull(String s) {

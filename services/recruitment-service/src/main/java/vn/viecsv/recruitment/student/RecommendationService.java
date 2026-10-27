@@ -1,158 +1,384 @@
 package vn.viecsv.recruitment.student;
 
 import java.text.Normalizer;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.recruitment.job.Application;
 import vn.viecsv.recruitment.job.ApplicationRepository;
 import vn.viecsv.recruitment.job.Job;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
+import vn.viecsv.recruitment.job.JobEnums.JobShift;
+import vn.viecsv.recruitment.job.JobEnums.JobStatus;
 import vn.viecsv.recruitment.job.JobRepository;
 import vn.viecsv.recruitment.job.JobSearch;
+import vn.viecsv.recruitment.job.SavedJob;
+import vn.viecsv.recruitment.job.SavedJobRepository;
 import vn.viecsv.recruitment.user.Skill;
 import vn.viecsv.recruitment.user.StudentProfile;
 import vn.viecsv.recruitment.user.StudentProfileRepository;
 
 /**
- * Gợi ý việc làm phù hợp cho sinh viên (chức năng mở rộng "gợi ý việc làm thông minh").
+ * Gợi ý việc làm thông minh cho sinh viên (chức năng mở rộng của đề tài).
  *
- * Chấm điểm theo quy tắc, không dùng AI, để giải thích được vì sao một việc được gợi ý:
- *   điểm = 50% cùng thành phố + 50% hợp ngành học / kỹ năng.
- * Thông tin nào sinh viên chưa điền thì tiêu chí đó tính nửa điểm (không cộng, không trừ),
- * và báo lại để sinh viên bổ sung.
- * Không gợi ý việc ở thành phố khác (khi sinh viên đã điền thành phố),
- * vì việc bán thời gian ở thành phố khác thì sinh viên không đi làm được.
- * Thời gian làm việc (ca, số buổi mỗi tuần) nhà tuyển dụng ghi trong tin, sinh viên tự đối chiếu.
+ * Điểm thang 100 = ngành nghề (50) + thành phố (30) + ca làm (20).
+ * - Ngành nghề: lấy mức cao hơn của hai phần.
+ *   (a) Hợp hồ sơ: Gemini (AI) so độ gần về nghĩa giữa ngành học, kỹ năng của sinh viên và nội dung tin (embedding),
+ *       nên hiểu được cả khi hai bên không có chữ nào trùng. Chưa có vector (Gemini lỗi, hết hạn mức, tin mới chưa
+ *       kịp tính) thì so bằng bảng từ khóa ngành học / kỹ năng → ngành nghề.
+ *   (b) Đã quan tâm: ngành của các tin sinh viên đã xem, lưu, ứng tuyển trong 30 ngày (bấm "Không quan tâm" thì trừ).
+ * - Thành phố: cùng thành phố đang ở; khác thành phố thì không gợi ý (việc bán thời gian ở xa không đi làm được).
+ * - Ca làm: tin có ca sinh viên chọn ở "Tùy chỉnh gợi ý".
+ * Tiêu chí nào sinh viên chưa điền thì tính nửa điểm. Loại tin trả phí không được cộng điểm.
  */
 @Service
 public class RecommendationService {
 
-    private static final double W_CITY = 0.50;
-    private static final double W_FIELD = 0.50;
+    private static final int W_CATEGORY = 50;
+    private static final int W_CITY = 30;
+    private static final int W_SHIFT = 20;
+
     private static final int MIN_SCORE = 40;
-    private static final int MAX_ITEMS = 20;
+    private static final int MAX_ITEMS = 30;
+    /** Chỉ tính những việc đã xem, lưu, ứng tuyển trong chừng này ngày. */
+    private static final Duration BEHAVIOR_WINDOW = Duration.ofDays(30);
+    /**
+     * Quy độ gần về nghĩa (cosine của hai vector Gemini) ra điểm 0..1: từ 0,68 trở lên là rất hợp, từ 0,52 trở xuống
+     * là không liên quan. Hai mốc đo bằng gemini-embedding-2 trên dữ liệu thử ngày 23/10/2026 (việc đúng ngành
+     * khoảng 0,6–0,78, việc không liên quan khoảng 0,48–0,58).
+     */
+    private static final double SIM_LOW = 0.52, SIM_HIGH = 0.68;
 
     /**
-     * Từ khóa (viết thường, bỏ dấu) cho biết ngành học / kỹ năng liên quan tới từng ngành nghề.
-     * Muốn gợi ý chính xác hơn thì bổ sung từ khóa ở đây.
+     * Bảng từ khóa (viết thường, bỏ dấu): ngành học / kỹ năng nào hợp ngành nghề nào. Dùng khi chưa có vector Gemini.
+     * Ngành nghề mới thêm vào danh mục thì bổ sung từ khóa ở đây.
      */
-    private static final Map<String, List<String>> CATEGORY_KEYWORDS = Map.of(
-            "Gia sư, trợ giảng", List.of("su pham", "giao duc", "ngon ngu", "tieng anh", "anh van", "toan",
-                    "vat ly", "hoa hoc", "van hoc", "day kem", "gia su", "tro giang"),
-            "Bán hàng", List.of("kinh doanh", "thuong mai", "marketing", "ban hang", "ban le",
-                    "cham soc khach hang", "tai chinh"),
-            "Phục vụ, F&B", List.of("du lich", "nha hang", "khach san", "am thuc", "pha che", "phuc vu",
-                    "dich vu", "barista"),
-            "Văn phòng, nội dung", List.of("bao chi", "truyen thong", "van hoc", "marketing", "ngon ngu",
-                    "cong nghe thong tin", "tin hoc", "viet noi dung", "thiet ke", "ke toan", "code", "lap trinh"),
-            "Kho vận", List.of("logistics", "van tai", "chuoi cung ung", "kho", "xuat nhap khau"),
-            "Sự kiện", List.of("su kien", "du lich", "truyen thong", "marketing", "to chuc su kien"));
+    private static final Map<String, List<String>> CATEGORY_KEYWORDS = Map.ofEntries(
+            Map.entry("Gia sư, trợ giảng", List.of("su pham", "giao duc", "ngon ngu", "tieng anh", "anh van", "toan",
+                    "vat ly", "hoa hoc", "van hoc", "day kem", "gia su", "tro giang")),
+            Map.entry("Bán hàng", List.of("kinh doanh", "thuong mai", "marketing", "ban hang", "ban le",
+                    "cham soc khach hang", "tai chinh", "quan tri")),
+            Map.entry("Phục vụ, F&B", List.of("du lich", "nha hang", "khach san", "am thuc", "phuc vu", "dich vu")),
+            Map.entry("Văn phòng, nội dung", List.of("bao chi", "truyen thong", "van hoc", "ngon ngu", "tin hoc",
+                    "viet noi dung", "ke toan", "hanh chinh", "van phong", "word", "excel")),
+            Map.entry("Kho vận", List.of("logistics", "van tai", "chuoi cung ung", "kho", "xuat nhap khau")),
+            Map.entry("Sự kiện", List.of("su kien", "du lich", "truyen thong", "marketing", "to chuc su kien", "mc")),
+            Map.entry("Giao hàng", List.of("logistics", "van tai", "giao hang", "xe may", "shipper")),
+            Map.entry("Chăm sóc khách hàng", List.of("cham soc khach hang", "giao tiep", "quan tri", "dich vu",
+                    "tu van", "telesales")),
+            Map.entry("Chụp và chỉnh sửa ảnh", List.of("nhiep anh", "chup anh", "photoshop", "lightroom", "thiet ke",
+                    "my thuat")),
+            Map.entry("Chỉnh sửa video", List.of("video", "premiere", "capcut", "dung phim", "truyen thong da phuong tien",
+                    "after effects")),
+            Map.entry("Thu ngân", List.of("ke toan", "tai chinh", "ngan hang", "thu ngan", "kinh te")),
+            Map.entry("Pha chế", List.of("pha che", "barista", "nha hang", "khach san", "am thuc")),
+            Map.entry("Tiếp thị, phát tờ rơi", List.of("marketing", "kinh doanh", "tiep thi", "quang cao")),
+            Map.entry("Nhập liệu", List.of("tin hoc", "excel", "nhap lieu", "ke toan", "van phong", "cong nghe thong tin")),
+            Map.entry("Thiết kế đồ họa", List.of("thiet ke", "do hoa", "my thuat", "photoshop", "illustrator", "figma",
+                    "canva")),
+            Map.entry("Lập trình, IT", List.of("cong nghe thong tin", "khoa hoc may tinh", "ky thuat phan mem", "lap trinh",
+                    "code", "tin hoc", "he thong thong tin", "java", "python", "web")),
+            Map.entry("Marketing, mạng xã hội", List.of("marketing", "truyen thong", "quang cao", "mang xa hoi",
+                    "facebook", "tiktok", "content", "seo")),
+            Map.entry("Livestream, bán hàng online", List.of("livestream", "ban hang online", "thuong mai dien tu",
+                    "marketing", "tiktok", "shopee")),
+            Map.entry("Dịch thuật, ngoại ngữ", List.of("ngon ngu", "tieng anh", "anh van", "tieng trung", "tieng nhat",
+                    "tieng han", "bien dich", "phien dich", "dich thuat")),
+            Map.entry("Dọn dẹp, giúp việc theo giờ", List.of("don dep", "giup viec", "ve sinh")),
+            Map.entry("Bảo vệ, trông giữ xe", List.of("bao ve", "giu xe", "an ninh")));
 
+    private static final Map<JobShift, String> SHIFT_NAMES = Map.of(JobShift.morning, "sáng", JobShift.afternoon, "chiều",
+            JobShift.evening, "tối", JobShift.night, "đêm");
+
+    /** Một việc được gợi ý: điểm phù hợp (0–100) và các lý do chính. */
     public record Recommendation(JobSummary job, int score, List<String> reasons) {
     }
 
-    /** missing: thông tin hồ sơ còn thiếu làm gợi ý kém chính xác (city, major). */
-    public record Result(List<String> missing, List<Recommendation> items) {
+    /**
+     * @param missing thông tin còn thiếu làm gợi ý kém chính xác: city, major, shifts
+     * @param cold    chưa biết gì về sinh viên (hồ sơ trống, chưa có hành vi): đang gợi ý tin được xem nhiều
+     * @param ai      phần "hợp hồ sơ" đang được Gemini so theo nghĩa (false: đang dùng bảng từ khóa)
+     * @param prefs   tùy chỉnh gợi ý hiện tại
+     */
+    public record Result(List<String> missing, boolean cold, boolean ai, JobPreferences.Prefs prefs,
+                         List<Recommendation> items) {
+    }
+
+    /** Độ phù hợp của một tin cụ thể (trang chi tiết tin): điểm, điểm cộng và điều còn thiếu. */
+    public record Match(Long jobId, int score, boolean ai, List<String> reasons, List<String> gaps) {
     }
 
     private final StudentProfileRepository profiles;
     private final JobRepository jobs;
     private final ApplicationRepository applications;
+    private final SavedJobRepository savedJobs;
+    private final JobInteractions interactions;
+    private final JobPreferences preferences;
+    private final JobEmbeddings embeddings;
 
-    public RecommendationService(StudentProfileRepository profiles, JobRepository jobs,
-                                 ApplicationRepository applications) {
+    public RecommendationService(StudentProfileRepository profiles, JobRepository jobs, ApplicationRepository applications,
+                                 SavedJobRepository savedJobs, JobInteractions interactions, JobPreferences preferences,
+                                 JobEmbeddings embeddings) {
         this.profiles = profiles;
         this.jobs = jobs;
         this.applications = applications;
+        this.savedJobs = savedJobs;
+        this.interactions = interactions;
+        this.preferences = preferences;
+        this.embeddings = embeddings;
+    }
+
+    // ---------------------------------------------------------------- danh sách gợi ý
+
+    /** Danh sách việc làm phù hợp, điểm cao trước. Ghi lại các tin đã gợi ý để đo tỉ lệ bấm. */
+    @Transactional
+    public Result recommend(Long studentId, int limit) {
+        Context ctx = context(studentId);
+        List<Job> open = jobs.findAll(JobSearch.open(LocalDate.now())).stream()
+                .filter(j -> !ctx.applied().contains(j.getId()) && !ctx.dismissed().contains(j.getId()))
+                // Khác thành phố thì không gợi ý (khi sinh viên đã điền thành phố)
+                .filter(j -> ctx.city() == null || ctx.city().equals(j.getCity()))
+                .toList();
+        Map<Long, float[]> vectors = ctx.vector() == null ? Map.of() : embeddings.jobVectors(open.stream().map(Job::getId).toList());
+        List<Recommendation> items = open.stream()
+                .map(j -> score(j, ctx, vectors.get(j.getId())))
+                .filter(s -> ctx.cold() || s.score() >= MIN_SCORE)
+                // Điểm bằng nhau thì tin được xem nhiều hơn, rồi tin mới hơn đứng trước
+                .sorted(Comparator.comparingInt(Scored::score).reversed()
+                        .thenComparing(Comparator.comparingInt((Scored s) -> s.job().getViewCount()).reversed())
+                        .thenComparing(Comparator.comparing((Scored s) -> s.job().getCreatedAt()).reversed()))
+                .limit(Math.min(Math.max(limit, 1), MAX_ITEMS))
+                .map(s -> new Recommendation(JobSummary.from(s.job()), s.score(),
+                        ctx.cold() ? List.of("Được nhiều sinh viên xem") : s.reasons()))
+                .toList();
+        interactions.recordShown(studentId, items.stream().map(r -> r.job().id()).toList());
+        return new Result(ctx.missing(), ctx.cold(), !vectors.isEmpty(), ctx.prefs(), items);
+    }
+
+    /** Độ phù hợp của sinh viên với một tin, kèm điều còn thiếu (ví dụ tin yêu cầu CV mà chưa có CV). */
+    @Transactional
+    public Match match(Long studentId, Long jobId) {
+        Job job = jobs.findById(jobId).filter(j -> j.getStatus() == JobStatus.approved || j.getStatus() == JobStatus.closed)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
+        Context ctx = context(studentId);
+        float[] v = ctx.vector() == null ? null : embeddings.jobVectors(List.of(jobId)).get(jobId);
+        Scored s = score(job, ctx, v);
+        return new Match(jobId, s.score(), v != null, s.reasons(), s.gaps());
+    }
+
+    @Transactional
+    public void dismiss(Long studentId, Long jobId) {
+        requireJob(jobId);
+        interactions.record(studentId, jobId, JobInteractions.DISMISS);
+    }
+
+    @Transactional
+    public void undoDismiss(Long studentId, Long jobId) {
+        interactions.undoDismiss(studentId, jobId);
+    }
+
+    /** Sinh viên bấm vào một tin từ danh sách gợi ý. */
+    @Transactional
+    public void click(Long studentId, Long jobId) {
+        requireJob(jobId);
+        interactions.record(studentId, jobId, JobInteractions.CLICK);
     }
 
     @Transactional(readOnly = true)
-    public Result recommend(Long studentId) {
-        StudentProfile p = profiles.findById(studentId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ sinh viên."));
-
-        String city = p.getCity();
-        // Ngành học và từng kỹ năng, viết thường bỏ dấu để dò từ khóa
-        String major = p.getMajor();
-        List<String> skillNames = p.getSkills().stream().map(Skill::getName).toList();
-        Profile profile = new Profile(city, major, major == null ? "" : normalize(major), skillNames);
-
-        List<String> missing = new ArrayList<>();
-        if (city == null) missing.add("city");
-        if (p.getMajor() == null) missing.add("major");
-
-        // Bỏ các tin sinh viên đã ứng tuyển (đơn chưa hủy)
-        Set<Long> applied = applications.findByStudent_UserIdOrderByCreatedAtDesc(studentId).stream()
-                .filter(a -> a.getStatus() != ApplicationStatus.cancelled)
-                .map(a -> a.getJob().getId())
-                .collect(Collectors.toSet());
-
-        List<Recommendation> items = jobs.findAll(JobSearch.open(LocalDate.now())).stream()
-                .filter(j -> !applied.contains(j.getId()))
-                .map(j -> score(j, profile))
-                .filter(r -> r != null && r.score() >= MIN_SCORE)
-                .sorted(Comparator.comparingInt(Recommendation::score).reversed()
-                        .thenComparing(r -> r.job().deadline()))
-                .limit(MAX_ITEMS)
-                .toList();
-        return new Result(missing, items);
+    public JobPreferences.Prefs preferences(Long studentId) {
+        return preferences.get(studentId);
     }
 
-    /** Thông tin hồ sơ dùng để chấm điểm (chuẩn bị một lần, dùng cho mọi tin). */
-    private record Profile(String city, String major, String majorNorm, List<String> skills) {
+    @Transactional
+    public JobPreferences.Prefs savePreferences(Long studentId, JobPreferences.Prefs prefs) {
+        profile(studentId);
+        try {
+            return preferences.save(studentId, prefs);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Ca làm không hợp lệ.");
+        }
     }
 
-    /** Chấm điểm một tin; trả null nếu không gợi ý (khác thành phố). */
-    private Recommendation score(Job job, Profile p) {
-        List<String> reasons = new ArrayList<>();
+    // ---------------------------------------------------------------- dữ liệu về sinh viên
 
-        // 1. Thành phố: khác thành phố thì không gợi ý
-        double cityScore;
-        if (p.city() == null) {
-            cityScore = 0.5;
-        } else if (p.city().equals(job.getCity())) {
-            cityScore = 1;
-            reasons.add("Ở " + p.city());
-        } else {
-            return null;
+    /**
+     * Mọi thứ biết về sinh viên, chuẩn bị một lần rồi dùng để chấm mọi tin.
+     *
+     * @param vector      vector Gemini của ngành học, kỹ năng (null: không có, so bằng bảng từ khóa)
+     * @param profileCats ngành nghề hợp hồ sơ theo bảng từ khóa → lý do ("Hợp ngành học …", "Có kỹ năng …")
+     * @param interest    mức đã quan tâm từng ngành nghề trong 30 ngày, 0..1 (ngành quan tâm nhiều nhất là 1)
+     */
+    private record Context(String city, boolean hasProfile, boolean hasCv, float[] vector, JobPreferences.Prefs prefs,
+                           Set<JobShift> shifts, Map<String, String> profileCats, Map<Integer, Double> interest,
+                           Set<Long> applied, Set<Long> dismissed, List<String> missing, boolean cold) {
+    }
+
+    private Context context(Long studentId) {
+        StudentProfile p = profile(studentId);
+        Instant since = Instant.now().minus(BEHAVIOR_WINDOW);
+        List<String> skills = p.getSkills().stream().map(Skill::getName).toList();
+        boolean hasProfile = p.getMajor() != null || !skills.isEmpty();
+        Map<String, String> profileCats = keywordCategories(p.getMajor(), skills);
+
+        // Đã quan tâm: mỗi tin đã xem, lưu, ứng tuyển trong 30 ngày tính một lượt cho ngành của tin; "Không quan tâm" trừ một
+        Map<Long, Integer> signals = new HashMap<>();
+        Set<Long> applied = new HashSet<>();
+        for (Application a : applications.findByStudent_UserIdOrderByCreatedAtDesc(studentId)) {
+            if (a.getStatus() != ApplicationStatus.cancelled) {
+                applied.add(a.getJob().getId());
+            }
+            if (a.getCreatedAt().isAfter(since)) signals.merge(a.getJob().getId(), 1, Integer::sum);
+        }
+        for (SavedJob s : savedJobs.findByIdStudentIdOrderByCreatedAtDesc(studentId)) {
+            if (s.getCreatedAt().isAfter(since)) signals.merge(s.getId().jobId(), 1, Integer::sum);
+        }
+        Set<Long> dismissed = new HashSet<>();
+        for (JobInteractions.Interaction i : interactions.of(studentId)) {
+            boolean dismiss = JobInteractions.DISMISS.equals(i.kind());
+            if (dismiss) dismissed.add(i.jobId());
+            if (i.lastAt().isAfter(since)) signals.merge(i.jobId(), dismiss ? -1 : 1, Integer::sum);
+        }
+        Map<Integer, Integer> byCategory = new HashMap<>();
+        if (!signals.isEmpty()) {
+            for (Job j : jobs.findAllById(signals.keySet())) {
+                byCategory.merge(j.getCategory().getId(), signals.get(j.getId()), Integer::sum);
+            }
+        }
+        int max = byCategory.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        Map<Integer, Double> interest = new HashMap<>();
+        if (max > 0) {
+            byCategory.forEach((cat, n) -> interest.put(cat, Math.max(0, n) / (double) max));
         }
 
-        // 2. Ngành học / kỹ năng: có từ khóa của ngành nghề tin này. Ghi rõ khớp ngành nào hay kỹ năng nào.
-        double field;
-        if (p.major() == null && p.skills().isEmpty()) {
-            field = 0.5;
+        JobPreferences.Prefs prefs = preferences.get(studentId);
+        List<String> missing = new ArrayList<>();
+        if (p.getCity() == null) missing.add("city");
+        if (!hasProfile) missing.add("major");
+        if (prefs.shifts().isEmpty()) missing.add("shifts");
+        boolean cold = p.getCity() == null && !hasProfile && interest.isEmpty();
+        return new Context(p.getCity(), hasProfile, p.getCvKey() != null, embeddings.studentVector(p), prefs,
+                prefs.shiftSet(), profileCats, interest, applied, dismissed, missing, cold);
+    }
+
+    /** Quy độ gần về nghĩa (cosine) ra mức hợp 0..1. Dùng chung với mục Tìm ứng viên của nhà tuyển dụng. */
+    public static double semanticFit(double similarity) {
+        return Math.max(0, Math.min(1, (similarity - SIM_LOW) / (SIM_HIGH - SIM_LOW)));
+    }
+
+    /** Bảng từ khóa: ngành nghề nào hợp ngành học / kỹ năng (dùng khi chưa có vector Gemini). */
+    public static Map<String, String> keywordCategories(String major, List<String> skills) {
+        String majorNorm = major == null ? "" : normalize(major);
+        List<String> skillsNorm = skills.stream().map(RecommendationService::normalize).toList();
+        Map<String, String> result = new HashMap<>();
+        CATEGORY_KEYWORDS.forEach((cat, keywords) -> {
+            if (!majorNorm.isEmpty() && keywords.stream().anyMatch(majorNorm::contains)) {
+                result.put(cat, "Hợp ngành học " + major);
+                return;
+            }
+            for (int i = 0; i < skills.size(); i++) {
+                String s = skillsNorm.get(i);
+                if (keywords.stream().anyMatch(k -> s.contains(k) || k.contains(s) && s.length() >= 3)) {
+                    result.put(cat, "Có kỹ năng " + skills.get(i));
+                    return;
+                }
+            }
+        });
+        return result;
+    }
+
+    // ---------------------------------------------------------------- chấm điểm một tin
+
+    private record Scored(Job job, int score, List<String> reasons, List<String> gaps) {
+    }
+
+    /** jobVector: vector Gemini của tin (null: chưa có, so bằng bảng từ khóa). */
+    private Scored score(Job job, Context ctx, float[] jobVector) {
+        List<String> reasons = new ArrayList<>();
+        List<String> gaps = new ArrayList<>();
+        String cat = job.getCategory().getName();
+
+        // 1. Ngành nghề: mức cao hơn giữa "hợp hồ sơ" và "đã quan tâm"
+        double fit;
+        if (!ctx.hasProfile()) {
+            fit = 0.5;
+        } else if (ctx.vector() != null && jobVector != null) {
+            double sim = GeminiEmbeddings.dot(ctx.vector(), jobVector);
+            fit = semanticFit(sim);
+            if (fit >= 0.5) reasons.add("AI: hợp ngành học, kỹ năng của bạn");
         } else {
-            List<String> keywords = CATEGORY_KEYWORDS.getOrDefault(job.getCategory().getName(), List.of());
-            String matchedSkill = p.skills().stream()
-                    .filter(s -> keywords.stream().anyMatch(normalize(s)::contains))
-                    .findFirst().orElse(null);
-            if (keywords.stream().anyMatch(p.majorNorm()::contains)) {
-                field = 1;
-                reasons.add("Hợp ngành " + p.major());
-            } else if (matchedSkill != null) {
-                field = 1;
-                reasons.add("Có kỹ năng " + matchedSkill);
+            String why = ctx.profileCats().get(cat);
+            fit = why != null ? 1 : 0;
+            if (why != null) reasons.add(why);
+        }
+        double interest = ctx.interest().getOrDefault(job.getCategory().getId(), 0.0);
+        if (interest >= 0.5) reasons.add("Bạn hay quan tâm việc " + cat);
+        double category = ctx.interest().isEmpty() && !ctx.hasProfile() ? 0.5 : Math.max(fit, interest);
+
+        // 2. Thành phố (lý do "Ở …" thêm sau cùng: trong danh sách gợi ý việc nào cũng cùng thành phố)
+        double city;
+        boolean sameCity = false;
+        if (ctx.city() == null) {
+            city = 0.5;
+        } else if (ctx.city().equals(job.getCity())) {
+            city = 1;
+            sameCity = true;
+        } else {
+            city = 0;
+            gaps.add("Việc ở " + job.getCity() + ", khác thành phố bạn đang ở");
+        }
+
+        // 3. Ca làm
+        double shift;
+        if (ctx.shifts().isEmpty()) {
+            shift = 0.5;
+        } else {
+            List<String> common = job.getShifts().stream().filter(ctx.shifts()::contains).sorted()
+                    .map(SHIFT_NAMES::get).toList();
+            if (!common.isEmpty()) {
+                shift = 1;
+                reasons.add("Có ca " + String.join(", ", common) + " bạn muốn làm");
             } else {
-                field = 0;
+                shift = 0;
+                gaps.add("Không có ca bạn muốn làm");
             }
         }
 
-        int total = (int) Math.round(100 * (W_CITY * cityScore + W_FIELD * field));
-        return new Recommendation(JobSummary.from(job), total, reasons);
+        if (sameCity) {
+            reasons.add("Ở " + ctx.city());
+        }
+        if (job.isCvRequired() && !ctx.hasCv()) {
+            gaps.add("Tin yêu cầu CV, bạn chưa có CV trong hồ sơ");
+        }
+        int total = (int) Math.round(W_CATEGORY * category + W_CITY * city + W_SHIFT * shift);
+        return new Scored(job, total, reasons.stream().limit(3).toList(), gaps);
+    }
+
+    private void requireJob(Long jobId) {
+        if (!jobs.existsById(jobId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng.");
+        }
+    }
+
+    private StudentProfile profile(Long studentId) {
+        return profiles.findById(studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ sinh viên."));
     }
 
     /** Viết thường, bỏ dấu tiếng Việt ("Sư phạm" → "su pham") để so khớp từ khóa. */
-    static String normalize(String s) {
+    public static String normalize(String s) {
         String noMarks = Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
         return noMarks.replace('đ', 'd');

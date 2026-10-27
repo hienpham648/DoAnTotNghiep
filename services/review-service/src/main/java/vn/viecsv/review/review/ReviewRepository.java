@@ -3,8 +3,6 @@ package vn.viecsv.review.review;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import vn.viecsv.review.review.Review.ReviewDirection;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
@@ -14,6 +12,14 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     /** Đánh giá liên quan tới một doanh nghiệp theo một chiều: doanh nghiệp viết (to_student) hoặc nhận (to_employer). */
     List<Review> findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(Long companyId, ReviewDirection direction);
+
+    /** Đánh giá về nhiều sinh viên cùng lúc, để tính điểm hiện trong danh sách ứng viên. */
+    List<Review> findByDirectionAndStudent_UserIdIn(ReviewDirection direction, Collection<Long> studentIds);
+
+    /** Mọi đánh giá của các lần làm việc này, để biết lần nào cả hai bên đã đánh giá. */
+    List<Review> findByWork_IdIn(Collection<Long> workIds);
+
+    List<Review> findByWork_Id(Long workId);
 
     boolean existsByDirectionAndWork_Id(ReviewDirection direction, Long workId);
 
@@ -25,14 +31,4 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     /** Đánh giá bị báo cáo nhưng quản trị viên giữ lại. */
     List<Review> findByReportedAtIsNotNullAndHiddenFalseAndReportKeptAtIsNotNullOrderByReportedAtDesc();
-
-    /**
-     * Điểm trung bình và số lượt đánh giá (còn hiển thị) của nhiều sinh viên, lấy bằng một câu truy vấn.
-     */
-    @Query("""
-            select r.student.userId, avg(r.rating), count(r) from Review r
-            where r.direction = :direction and r.hidden = false
-              and r.student.userId in :studentIds
-            group by r.student.userId""")
-    List<Object[]> stats(@Param("direction") ReviewDirection direction, @Param("studentIds") Collection<Long> studentIds);
 }

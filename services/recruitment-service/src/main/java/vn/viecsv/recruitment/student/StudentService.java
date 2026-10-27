@@ -2,7 +2,11 @@ package vn.viecsv.recruitment.student;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,6 +24,8 @@ import vn.viecsv.recruitment.job.SavedJobRepository;
 import vn.viecsv.recruitment.notification.NotificationService;
 import vn.viecsv.recruitment.student.StudentDtos.ApplyRequest;
 import vn.viecsv.recruitment.student.StudentDtos.MyApplication;
+import vn.viecsv.recruitment.student.StudentDtos.JobInvite;
+import vn.viecsv.recruitment.student.StudentDtos.Viewer;
 import vn.viecsv.recruitment.user.StudentProfile;
 import vn.viecsv.recruitment.user.StudentProfileRepository;
 
@@ -37,9 +43,12 @@ public class StudentService {
     private final SavedJobRepository savedJobs;
     private final NotificationService notifications;
     private final CvSnapshots snapshots;
+    private final JdbcTemplate jdbc;
 
     public StudentService(StudentProfileRepository profiles, JobRepository jobs, ApplicationRepository applications,
-                          SavedJobRepository savedJobs, NotificationService notifications, CvSnapshots snapshots) {
+                          SavedJobRepository savedJobs, NotificationService notifications, CvSnapshots snapshots,
+                          JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.profiles = profiles;
         this.jobs = jobs;
         this.applications = applications;
@@ -105,6 +114,42 @@ public class StudentService {
     }
 
     // ---------------------------------------------------------------- việc đã lưu
+
+    /** Nhà tuyển dụng nào đã xem hồ sơ của mình và xem lúc nào (giống mục "Nhà tuyển dụng xem hồ sơ" của TopCV). */
+    @Transactional(readOnly = true)
+    public List<Viewer> viewers(Long studentId) {
+        List<Viewer> result = new ArrayList<>(applications.findByStudent_UserIdAndViewedAtIsNotNullOrderByViewedAtDesc(studentId)
+                .stream().map(Viewer::from).toList());
+        result.addAll(jdbc.query("""
+                select v.company_id, c.company_name, v.viewed_at from recruitment.candidate_views v
+                join recruitment.companies c on c.user_id = v.company_id where v.student_id = ?""",
+                (rs, i) -> new Viewer(rs.getLong(1), rs.getString(2), null, null, rs.getTimestamp(3).toInstant(), "search"),
+                studentId));
+        result.sort(Comparator.comparing(Viewer::viewedAt).reversed());
+        return result;
+    }
+
+    /** Lời mời ứng tuyển nhận được từ mục Tìm ứng viên của nhà tuyển dụng, mới trước. */
+    @Transactional(readOnly = true)
+    public List<JobInvite> invites(Long studentId) {
+        Set<Long> applied = new HashSet<>();
+        applications.findByStudent_UserIdOrderByCreatedAtDesc(studentId).stream()
+                .filter(a -> a.getStatus() != ApplicationStatus.cancelled)
+                .forEach(a -> applied.add(a.getJob().getId()));
+        record Row(Long jobId, Instant at) {
+        }
+        List<Row> rows = jdbc.query("""
+                select job_id, created_at from recruitment.candidate_invites where student_id = ? order by created_at desc""",
+                (rs, i) -> new Row(rs.getLong(1), rs.getTimestamp(2).toInstant()), studentId);
+        LocalDate today = LocalDate.now();
+        List<JobInvite> result = new ArrayList<>();
+        for (Row r : rows) {
+            jobs.findById(r.jobId()).ifPresent(j -> result.add(new JobInvite(j.getCompany().getUserId(),
+                    j.getCompany().getCompanyName(), j.getId(), j.getTitle(), r.at(),
+                    applied.contains(j.getId()), j.isOpen(today))));
+        }
+        return result;
+    }
 
     @Transactional(readOnly = true)
     public List<JobSummary> savedJobs(Long studentId) {

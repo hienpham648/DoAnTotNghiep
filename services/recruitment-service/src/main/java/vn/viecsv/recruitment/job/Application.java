@@ -55,6 +55,23 @@ public class Application {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    /** Lần đầu nhà tuyển dụng mở danh sách ứng viên có đơn này */
+    @Column(name = "viewed_at")
+    private Instant viewedAt;
+
+    /**
+     * Trạng thái nhà tuyển dụng gắn khi hồ sơ còn chờ (giống TopCV): reviewed (đã xem xét), interviewed (đã phỏng vấn);
+     * null là chưa gắn. Đã tuyển dụng / đã từ chối ghi ở status.
+     */
+    private String stage;
+
+    @Column(name = "stage_at")
+    private Instant stageAt;
+
+    /** Lần gần nhất nhà tuyển dụng gửi email mời phỏng vấn */
+    @Column(name = "interview_invited_at")
+    private Instant interviewInvitedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -82,6 +99,30 @@ public class Application {
         this.status = decision;
         this.feedback = feedback;
         this.reviewedAt = now;
+        if (viewedAt == null) {
+            viewedAt = now;
+        }
+    }
+
+    /** Ghi nhận lần đầu nhà tuyển dụng xem đơn. Trả về true nếu đây là lần đầu. */
+    public boolean markViewed(Instant now) {
+        if (viewedAt != null) {
+            return false;
+        }
+        viewedAt = now;
+        return true;
+    }
+
+    /** Nhà tuyển dụng gắn trạng thái cho hồ sơ đang chờ: reviewed hoặc interviewed. */
+    public void changeStage(String stage, Instant now) {
+        markViewed(now);
+        this.stage = stage;
+        this.stageAt = now;
+    }
+
+    public void markInterviewInvited(Instant now) {
+        markViewed(now);
+        this.interviewInvitedAt = now;
     }
 
     public Long getId() { return id; }
@@ -93,5 +134,9 @@ public class Application {
     public ApplicationStatus getStatus() { return status; }
     public String getFeedback() { return feedback; }
     public Instant getReviewedAt() { return reviewedAt; }
+    public Instant getViewedAt() { return viewedAt; }
+    public String getStage() { return stage; }
+    public Instant getStageAt() { return stageAt; }
+    public Instant getInterviewInvitedAt() { return interviewInvitedAt; }
     public Instant getCreatedAt() { return createdAt; }
 }
