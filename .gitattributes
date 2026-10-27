@@ -1,0 +1,5 @@
+# Script, cấu hình chạy trên máy chủ Linux / trong Docker: luôn xuống dòng kiểu Linux (LF), kể cả khi lấy code trên Windows
+*.sh text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.yml text eol=lf

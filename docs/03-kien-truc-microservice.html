@@ -121,6 +121,7 @@
   /* SVG */
   .box { fill: var(--box); stroke: var(--box-stroke); stroke-width: 1.4; }
   .box-plan { fill: var(--plan-soft); stroke: var(--plan); stroke-width: 1.4; stroke-dasharray: 7 4; }
+  .box-future { fill: var(--layer); stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 2 4; }
   .zone { fill: none; stroke: var(--plan); stroke-width: 1.3; stroke-dasharray: 9 5; }
   .layer { fill: var(--layer); stroke: none; }
   .layer-plan { fill: var(--plan-soft); stroke: var(--plan); stroke-width: 1.2; stroke-dasharray: 6 4; }
@@ -162,19 +163,20 @@
     <div class="eyebrow">Đồ án tốt nghiệp · Thiết kế hệ thống</div>
     <h1>Sơ đồ kiến trúc Microservices + Event-Driven</h1>
     <p class="sub">Backend gồm 8 dịch vụ nghiệp vụ đứng sau API Gateway, báo sự kiện cho nhau qua Kafka. Bên trong mỗi dịch vụ vẫn phân lớp Controller → Service → Repository. Sơ đồ vẽ theo mã nguồn trong thư mục <code>services/</code>.</p>
-    <span class="status">Cập nhật 23/10/2026 (tám dịch vụ): đúng với hệ thống đang chạy; khung nét đứt màu cam là phần chưa làm</span>
+    <span class="status">Cập nhật 27/10/2026: đúng với hệ thống hiện tại, chạy bằng Docker Compose (14 container) trên một máy chủ</span>
   </header>
 
   <div class="legend" aria-label="Chú thích ký hiệu">
     <span><svg width="44" height="20"><rect x="1" y="2" width="42" height="16" rx="4" class="box"/></svg>Đã làm, đang chạy</span>
-    <span><svg width="44" height="20"><rect x="1" y="2" width="42" height="16" rx="4" class="box-plan"/></svg>Chưa làm</span>
+    <span><svg width="44" height="20"><rect x="1" y="2" width="42" height="16" rx="4" class="box-plan"/></svg>Sẽ làm</span>
+    <span><svg width="44" height="20"><rect x="1" y="2" width="42" height="16" rx="4" class="box-future"/></svg>Hướng phát triển (không làm trong đồ án)</span>
     <span><svg width="48" height="14"><line x1="2" y1="7" x2="38" y2="7" class="arrow"/><path d="M38 2 L47 7 L38 12 Z" class="m-line"/></svg>Gọi trực tiếp (REST, JDBC, HTTPS)</span>
     <span><svg width="48" height="14"><line x1="2" y1="7" x2="38" y2="7" class="arrow-event"/><path d="M38 2 L47 7 L38 12 Z" class="m-event"/></svg>Sự kiện qua Kafka</span>
-    <span><svg width="48" height="14"><line x1="2" y1="7" x2="38" y2="7" class="arrow-plan"/><path d="M38 2 L47 7 L38 12 Z" class="m-plan"/></svg>Kết nối chưa làm</span>
+    <span><svg width="48" height="14"><line x1="2" y1="7" x2="38" y2="7" class="arrow-plan"/><path d="M38 2 L47 7 L38 12 Z" class="m-plan"/></svg>Kết nối sẽ làm</span>
   </div>
 
   <div class="diagram">
-    <svg width="1460" height="880" viewBox="0 0 1460 880" role="img" aria-label="Sơ đồ kiến trúc: trình duyệt gọi API Gateway, Gateway định tuyến tới tám dịch vụ identity, recruitment, chat, notification, review, moderation, assistant, payment; mỗi dịch vụ dùng một schema PostgreSQL riêng và trao đổi sự kiện qua Kafka; payment gọi payOS, assistant gọi Gemini, notification gọi Brevo">
+    <svg width="1460" height="960" viewBox="0 0 1460 960" role="img" aria-label="Sơ đồ kiến trúc: trình duyệt gọi Caddy qua HTTPS, Caddy chuyển /api sang API Gateway, Gateway định tuyến tới tám dịch vụ identity, recruitment, chat, notification, review, moderation, assistant, payment; mỗi dịch vụ dùng một schema PostgreSQL riêng và trao đổi sự kiện qua Kafka; payment gọi payOS, assistant và recruitment gọi Gemini, notification gọi Brevo">
       <defs>
         <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="m-line"/></marker>
         <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="m-plan"/></marker>
@@ -192,19 +194,35 @@
       <text x="560" y="82" text-anchor="middle" class="t-sub">React 19 · TypeScript · Tailwind</text>
       <text x="560" y="98" text-anchor="middle" class="t-sub">Sinh viên, nhà tuyển dụng, quản trị viên</text>
 
-      <rect x="730" y="30" width="260" height="84" rx="8" class="box-plan"/>
+      <rect x="730" y="30" width="260" height="84" rx="8" class="box-future"/>
       <text x="860" y="62" text-anchor="middle" class="t-title">App Android</text>
       <text x="860" y="82" text-anchor="middle" class="t-sub">React Native (Expo)</text>
-      <text x="860" y="98" text-anchor="middle" class="t-sub">Chưa làm</text>
+      <text x="860" y="98" text-anchor="middle" class="t-sub">Hướng phát triển</text>
 
       <line x1="430" y1="72" x2="202" y2="72" class="arrow" marker-end="url(#a)"/>
       <text x="316" y="64" text-anchor="middle" class="t-arrow">ảnh bản đồ, tìm địa chỉ</text>
 
-      <!-- Ranh giới hệ thống -->
-      <rect x="212" y="150" width="980" height="700" rx="10" class="zone-n"/>
-      <text x="232" y="800" class="t-zone-n">HỆ THỐNG VIỆCSV</text>
-      <text x="232" y="818" class="t-arrow">hiện chạy trên máy cá nhân</text>
-      <text x="232" y="833" class="t-arrow">(npm run dev)</text>
+      <!-- Ranh giới hệ thống: Docker Compose trên một máy chủ -->
+      <rect x="212" y="150" width="980" height="780" rx="10" class="zone-n"/>
+      <text x="232" y="876" class="t-zone-n">HỆ THỐNG VIỆCSV</text>
+      <text x="232" y="894" class="t-arrow">Docker Compose, 14 container</text>
+      <text x="232" y="909" class="t-arrow">chỉ mở cổng 80, 443</text>
+
+      <!-- Caddy: cửa ngõ từ Internet -->
+      <rect x="430" y="170" width="740" height="60" rx="8" class="box"/>
+      <text x="800" y="195" text-anchor="middle" class="t-title">Caddy (web) · cổng 80, 443</text>
+      <text x="800" y="215" text-anchor="middle" class="t-sub">HTTPS tự động (Let&#39;s Encrypt) · phục vụ web React · chuyển /api vào API Gateway</text>
+      <line x1="560" y1="114" x2="560" y2="168" class="arrow" marker-end="url(#a)"/>
+      <text x="568" y="146" class="t-arrow">HTTPS</text>
+      <line x1="860" y1="114" x2="860" y2="168" class="arrow" marker-end="url(#a)" style="stroke-dasharray:2 4"/>
+      <line x1="560" y1="230" x2="560" y2="268" class="arrow" marker-end="url(#a)"/>
+      <text x="568" y="254" class="t-arrow">/api (REST)</text>
+
+      <!-- payOS gọi về qua địa chỉ công khai -->
+      <path d="M1420 592 H1442 V200 H1172" class="arrow" marker-end="url(#a)"/>
+      <text x="1436" y="380" text-anchor="end" class="t-arrow">webhook</text>
+
+      <g transform="translate(0 80)">
 
       <!-- Cột trái: Redis, Eureka, kho file -->
       <rect x="232" y="190" width="168" height="70" rx="8" class="box"/>
@@ -225,12 +243,9 @@
 
       <!-- Gateway -->
       <rect x="430" y="190" width="740" height="70" rx="8" class="box"/>
-      <text x="800" y="218" text-anchor="middle" class="t-title">API Gateway · cổng 8080</text>
+      <text x="800" y="218" text-anchor="middle" class="t-title">API Gateway · cổng 8080 (chỉ trong mạng Docker)</text>
       <text x="800" y="238" text-anchor="middle" class="t-sub">Định tuyến theo đường dẫn · kiểm tra JWT và vai trò (RBAC) · giới hạn yêu cầu · chia tải · ngắt mạch</text>
 
-      <line x1="560" y1="114" x2="560" y2="188" class="arrow" marker-end="url(#a)"/>
-      <text x="568" y="146" class="t-arrow">/api (REST)</text>
-      <line x1="860" y1="114" x2="860" y2="188" class="arrow-plan" marker-end="url(#ap)"/>
       <line x1="430" y1="225" x2="402" y2="225" class="arrow" marker-end="url(#a)"/>
       <path d="M430 250 H414 V312 H402" class="arrow" marker-end="url(#a)"/>
 
@@ -245,15 +260,15 @@
       <text x="512" y="337" text-anchor="middle" class="t-title" style="font-size:13px">identity · 8081</text>
       <text x="444" y="358" class="t-sub" style="font-size:11.5px">Đăng ký, đăng nhập, OTP</text>
       <text x="444" y="375" class="t-sub" style="font-size:11.5px">JWT, refresh token</text>
-      <text x="444" y="392" class="t-sub" style="font-size:11.5px">Hồ sơ, CV, ảnh đại diện</text>
+      <text x="444" y="392" class="t-sub" style="font-size:11.5px">Hồ sơ, CV, tạo CV PDF</text>
       <text x="444" y="409" class="t-sub" style="font-size:11.5px">Người dùng, xác minh DN</text>
 
       <rect x="620" y="314" width="160" height="112" rx="8" class="box" style="stroke-width:2.2"/>
       <text x="700" y="337" text-anchor="middle" class="t-title" style="font-size:13px">recruitment · 8082</text>
-      <text x="632" y="358" class="t-sub" style="font-size:11.5px">Tin tuyển dụng, tìm việc</text>
-      <text x="632" y="375" class="t-sub" style="font-size:11.5px">Ứng tuyển, nhận hồ sơ</text>
-      <text x="632" y="392" class="t-sub" style="font-size:11.5px">Kiểm duyệt, thống kê</text>
-      <text x="632" y="409" class="t-sub" style="font-size:11.5px">Ngành nghề, địa điểm</text>
+      <text x="632" y="358" class="t-sub" style="font-size:11.5px">Tin tuyển dụng, ứng tuyển</text>
+      <text x="632" y="375" class="t-sub" style="font-size:11.5px">Gợi ý việc làm (AI)</text>
+      <text x="632" y="392" class="t-sub" style="font-size:11.5px">Tìm ứng viên</text>
+      <text x="632" y="409" class="t-sub" style="font-size:11.5px">Kiểm duyệt, thống kê</text>
 
       <rect x="808" y="314" width="160" height="112" rx="8" class="box"/>
       <text x="888" y="337" text-anchor="middle" class="t-title" style="font-size:13px">chat · 8083</text>
@@ -293,8 +308,9 @@
       <rect x="996" y="500" width="160" height="112" rx="8" class="box"/>
       <text x="1076" y="523" text-anchor="middle" class="t-title" style="font-size:13px">payment · 8085</text>
       <text x="1008" y="544" class="t-sub" style="font-size:11.5px">Phí đăng tin</text>
-      <text x="1008" y="561" class="t-sub" style="font-size:11.5px">Mã QR, giao dịch</text>
-      <text x="1008" y="578" class="t-sub" style="font-size:11.5px">Doanh thu</text>
+      <text x="1008" y="561" class="t-sub" style="font-size:11.5px">Mở khóa xem hồ sơ 24 giờ</text>
+      <text x="1008" y="578" class="t-sub" style="font-size:11.5px">Mã QR, giao dịch</text>
+      <text x="1008" y="595" class="t-sub" style="font-size:11.5px">Doanh thu</text>
 
       <!-- REST nội bộ: các dịch vụ hỏi recruitment-service (và ngược lại) -->
       <line x1="808" y1="370" x2="782" y2="370" class="arrow" marker-end="url(#a)"/>
@@ -328,7 +344,7 @@
       <text x="824" y="716" class="t-sub" style="font-size:11.5px">identity: identity.user · identity.student</text>
       <text x="824" y="732" class="t-sub" style="font-size:11.5px">identity.company · email.requested</text>
       <text x="824" y="750" class="t-sub" style="font-size:11.5px">recruitment: recruitment.city · recruitment.work</text>
-      <text x="824" y="766" class="t-sub" style="font-size:11.5px">payment: payment.paid</text>
+      <text x="824" y="766" class="t-sub" style="font-size:11.5px">payment: payment.paid (phí đăng tin, mở khóa)</text>
       <text x="824" y="784" class="t-sub" style="font-size:11.5px">mọi dịch vụ → notification.requested</text>
       <line x1="850" y1="634" x2="850" y2="668" class="arrow-event" marker-start="url(#ae)" marker-end="url(#ae)"/>
       <text x="844" y="656" text-anchor="end" class="t-arrow">phát + nhận</text>
@@ -342,20 +358,19 @@
 
       <rect x="1210" y="490" width="210" height="84" rx="8" class="box"/>
       <text x="1315" y="522" text-anchor="middle" class="t-title">payOS</text>
-      <text x="1315" y="542" text-anchor="middle" class="t-sub">Thanh toán phí đăng tin</text>
+      <text x="1315" y="542" text-anchor="middle" class="t-sub">Phí đăng tin, mở khóa hồ sơ</text>
       <text x="1315" y="558" text-anchor="middle" class="t-sub">bằng mã VietQR</text>
       <line x1="1156" y1="540" x2="1208" y2="540" class="arrow" marker-end="url(#a)"/>
-      <text x="1182" y="532" text-anchor="middle" class="t-arrow">mã QR</text>
-      <path d="M1420 512 H1442 V214 H1172" class="arrow" marker-end="url(#a)"/>
-      <text x="1436" y="300" text-anchor="end" class="t-arrow">webhook</text>
 
       <rect x="1210" y="608" width="210" height="84" rx="8" class="box"/>
       <text x="1315" y="640" text-anchor="middle" class="t-title">Gemini</text>
-      <text x="1315" y="660" text-anchor="middle" class="t-sub">Trả lời câu hỏi của trợ lý AI</text>
-      <text x="1315" y="676" text-anchor="middle" class="t-sub">(Google AI Studio)</text>
+      <text x="1315" y="660" text-anchor="middle" class="t-sub">Trợ lý AI, gợi ý việc làm</text>
+      <text x="1315" y="676" text-anchor="middle" class="t-sub">(embedding, Google AI Studio)</text>
       <path d="M940 612 V650 H1208" class="arrow" marker-end="url(#a)"/>
+      <path d="M780 400 Q790 400 790 410 V466 H1170 V626 H1208" class="arrow" marker-end="url(#a)"/>
+      <text x="1164" y="460" text-anchor="end" class="t-arrow">embedding</text>
 
-      <!-- Phần chưa làm -->
+      <!-- Phần sẽ làm -->
       <rect x="20" y="380" width="176" height="90" rx="8" class="box-plan"/>
       <text x="108" y="408" text-anchor="middle" class="t-title">Cloudinary / S3</text>
       <text x="108" y="428" text-anchor="middle" class="t-sub">Lưu file trên đám mây</text>
@@ -374,26 +389,28 @@
       <text x="108" y="704" text-anchor="middle" class="t-sub">(hiện có health check)</text>
 
       <rect x="20" y="740" width="176" height="110" rx="8" class="box-plan"/>
-      <text x="108" y="766" text-anchor="middle" class="t-title">Triển khai thật</text>
-      <text x="108" y="786" text-anchor="middle" class="t-sub">Dockerfile dịch vụ Java</text>
-      <text x="108" y="802" text-anchor="middle" class="t-sub">Docker Compose đầy đủ</text>
-      <text x="108" y="818" text-anchor="middle" class="t-sub">Tên miền, HTTPS, sao lưu</text>
-      <text x="108" y="836" text-anchor="middle" class="t-sub">(Kafka, Redis đã có)</text>
+      <text x="108" y="766" text-anchor="middle" class="t-title">Máy chủ thật</text>
+      <text x="108" y="786" text-anchor="middle" class="t-sub">VPS 8 GB, tên miền</text>
+      <text x="108" y="802" text-anchor="middle" class="t-sub">CI/CD (GitHub Actions)</text>
+      <text x="108" y="818" text-anchor="middle" class="t-sub">(Docker, sao lưu</text>
+      <text x="108" y="834" text-anchor="middle" class="t-sub">đã xong)</text>
+      </g>
     </svg>
   </div>
-  <p class="hint">Trên màn hình nhỏ, vuốt ngang trong khung để xem hết sơ đồ. Mũi tên từ khung tám dịch vụ sang Eureka, Kho file, PostgreSQL, Kafka đại diện cho mọi dịch vụ có dùng các thành phần đó (identity, recruitment, review dùng kho file; assistant không có database); mọi dịch vụ cũng đọc Redis để biết tài khoản nào đang bị khóa. Các mũi tên REST nội bộ đều nối vào recruitment.</p>
+  <p class="hint">Trên màn hình nhỏ, vuốt ngang trong khung để xem hết sơ đồ. Mũi tên từ khung tám dịch vụ sang Eureka, Kho file, PostgreSQL, Kafka đại diện cho mọi dịch vụ có dùng các thành phần đó (identity, recruitment, review dùng kho file; assistant không có database); mọi dịch vụ cũng đọc Redis để biết tài khoản nào đang bị khóa. Các mũi tên REST nội bộ đều nối vào recruitment. recruitment gọi Gemini để tính vector (embedding) cho gợi ý việc làm và tìm ứng viên; assistant gọi Gemini để trả lời trợ lý AI. Từ Internet chỉ vào được Caddy: API Gateway, Eureka, database, Kafka, Redis và các dịch vụ chỉ nói chuyện với nhau trong mạng Docker.</p>
 
   <div class="notes">
     <section class="card">
       <h2>Mỗi thành phần làm gì</h2>
       <ul>
-        <li><b>API Gateway:</b> cổng vào duy nhất. Định tuyến theo đường dẫn tới đúng dịch vụ, kiểm tra JWT và vai trò, giới hạn số yêu cầu (đếm bằng Redis), ngắt mạch khi một dịch vụ không trả lời. Từng dịch vụ vẫn tự kiểm tra quyền trên dữ liệu của mình.</li>
+        <li><b>Caddy:</b> máy chủ web đứng trước cả hệ thống, tự lấy và gia hạn chứng chỉ HTTPS, phục vụ trang web React, chuyển các lời gọi <code>/api</code> vào API Gateway. Đường dẫn khác <code>/api</code> (ví dụ API nội bộ <code>/internal</code>) không ra được Internet.</li>
+        <li><b>API Gateway:</b> cổng vào duy nhất của backend. Định tuyến theo đường dẫn tới đúng dịch vụ, kiểm tra JWT và vai trò, giới hạn số yêu cầu (đếm bằng Redis), ngắt mạch khi một dịch vụ không trả lời. Từng dịch vụ vẫn tự kiểm tra quyền trên dữ liệu của mình.</li>
         <li><b>Eureka:</b> Gateway và tám dịch vụ tự đăng ký khi khởi động; Gateway và các dịch vụ tra ở đây để biết gửi yêu cầu đi đâu.</li>
-        <li><b>identity:</b> tài khoản, đăng nhập, hồ sơ sinh viên và doanh nghiệp, CV, ảnh đại diện, quản lý người dùng.</li>
-        <li><b>recruitment:</b> tin tuyển dụng, tìm việc, ứng tuyển, nhận hồ sơ, kiểm duyệt tin, thống kê, danh mục. Là dịch vụ trung tâm: các dịch vụ khác hỏi nó thông tin tin tuyển dụng.</li>
+        <li><b>identity:</b> tài khoản, đăng nhập, hồ sơ sinh viên và doanh nghiệp, CV, tạo CV trực tuyến (xuất PDF), ảnh đại diện, quản lý người dùng.</li>
+        <li><b>recruitment:</b> tin tuyển dụng, tìm việc, ứng tuyển, nhận hồ sơ, gợi ý việc làm (Gemini embedding), tìm ứng viên, kiểm duyệt tin, thống kê, danh mục. Là dịch vụ trung tâm: các dịch vụ khác hỏi nó thông tin tin tuyển dụng.</li>
         <li><b>chat:</b> nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa.</li>
         <li><b>notification:</b> chỉ nhận sự kiện, tạo thông báo ở cái chuông và gửi email (OTP, việc quan trọng). Là nơi duy nhất gọi Brevo.</li>
-        <li><b>payment:</b> phí đăng tin qua payOS, lịch sử giao dịch, doanh thu. Tiền về thì phát <code>payment.paid</code>, recruitment cho tin hiển thị.</li>
+        <li><b>payment:</b> phí đăng tin và gói mở khóa xem hồ sơ 24 giờ qua payOS, lịch sử giao dịch, doanh thu. Tiền về thì phát <code>payment.paid</code>: recruitment cho tin hiển thị, hoặc ghi gói mở khóa.</li>
         <li><b>review:</b> lần làm việc (nhận từ sự kiện <code>recruitment.work</code>), xác nhận làm xong, đánh giá hai chiều, báo cáo đánh giá.</li>
         <li><b>moderation:</b> báo xấu tin, góp ý của nhà tuyển dụng; gỡ tin, thêm danh mục bằng cách nhờ recruitment.</li>
         <li><b>assistant:</b> trợ lý AI, gửi câu hỏi cho Gemini; khi AI cần dữ liệu thì hỏi recruitment. Không có database.</li>
@@ -402,16 +419,15 @@
       </ul>
     </section>
     <section class="card">
-      <h2>Phần chưa làm</h2>
+      <h2>Phần sẽ làm và hướng phát triển</h2>
       <ul>
-        <li><b>Triển khai máy chủ thật:</b> chưa có Dockerfile cho 10 tiến trình Java, chưa có Docker Compose đầy đủ, tên miền, HTTPS, sao lưu. Hệ thống mới chạy trên máy cá nhân.</li>
-        <li><b>App Android:</b> chưa bắt đầu.</li>
-        <li><b>WebSocket:</b> tin nhắn và thông báo đang do web hỏi server định kỳ (3 giây khi mở cuộc trò chuyện, 20 giây cho số chưa đọc).</li>
-        <li><b>Lưu file trên đám mây:</b> CV và ảnh vẫn nằm trong thư mục uploads trên máy chạy.</li>
-        <li><b>Giám sát:</b> mới có điểm kiểm tra sức khỏe của từng dịch vụ và log của Gateway khi trả "hệ thống đang bận".</li>
-        <li><b>Chạy nhiều bản của một dịch vụ:</b> Gateway đã chia tải qua Eureka nhưng nhóm chưa chạy thử nhiều bản cùng lúc.</li>
-        <li><b>Mẫu Outbox, saga:</b> sự kiện phát sau khi ghi database nhưng không cùng transaction; thao tác cần hai dịch vụ (ví dụ gỡ tin bị báo xấu) không nằm trong một transaction.</li>
-        <li><b>Giao dịch payOS thật:</b> tạo mã, hỏi trạng thái, hủy mã đã chạy với payOS thật; chưa có lần chuyển khoản thật nào đi hết tới lúc tin hiển thị, và webhook cần địa chỉ công khai mới nhận được.</li>
+        <li><b>Máy chủ thật</b> (sẽ làm): đóng gói Docker, Docker Compose, sao lưu database đã xong và đã chạy thử toàn bộ trên máy (khoảng 4,3 GB RAM); còn thuê máy chủ 8 GB, tên miền, đổi webhook payOS, CI/CD. Hướng dẫn: <a href="07-trien-khai.md">07-trien-khai.md</a>.</li>
+        <li><b>Lưu file trên đám mây</b> (sẽ làm): CV và ảnh đang nằm trong thư mục uploads trên máy chủ (đã sao lưu mỗi đêm); chuyển sang Cloudinary / S3 chỉ cần viết thêm một lớp <code>FileStorage</code>.</li>
+        <li><b>WebSocket</b> (sẽ làm): tin nhắn và thông báo đang do web hỏi server định kỳ (3 giây khi mở cuộc trò chuyện, 20 giây cho số chưa đọc).</li>
+        <li><b>Giám sát</b> (sẽ làm): mới có điểm kiểm tra sức khỏe của từng dịch vụ và log của Gateway khi trả "hệ thống đang bận".</li>
+        <li><b>App Android</b> (hướng phát triển): web đã dùng được trên điện thoại.</li>
+        <li><b>Nhiều máy chủ, Kubernetes</b> (hướng phát triển): Gateway đã chia tải qua Eureka nhưng hệ thống chạy một bản mỗi dịch vụ trên một máy.</li>
+        <li><b>Mẫu Outbox, saga</b> (hướng phát triển): sự kiện phát sau khi ghi database nhưng không cùng transaction; thao tác cần hai dịch vụ (ví dụ gỡ tin bị báo xấu) không nằm trong một transaction.</li>
       </ul>
     </section>
     <section class="card">

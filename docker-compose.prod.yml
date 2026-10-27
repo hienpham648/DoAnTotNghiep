@@ -1,0 +1,174 @@
+# Toàn bộ hệ thống ViệcSV chạy bằng Docker, dùng khi triển khai lên máy chủ thật (và chạy thử trên máy).
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+# Khóa bí mật, mật khẩu database, tên miền nằm trong file .env (mẫu: .env.example, không đưa .env lên Git).
+# Hướng dẫn đầy đủ: docs/07-trien-khai.md
+#
+# Chỉ mở ra ngoài cổng của web (80, 443). Database, Kafka, Redis, Eureka, các dịch vụ chỉ nói chuyện với nhau
+# trong mạng Docker; mọi lời gọi từ trình duyệt đi qua Caddy (web) → API Gateway.
+name: viecsv
+
+x-java: &java
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_started }
+    redis: { condition: service_started }
+    eureka: { condition: service_started }
+
+# Biến chung của các dịch vụ Java
+x-env: &env
+  DB_URL: jdbc:postgresql://postgres:5432/viecsv
+  DB_USERNAME: postgres
+  DB_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env}
+  REDIS_HOST: redis
+  KAFKA_SERVERS: kafka:9092
+  EUREKA_URL: http://eureka:8761/eureka
+  JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env}
+  WEB_URL: ${WEB_URL:?Thiếu WEB_URL trong .env}
+  STORAGE_DIR: /data/uploads
+  TZ: Asia/Ho_Chi_Minh
+
+services:
+  # ---------------------------------------------------------------- hạ tầng
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: viecsv
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./deploy/backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d viecsv"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+
+  eureka:
+    build: { context: ./services, args: { SERVICE: discovery-server } }
+    image: viecsv/discovery-server
+    restart: unless-stopped
+    environment: { JAVA_OPTS: -Xmx192m, TZ: Asia/Ho_Chi_Minh }
+
+  # ---------------------------------------------------------------- dịch vụ
+  api-gateway:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: api-gateway } }
+    image: viecsv/api-gateway
+    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+
+  identity-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: identity-service } }
+    image: viecsv/identity-service
+    environment: { <<: *env, JAVA_OPTS: -Xmx300m }
+    volumes: [./deploy/uploads:/data/uploads]
+
+  recruitment-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: recruitment-service } }
+    image: viecsv/recruitment-service
+    environment:
+      <<: *env
+      JAVA_OPTS: -Xmx300m
+      APP_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes: [./deploy/uploads:/data/uploads]
+
+  chat-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: chat-service } }
+    image: viecsv/chat-service
+    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+
+  notification-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: notification-service } }
+    image: viecsv/notification-service
+    environment:
+      <<: *env
+      JAVA_OPTS: -Xmx256m
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-}
+
+  payment-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: payment-service } }
+    image: viecsv/payment-service
+    environment:
+      <<: *env
+      JAVA_OPTS: -Xmx256m
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+
+  review-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: review-service } }
+    image: viecsv/review-service
+    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+    volumes: [./deploy/uploads:/data/uploads]
+
+  moderation-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: moderation-service } }
+    image: viecsv/moderation-service
+    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+
+  assistant-service:
+    <<: *java
+    build: { context: ./services, args: { SERVICE: assistant-service } }
+    image: viecsv/assistant-service
+    environment:
+      <<: *env
+      JAVA_OPTS: -Xmx192m
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
+  # ---------------------------------------------------------------- web (Caddy: file tĩnh + chuyển /api sang Gateway + HTTPS)
+  web:
+    build: { context: ./web }
+    image: viecsv/web
+    restart: unless-stopped
+    depends_on: [api-gateway]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  postgres-data:
+  kafka-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

@@ -11,3 +11,8 @@ node_modules/
 
 # Python
 __pycache__/
+
+# Triển khai: khóa bí mật, file người dùng tải lên và bản sao lưu database trên máy chủ
+.env
+deploy/uploads/
+deploy/backups/

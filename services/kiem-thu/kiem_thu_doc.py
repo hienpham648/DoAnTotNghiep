@@ -3,12 +3,15 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import sys
 import time
 import urllib.error
 import urllib.request
 
-GATEWAY = 'http://localhost:8080'
+# Mặc định gọi API Gateway khi chạy bằng npm run dev; bản Docker / máy chủ thật thì đặt biến VIECSV_GATEWAY,
+# ví dụ VIECSV_GATEWAY=http://localhost:8090 (Caddy chuyển /api sang Gateway)
+GATEWAY = os.environ.get('VIECSV_GATEWAY', 'http://localhost:8080')
 
 
 def secret():
