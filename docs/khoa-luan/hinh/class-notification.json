@@ -1,0 +1,9 @@
+{"type":"class","title":"Sơ đồ lớp notification-service","classes":[
+{"id":"N","name":"Notification","stereotype":"entity","attrs":["id: Long","userId: Long","type: String","title: String","body: String","link: String","readAt: Instant","createdAt: Instant"],"col":0,"row":0},
+{"id":"ES","name":"EmailSetting","stereotype":"entity","attrs":["userId: Long","enabled: boolean","updatedAt: Instant"],"methods":["set(enabled, now)"],"col":1,"row":0},
+{"id":"U","name":"User","stereotype":"replica","attrs":["id: Long","email: String","role: UserRole","updatedAt: Instant"],"methods":["sync(email, now)"],"col":2,"row":0},
+{"id":"UR","name":"UserRole","stereotype":"enum","attrs":["student","employer","admin"],"col":2,"row":1}],
+"relations":[
+{"from":"ES","to":"U","kind":"assoc","mFrom":"0..1","mTo":"1","label":"user_id"},
+{"from":"N","to":"U","kind":"dep","label":"user_id (không FK)"},
+{"from":"U","to":"UR","kind":"dep"}]}

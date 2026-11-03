@@ -12,7 +12,7 @@ function tone(score: number) {
 /** Nhãn "Phù hợp 82%". */
 export function MatchScore({ score }: { score: number }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${tone(score)}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 text-xs font-semibold tabular-nums ${tone(score)}`}>
       <Target className="h-3.5 w-3.5" />Phù hợp {score}%
     </span>
   )

@@ -103,8 +103,9 @@ public class EmployerService {
         List<RecentApplication> recent = applications
                 .findTop5ByJob_Company_UserIdAndStatusNotOrderByCreatedAtDesc(companyId, ApplicationStatus.cancelled)
                 .stream()
-                .map(a -> new RecentApplication(a.getId(), a.getStudent().getFullName(), a.getJob().getId(),
-                        a.getJob().getTitle(), a.getCreatedAt(), a.getStatus().name()))
+                .map(a -> new RecentApplication(a.getId(), a.getStudent().getUserId(), a.getStudent().getFullName(),
+                        a.getStudent().getSchool(), a.getStudent().getMajor(), a.getJob().getId(), a.getJob().getTitle(),
+                        a.getCreatedAt(), a.getStatus().name(), a.getStage(), a.getViewedAt()))
                 .toList();
         return new Dashboard(
                 jobs.countByCompany_UserIdAndStatus(companyId, JobStatus.approved),

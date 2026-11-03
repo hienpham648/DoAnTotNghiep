@@ -1,0 +1,14 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên mở trang chi tiết tin và nhấn 'Ứng tuyển ngay'"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống kiểm tra hồ sơ, hiện biểu mẫu 'Hồ sơ gửi kèm' và ô lời nhắn"},
+{"id":"3","kind":"action","lane":0,"text":"3. Sinh viên nhập lời nhắn và nhấn 'Gửi hồ sơ'"},
+{"id":"4","kind":"decision","lane":1,"text":"Hồ sơ đủ năm mục bắt buộc?","yes":"Đủ","branch":{"label":"Còn thiếu","texts":["4.1 Hệ thống trả 403 PROFILE_INCOMPLETE, báo mục còn thiếu"],"then":"end"}},
+{"id":"5","kind":"decision","lane":1,"text":"Tin còn hiển thị và còn hạn nộp?","yes":"Còn hạn","branch":{"label":"Không còn","texts":["5.1 Hệ thống trả 404 hoặc 400 'Tin này đã hết hạn hoặc ngừng tuyển.'"],"then":"end"}},
+{"id":"6","kind":"decision","lane":1,"text":"Tin chưa tuyển đủ người?","yes":"Còn chỗ","branch":{"label":"Đã đủ","texts":["6.1 Hệ thống trả 400 'Tin này đã tuyển đủ người.'"],"then":"end"}},
+{"id":"7","kind":"decision","lane":1,"text":"Chưa có đơn hiệu lực cho tin này?","yes":"Chưa ứng tuyển","branch":{"label":"Đã ứng tuyển","texts":["7.1 Hệ thống trả 409 'Bạn đã ứng tuyển tin này rồi.'"],"then":"end"}},
+{"id":"8","kind":"decision","lane":1,"text":"Tin yêu cầu CV thì hồ sơ có CV?","yes":"Hợp lệ","branch":{"label":"Thiếu CV","texts":["8.2 Hệ thống trả 403 CV_REQUIRED, dẫn sang trang Hồ sơ"],"then":"end"}},
+{"id":"9","kind":"action","lane":1,"text":"9. Hệ thống chụp bản sao CV, lưu đơn ở trạng thái chờ duyệt"},
+{"id":"10","kind":"action","lane":1,"text":"10. Hệ thống thông báo 'Có ứng viên mới' cho nhà tuyển dụng"},
+{"id":"11","kind":"action","lane":0,"text":"11. Sinh viên thấy 'Bạn đã ứng tuyển ngày ...' kèm trạng thái đơn"},
+{"id":"e","kind":"end","lane":0}]}

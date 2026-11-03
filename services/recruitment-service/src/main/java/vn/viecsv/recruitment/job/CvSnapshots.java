@@ -41,4 +41,16 @@ public class CvSnapshots {
             return null;
         }
     }
+
+    /** Xóa bản chụp không còn dùng (đơn đã rút). Lỗi chỉ ghi log, không chặn thao tác của người dùng. */
+    public void discard(String key) {
+        if (key == null) {
+            return;
+        }
+        try {
+            storage.delete(key);
+        } catch (RuntimeException e) {
+            log.warn("Không xóa được bản chụp CV {}: {}", key, e.getMessage());
+        }
+    }
 }

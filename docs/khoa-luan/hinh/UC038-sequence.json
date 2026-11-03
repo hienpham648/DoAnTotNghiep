@@ -1,0 +1,44 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Quản trị viên","kind":"actor"},
+{"id":"W","label":"AdminReportsPage","kind":"boundary"},
+{"id":"G","label":"API Gateway","kind":"control"},
+{"id":"C","label":"ReportController","kind":"control"},
+{"id":"S","label":"ReportService","kind":"control"},
+{"id":"R","label":"JobReportRepository","kind":"entity"},
+{"id":"RC","label":"recruitment-service","kind":"control"},
+{"id":"K","label":"Kafka","kind":"external"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Mở mục 'Báo xấu'"}},
+{"msg":{"from":"W","to":"G","text":"1.1: GET /api/admin/reports?status=pending"}},
+{"msg":{"from":"G","to":"C","text":"1.2: kiểm tra JWT, vai trò admin"}},
+{"msg":{"from":"C","to":"S","text":"1.3: list(status)"}},
+{"msg":{"from":"S","to":"R","text":"1.4: findByStatusOrderByCreatedAtDesc, countByJob"}},
+{"msg":{"from":"R","to":"S","text":"1.5: danh sách báo xấu","kind":"return"}},
+{"msg":{"from":"S","to":"RC","text":"1.6: GET /internal/moderation/jobs?ids="}},
+{"msg":{"from":"RC","to":"S","text":"1.7: JobRef của các tin","kind":"return"}},
+{"msg":{"from":"S","to":"W","text":"1.8: danh sách ReportView","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"2: Hiển thị thẻ theo tin, kèm lý do từng lượt báo","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Gỡ tin","items":[
+  {"msg":{"from":"U","to":"W","text":"3: Nhấn 'Gỡ tin', nhập lý do, 'Xác nhận gỡ tin'"}},
+  {"msg":{"from":"W","to":"G","text":"3.1: POST /api/admin/reports/{id}/remove-job"}},
+  {"msg":{"from":"G","to":"C","text":"3.2: removeJob(jwt, id, req)"}},
+  {"msg":{"from":"C","to":"S","text":"3.3: removeJob(adminId, reportId, note)"}},
+  {"msg":{"from":"S","to":"R","text":"3.4: findById, kiểm tra status = pending"}},
+  {"msg":{"from":"S","to":"RC","text":"3.5: POST /internal/moderation/jobs/{id}/remove"}},
+  {"msg":{"from":"RC","to":"K","text":"3.6: notification.requested (job_removed)","kind":"async"}},
+  {"msg":{"from":"RC","to":"S","text":"3.7: JobRef (status = rejected)","kind":"return"}},
+  {"frame":{"type":"loop","sections":[{"guard":"Mỗi báo xấu đang chờ của tin","items":[
+    {"msg":{"from":"S","to":"R","text":"3.8: handle(resolved), lưu ghi chú"}},
+    {"msg":{"from":"S","to":"K","text":"3.9: notification.requested (report_resolved)","kind":"async"}}]}]}},
+  {"msg":{"from":"S","to":"W","text":"3.10: 'Đã gỡ tin tuyển dụng.'","kind":"return"}}]},
+ {"guard":"Bỏ qua","items":[
+  {"msg":{"from":"U","to":"W","text":"4: Nhấn 'Bỏ qua', nhập ghi chú, 'Xác nhận bỏ qua'"}},
+  {"frame":{"type":"loop","sections":[{"guard":"Mỗi báo xấu đang chờ của tin","items":[
+    {"msg":{"from":"W","to":"G","text":"4.1: POST /api/admin/reports/{id}/dismiss"}},
+    {"msg":{"from":"G","to":"C","text":"4.2: dismiss(jwt, id, req)"}},
+    {"msg":{"from":"C","to":"S","text":"4.3: dismiss(adminId, reportId, note)"}},
+    {"msg":{"from":"S","to":"R","text":"4.4: handle(dismissed)"}},
+    {"msg":{"from":"S","to":"K","text":"4.5: notification.requested (report_dismissed)","kind":"async"}},
+    {"msg":{"from":"S","to":"W","text":"4.6: 'Đã bỏ qua báo xấu.'","kind":"return"}}]}]}}]}]}},
+{"msg":{"from":"W","to":"U","text":"5: Làm mới danh sách","kind":"return"}}]}

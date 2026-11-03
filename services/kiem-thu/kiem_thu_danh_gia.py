@@ -191,8 +191,7 @@ try:
     after = t('nhà tuyển dụng khác xem đánh giá về sinh viên', 'GET', '/api/reviews/students/%d' % s1, oe)
     expect('thêm đúng một đánh giá, có tên người viết', after['count'] == before_student['count'] + 1
            and [i for i in after['items'] if i['id'] == r1['id'] and i['authorName']], after['count'])
-    expect('dưới 3 đánh giá thì không tính điểm',
-           (after['average'] is None) == (after['count'] < 3), (after['count'], after['average']))
+    expect('có đánh giá là tính điểm ngay', after['average'] is not None, (after['count'], after['average']))
     t('chính sinh viên xem được', 'GET', '/api/reviews/students/%d' % s1, st)
     t('sinh viên khác không xem được', 'GET', '/api/reviews/students/%d' % s1, st2, expect=403)
     t('khách không xem được', 'GET', '/api/reviews/students/%d' % s1, None, expect=401)
@@ -203,8 +202,8 @@ try:
     mine = [i for i in public['items'] if i['id'] == r2['id']]
     expect('thêm đúng một đánh giá, không lộ tên sinh viên', public['count'] == before_company['count'] + 1
            and mine and mine[0]['authorName'] is None and mine[0]['authorId'] is None, public['count'])
-    expect('điểm và tiêu chí chỉ có khi đủ 3 đánh giá', (public['average'] is None) == (public['count'] < 3)
-           and (public['criterion1'] is None) == (len([i for i in public['items'] if i['criterion1']]) < 3), public)
+    expect('có đánh giá là tính điểm và tiêu chí ngay', public['average'] is not None
+           and public['criterion1'] is not None, public)
 
     print('== Phản hồi công khai')
     t('phản hồi quá ngắn', 'POST', '/api/student/reviews/%d/reply' % r1['id'], st, {'content': 'ok'}, expect=400)

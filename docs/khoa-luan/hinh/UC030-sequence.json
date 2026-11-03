@@ -1,0 +1,24 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Nhà tuyển dụng","kind":"actor"},{"id":"W","label":"ReviewsPage","kind":"boundary"},
+{"id":"G","label":"API Gateway","kind":"control"},{"id":"C","label":"ReviewController","kind":"control"},
+{"id":"S","label":"ReviewService","kind":"control"},{"id":"R","label":"WorkRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Nhấn 'Xác nhận đã làm xong'"}},
+{"msg":{"from":"W","to":"G","text":"1.1: POST /api/employer/reviews/confirm"}},
+{"msg":{"from":"G","to":"C","text":"1.1.1: employerConfirm(jwt, WorkRef)"}},
+{"msg":{"from":"C","to":"S","text":"1.1.1.1: confirm(companyId, ref)"}},
+{"msg":{"from":"S","to":"R","text":"1.1.1.1.1: findByKindAndSourceId('application', applicationId)"}},
+{"msg":{"from":"R","to":"S","text":"1.1.1.1.2: Work","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Không có lần làm việc hoặc không thuộc nhà tuyển dụng","items":[
+  {"msg":{"from":"S","to":"C","text":"2: ApiException 404 'Không tìm thấy lần làm việc.'","kind":"return"}}]},
+ {"guard":"Chưa làm xong (isDone = false)","items":[
+  {"msg":{"from":"S","to":"S","text":"3: Work.confirmDone(now)"}},
+  {"msg":{"from":"S","to":"K","text":"3.1: notification.requested (work_confirmed, gửi sinh viên)","kind":"async"}}]},
+ {"guard":"Đã làm xong từ trước","items":[
+  {"msg":{"from":"S","to":"S","text":"4: bỏ qua, không thông báo lại"}}]}]}},
+{"msg":{"from":"S","to":"C","text":"5: Engagement","kind":"return"}},
+{"msg":{"from":"C","to":"G","text":"5.1: 200 Engagement","kind":"return"}},
+{"msg":{"from":"G","to":"W","text":"5.1.1: 200 Engagement","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"6: Tải lại danh sách, hiện nút 'Đánh giá sinh viên'","kind":"return"}}]}

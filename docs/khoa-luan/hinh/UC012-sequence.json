@@ -1,0 +1,35 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Sinh viên","kind":"actor"},
+{"id":"W","label":"JobDetailPage","kind":"boundary"},
+{"id":"C","label":"PublicJobController","kind":"control"},
+{"id":"V","label":"JobViews","kind":"control"},
+{"id":"I","label":"JobInteractions","kind":"control"},
+{"id":"RD","label":"Redis","kind":"external"},
+{"id":"R","label":"JobRepository","kind":"entity"},
+{"id":"DB","label":"PostgreSQL","kind":"database"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Bấm một tin, mở /jobs/:id"}},
+{"msg":{"from":"W","to":"C","text":"1.1: GET /api/jobs/{id} (qua Gateway)"}},
+{"msg":{"from":"C","to":"R","text":"1.1.1: findById(id), countByJob_IdAndStatus(accepted)"}},
+{"msg":{"from":"R","to":"DB","text":"1.1.2: SELECT jobs, đếm đơn được nhận"}},
+{"msg":{"from":"DB","to":"R","text":"1.1.3: tin và số đơn","kind":"return"}},
+{"msg":{"from":"R","to":"C","text":"1.1.4: Job, số đơn đã nhận","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Tin đã duyệt hoặc đã đóng","items":[
+  {"msg":{"from":"C","to":"C","text":"1.2: JobDetail.from(job, filled), countView(job, jwt, request)"}},
+  {"frame":{"type":"opt","sections":[
+   {"guard":"Tin đang hiển thị, người xem không phải chủ tin hay quản trị viên","items":[
+    {"frame":{"type":"opt","sections":[{"guard":"Người xem là sinh viên","items":[
+     {"msg":{"from":"C","to":"I","text":"1.2.1: recordView(studentId, jobId)"}},
+     {"msg":{"from":"I","to":"C","text":"1.2.2: đã ghi hành vi xem","kind":"return"}}]}]}},
+    {"msg":{"from":"C","to":"V","text":"1.2.3: record(jobId, viewer)"}},
+    {"msg":{"from":"V","to":"RD","text":"1.2.4: SET NX viecsv:view:{jobId}:{viewer} hạn 30 phút"}},
+    {"msg":{"from":"RD","to":"V","text":"1.2.5: true nếu lần đầu","kind":"return"}},
+    {"msg":{"from":"V","to":"R","text":"1.2.6: incrementViews(jobId) khi là lần đầu"}},
+    {"msg":{"from":"R","to":"V","text":"1.2.7: view_count + 1","kind":"return"}},
+    {"msg":{"from":"V","to":"C","text":"1.2.8: xong","kind":"return"}}]}]}},
+  {"msg":{"from":"C","to":"W","text":"1.3: 200 JobDetail","kind":"return"}}]},
+ {"guard":"Không tìm thấy hoặc chưa được duyệt","items":[
+  {"msg":{"from":"C","to":"W","text":"1.4: 404 'Không tìm thấy tin tuyển dụng.'","kind":"return"}}]}]}},
+{"msg":{"from":"W","to":"W","text":"2: MatchBox gọi GET /api/student/recommendations/jobs/{id}; SimilarJobs gọi GET /api/jobs?category&limit=7"}},
+{"msg":{"from":"W","to":"U","text":"3: hiển thị chi tiết tin, mức độ phù hợp, việc tương tự","kind":"return"}}]}

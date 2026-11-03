@@ -1,0 +1,28 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Người dùng","kind":"actor"},{"id":"W","label":"RegisterPage","kind":"boundary"},
+{"id":"G","label":"API Gateway","kind":"control"},{"id":"C","label":"AuthController","kind":"control"},
+{"id":"S","label":"AuthService","kind":"control"},{"id":"O","label":"EmailOtpRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"},{"id":"N","label":"EventConsumer","kind":"control"}],
+"items":[
+{"msg":{"from":"S","to":"S","text":"1: issueOtp: sinh mã 6 chữ số, băm BCrypt"}},
+{"msg":{"from":"S","to":"O","text":"1.1: deleteUnused, save(EmailOtp, hạn 5 phút)"}},
+{"msg":{"from":"O","to":"S","text":"1.2: EmailOtp","kind":"return"}},
+{"msg":{"from":"S","to":"K","text":"1.3: Phát email.requested","kind":"async"}},
+{"msg":{"from":"K","to":"N","text":"1.4: onEmail: gửi mã qua Brevo","kind":"async"}},
+{"msg":{"from":"U","to":"W","text":"2: Nhập mã 6 chữ số, nhấn 'Xác thực'"}},
+{"msg":{"from":"W","to":"G","text":"2.1: POST /api/auth/verify-email"}},
+{"msg":{"from":"G","to":"C","text":"2.2: Chuyển tiếp"}},
+{"msg":{"from":"C","to":"S","text":"2.3: verifyEmail(req)"}},
+{"msg":{"from":"S","to":"O","text":"2.4: tìm mã chưa dùng mới nhất theo mục đích"}},
+{"msg":{"from":"O","to":"S","text":"2.5: EmailOtp","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Hết hạn hoặc quá 5 lần sai","items":[{"msg":{"from":"S","to":"C","text":"2.6: 400 Mã đã hết hạn / sai quá 5 lần","kind":"return"}}]},
+ {"guard":"Mã sai","items":[
+  {"msg":{"from":"S","to":"S","text":"2.7: recordFailedAttempt()"}},
+  {"msg":{"from":"S","to":"C","text":"2.8: 400 Mã không đúng, còn N lần thử","kind":"return"}}]},
+ {"guard":"Mã đúng","items":[
+  {"msg":{"from":"S","to":"S","text":"2.9: markUsed(); markEmailVerified()"}},
+  {"msg":{"from":"S","to":"K","text":"2.10: Phát identity.user (accountChanged)","kind":"async"}},
+  {"msg":{"from":"S","to":"C","text":"2.11: 200 Xác thực email thành công","kind":"return"}}]}]}},
+{"msg":{"from":"C","to":"W","text":"2.12: Kết quả","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"3: Báo lỗi hoặc hiển thị bước tiếp theo","kind":"return"}}]}

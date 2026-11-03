@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Download, Minus, Printer } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import ColumnChart, { type ChartPoint } from '../../components/ColumnChart'
-import { ErrorBox, Loading, PageHeader } from '../../components/ui'
+import { ErrorBox, Loading, PageHeader, StatStrip } from '../../components/ui'
 import { adminApi } from '../../lib/endpoints'
 import { formatDate, formatMoney } from '../../lib/format'
 import { APPLICATION_STATUS, JOB_STATUS, JOB_TIER } from '../../lib/labels'
@@ -34,24 +34,24 @@ function bucketLabel(date: string, bucket: AdminStats['bucket'], full = false) {
   return full ? `${d}/${m}/${y}` : `${d}/${m}`
 }
 
-/** Ô số liệu chính: tổng trong kỳ và mức tăng giảm so với kỳ liền trước có cùng độ dài. */
-function Tile({ label, value, previous, format = v => v.toLocaleString('vi-VN') }: {
-  label: string
+/**
+ * Mức tăng giảm so với kỳ liền trước có cùng độ dài: nhãn màu nhỏ (xanh tăng, đỏ giảm) kèm số của kỳ trước.
+ */
+function Delta({ value, previous, format = v => v.toLocaleString('vi-VN') }: {
   value: number
   previous: number
   format?: (v: number) => string
 }) {
   const diff = value - previous
   const Icon = diff > 0 ? ArrowUp : diff < 0 ? ArrowDown : Minus
+  const tone = diff > 0 ? 'bg-emerald-50 text-emerald-700' : diff < 0 ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'
   return (
-    <div className="card p-5">
-      <div className="text-sm text-slate-500">{label}</div>
-      <div className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{format(value)}</div>
-      <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-        <Icon className="h-3.5 w-3.5" />
-        {diff === 0 ? 'Bằng kỳ trước' : `${diff > 0 ? 'Tăng' : 'Giảm'} ${format(Math.abs(diff))} so với kỳ trước`}
-      </div>
-    </div>
+    <span className="inline-flex items-center gap-2" title="So với kỳ liền trước có cùng số ngày">
+      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-medium tabular-nums ${tone}`}>
+        <Icon className="h-3 w-3" />{diff === 0 ? '0' : format(Math.abs(diff))}
+      </span>
+      <span className="text-slate-500">kỳ trước {format(previous)}</span>
+    </span>
   )
 }
 
@@ -115,25 +115,15 @@ function RecommendationQuality() {
   const m = useApi(() => adminApi.recommendationMetrics(), []).data
   if (!m) return null
   const pct = (a: number, b: number) => (b ? `${((100 * a) / b).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '–')
-  const tiles = [
-    { label: 'Lượt gợi ý (tin × sinh viên)', value: m.shown.toLocaleString('vi-VN') },
-    { label: 'Sinh viên được gợi ý', value: m.students.toLocaleString('vi-VN') },
-    { label: 'Tỉ lệ bấm vào gợi ý', value: pct(m.clicked, m.shown), note: `${m.clicked} lượt bấm` },
-    { label: 'Tỉ lệ ứng tuyển từ gợi ý', value: pct(m.applied, m.shown), note: `${m.applied} đơn, ${pct(m.applied, m.clicked)} số lần bấm` },
-  ]
   return (
     <section className="mt-8 break-inside-avoid">
-      <h2 className="text-lg font-semibold">Gợi ý việc làm</h2>
-      <p className="mb-3 text-sm text-slate-500">Tính từ khi có chức năng, không theo khoảng thời gian ở trên.</p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map(t => (
-          <div key={t.label} className="card p-5">
-            <div className="text-sm text-slate-500">{t.label}</div>
-            <div className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{t.value}</div>
-            {t.note && <div className="mt-1 text-xs text-slate-500">{t.note}</div>}
-          </div>
-        ))}
-      </div>
+      <h2 className="mb-3 text-lg font-semibold">Gợi ý việc làm</h2>
+      <StatStrip items={[
+        { label: 'Lượt gợi ý', value: m.shown.toLocaleString('vi-VN') },
+        { label: 'Sinh viên được gợi ý', value: m.students.toLocaleString('vi-VN') },
+        { label: 'Tỉ lệ bấm vào', value: pct(m.clicked, m.shown), note: <span className="text-slate-500">{m.clicked} lượt bấm</span> },
+        { label: 'Tỉ lệ ứng tuyển', value: pct(m.applied, m.shown), note: <span className="text-slate-500">{m.applied} đơn ứng tuyển</span> },
+      ]} />
     </section>
   )
 }
@@ -177,7 +167,7 @@ export default function AdminStatsPage() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setParams({ range: p.key }, { replace: true })}
-                className={`rounded-full border px-4 py-1.5 text-sm font-medium ${on ? 'border-brand-600 bg-brand-600 text-on-brand' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+                className={`border px-4 py-1.5 text-sm font-medium ${on ? 'border-brand-600 bg-brand-600 text-on-brand' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
               >
                 {p.label}
               </button>
@@ -202,16 +192,28 @@ export default function AdminStatsPage() {
         <ErrorBox message={stats.error} onRetry={stats.reload} />
       ) : (
         <div className={stats.loading ? 'opacity-60' : undefined}>
-          <p className="mb-4 text-sm text-slate-600">
-            Kỳ báo cáo: <b className="text-slate-900">{formatDate(s.from)}</b> đến <b className="text-slate-900">{formatDate(s.to)}</b>, số liệu theo từng {unit}.
+          <p className="mb-3 text-sm text-slate-500">
+            <b className="text-slate-700">{formatDate(s.from)}</b> – <b className="text-slate-700">{formatDate(s.to)}</b> · theo {unit}
           </p>
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Tile label="Tin đăng mới" value={s.totals.jobs} previous={s.previous.jobs} />
-            <Tile label="Lượt ứng tuyển" value={s.totals.applications} previous={s.previous.applications} />
-            <Tile label="Người dùng mới" value={s.totals.students + s.totals.employers} previous={s.previous.students + s.previous.employers} />
-            <Tile label="Doanh thu phí đăng tin" value={s.totals.revenue} previous={s.previous.revenue} format={v => `${formatMoney(v)} đ`} />
-          </div>
+          <StatStrip items={[
+            { label: 'Tin đăng mới', value: s.totals.jobs.toLocaleString('vi-VN'), note: <Delta value={s.totals.jobs} previous={s.previous.jobs} /> },
+            {
+              label: 'Lượt ứng tuyển',
+              value: s.totals.applications.toLocaleString('vi-VN'),
+              note: <Delta value={s.totals.applications} previous={s.previous.applications} />,
+            },
+            {
+              label: 'Người dùng mới',
+              value: (s.totals.students + s.totals.employers).toLocaleString('vi-VN'),
+              note: <Delta value={s.totals.students + s.totals.employers} previous={s.previous.students + s.previous.employers} />,
+            },
+            {
+              label: 'Doanh thu phí đăng tin',
+              value: `${formatMoney(s.totals.revenue)} đ`,
+              note: <Delta value={s.totals.revenue} previous={s.previous.revenue} format={v => `${formatMoney(v)} đ`} />,
+            },
+          ]} />
 
           {/* Mỗi đại lượng một biểu đồ riêng, không ghép hai thang đo vào một biểu đồ */}
           <div className="mt-6 grid gap-6 lg:grid-cols-2">

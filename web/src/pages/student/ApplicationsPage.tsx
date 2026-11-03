@@ -1,5 +1,5 @@
 import { Mail, MapPin, PartyPopper, Phone, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
 import { Avatar, Badge, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
@@ -33,27 +33,103 @@ function AcceptedBlock({ app }: { app: MyApplication }) {
   )
 }
 
+const REASONS = [
+  'Tôi đã nhận được việc khác',
+  'Lịch học thay đổi, không sắp xếp được thời gian',
+  'Công việc không như tôi mong đợi',
+  'Tôi nộp nhầm tin',
+]
+const OTHER = 'other'
+
+/** Hộp xác nhận rút hồ sơ: bắt buộc chọn lý do, lý do được gửi cho nhà tuyển dụng. */
+function WithdrawDialog({ app, onClose, onDone }: {
+  app: MyApplication
+  onClose: () => void
+  onDone: (updated: MyApplication) => void
+}) {
+  const [choice, setChoice] = useState('')
+  const [other, setOther] = useState('')
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const reason = choice === OTHER ? other.trim() : choice
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setSending(true)
+    try {
+      onDone(await studentApi.cancel(app.id, reason))
+    } catch (err) {
+      setError(errorMessage(err))
+      setSending(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4"
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <form onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="withdraw-title" className="card w-full max-w-lg space-y-4 p-6 shadow-xl">
+        <div>
+          <h2 id="withdraw-title" className="text-lg font-semibold">Rút hồ sơ ứng tuyển</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            <b>{app.job.title}</b> · {app.job.companyName}
+          </p>
+        </div>
+        <fieldset className="space-y-2">
+          <legend className="label">Lý do rút hồ sơ <span className="text-red-500">*</span></legend>
+          {[...REASONS, OTHER].map(r => (
+            <label key={r} className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+              <input type="radio" name="withdraw-reason" className="mt-0.5" checked={choice === r} onChange={() => setChoice(r)} />
+              {r === OTHER ? 'Lý do khác' : r}
+            </label>
+          ))}
+          {choice === OTHER && (
+            <input
+              className="input"
+              maxLength={200}
+              autoFocus
+              value={other}
+              onChange={e => setOther(e.target.value)}
+              placeholder="Ghi ngắn lý do của bạn"
+            />
+          )}
+        </fieldset>
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Nhà tuyển dụng sẽ nhận được thông báo kèm lý do. Bạn vẫn ứng tuyển lại tin này được một lần,
+          nhưng hồ sơ nộp lại thì không rút được nữa.
+        </p>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          <button className="btn btn-danger sm:flex-1" disabled={sending || !reason}>
+            {sending ? 'Đang rút…' : 'Rút hồ sơ'}
+          </button>
+          <button type="button" className="btn btn-outline sm:flex-1" onClick={onClose}>Giữ hồ sơ</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
 const TABS: { value: ApplicationStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
   { value: 'pending', label: 'Đang chờ' },
   { value: 'accepted', label: 'Được nhận' },
   { value: 'rejected', label: 'Không phù hợp' },
+  { value: 'cancelled', label: 'Đã rút' },
 ]
 
 export default function ApplicationsPage() {
   const apps = useApi(() => studentApi.applications(), [])
   const [tab, setTab] = useState<ApplicationStatus | 'all'>('all')
-  const [actionError, setActionError] = useState('')
-
-  async function cancel(id: number) {
-    setActionError('')
-    try {
-      const updated = await studentApi.cancel(id)
-      apps.setData(list => list?.map(a => (a.id === id ? updated : a)))
-    } catch (err) {
-      setActionError(errorMessage(err))
-    }
-  }
+  const [withdrawing, setWithdrawing] = useState<MyApplication | null>(null)
 
   const mine = apps.data ?? []
   const shown = tab === 'all' ? mine : mine.filter(a => a.status === tab)
@@ -80,8 +156,6 @@ export default function ApplicationsPage() {
           )
         })}
       </div>
-
-      {actionError && <div className="mb-4"><ErrorBox message={actionError} /></div>}
 
       {apps.loading ? (
         <Loading />
@@ -121,6 +195,11 @@ export default function ApplicationsPage() {
                       </p>
                     )}
                     {app.status === 'accepted' && <AcceptedBlock app={app} />}
+                    {app.status === 'cancelled' && app.cancelledAt && (
+                      <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                        Bạn đã rút hồ sơ ngày {formatDate(app.cancelledAt)}{app.cancelReason && <>. Lý do: {app.cancelReason}</>}
+                      </p>
+                    )}
                     {app.feedback && (
                       <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
                         <span className="font-medium">Phản hồi: </span>{app.feedback}
@@ -129,9 +208,9 @@ export default function ApplicationsPage() {
                     {app.status !== 'cancelled' && (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <ChatButton applicationId={app.id} label="Nhắn tin với nhà tuyển dụng" />
-                        {app.status === 'pending' && (
-                          <button type="button" className="btn btn-danger btn-sm" onClick={() => void cancel(app.id)}>
-                            Hủy ứng tuyển
+                        {app.withdrawable && (
+                          <button type="button" className="btn btn-outline btn-sm" onClick={() => setWithdrawing(app)}>
+                            Rút hồ sơ
                           </button>
                         )}
                       </div>
@@ -144,6 +223,16 @@ export default function ApplicationsPage() {
         </ul>
       )}
       {paged.pager}
+      {withdrawing && (
+        <WithdrawDialog
+          app={withdrawing}
+          onClose={() => setWithdrawing(null)}
+          onDone={updated => {
+            apps.setData(list => list?.map(a => (a.id === updated.id ? updated : a)))
+            setWithdrawing(null)
+          }}
+        />
+      )}
     </>
   )
 }

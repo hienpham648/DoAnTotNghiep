@@ -16,7 +16,6 @@ import type {
   ReviewBoard,
   ReviewEngagement,
   ReviewSummary,
-  WorkDispute,
   CategoryRow,
   CityRow,
   Feedback,
@@ -98,7 +97,7 @@ export const studentApi = {
   useBuiltCv: (content: CvContent) => post<StudentProfile>('/student/cv-builder/use', content),
   applications: () => get<MyApplication[]>('/student/applications'),
   apply: (jobId: number, message?: string) => post<MyApplication>('/student/applications', { jobId, message }),
-  cancel: (id: number) => post<MyApplication>(`/student/applications/${id}/cancel`),
+  cancel: (id: number, reason: string) => post<MyApplication>(`/student/applications/${id}/cancel`, { reason }),
   // Nhà tuyển dụng nào đã xem hồ sơ của mình
   viewers: () => get<ProfileViewer[]>('/student/viewers'),
   // Lời mời ứng tuyển từ mục Tìm ứng viên của nhà tuyển dụng; bật / tắt cho nhà tuyển dụng tìm thấy hồ sơ
@@ -242,9 +241,6 @@ export const adminApi = {
   reviews: (state: 'pending' | 'removed' | 'kept') => get<Review[]>('/admin/reviews', { state }),
   keepReview: (id: number, reason?: string) => post<Review>(`/admin/reviews/${id}/keep`, { reason }),
   hideReview: (id: number, reason?: string) => post<Review>(`/admin/reviews/${id}/hide`, { reason }),
-  disputes: (state: 'pending' | 'resolved') => get<WorkDispute[]>('/admin/reviews/disputes', { state }),
-  resolveDispute: (workId: number, worked: boolean, note?: string) =>
-    post<WorkDispute>(`/admin/reviews/disputes/${workId}/resolve`, { worked, note }),
   // Danh mục ngành nghề
   categories: () => get<CategoryRow[]>('/admin/categories'),
   createCategory: (name: string) => post<CategoryRow>('/admin/categories', { name }),
@@ -297,27 +293,32 @@ export const assistantApi = {
 export const reviewApi = {
   // Trang "Đánh giá" của tài khoản đang đăng nhập
   board: (role: 'student' | 'employer') => get<ReviewBoard>(`/${role}/reviews`),
-  submit: (role: 'student' | 'employer', body: {
+  // Nhà tuyển dụng đánh giá sinh viên. Có ảnh minh chứng (chấm từ 2 sao trở xuống) thì gửi dạng form: phần "review" là JSON
+  submit: (body: {
     applicationId: number | null; pickId: number | null; rating: number; criterion1: number; criterion2: number; comment: string | null
-  }) => post<Review>(`/${role}/reviews`, body),
-  // Xác nhận đã làm xong: nhà tuyển dụng bất cứ lúc nào, sinh viên khi nhà tuyển dụng chưa xác nhận sau 14 ngày
-  confirm: (role: 'student' | 'employer', body: { applicationId: number | null; pickId: number | null }) =>
-    post<ReviewEngagement>(`/${role}/reviews/confirm`, body),
-  // Sinh viên cho biết chưa đi làm dù nhà tuyển dụng đã xác nhận làm xong
-  dispute: (body: { applicationId: number | null; pickId: number | null; note: string }) =>
-    post<ReviewEngagement>('/student/reviews/dispute', body),
-  // Phản hồi công khai dưới một đánh giá về mình, viết một lần
-  reply: (role: 'student' | 'employer', id: number, content: string) => post<Review>(`/${role}/reviews/${id}/reply`, { content }),
-  // Báo cáo một đánh giá về mình: nội dung tường thuật và tối đa 3 ảnh minh chứng
-  report: (role: 'student' | 'employer', id: number, reason: string, images: File[] = []) => {
+  }, images: File[] = []) => {
+    if (images.length === 0) return post<Review>('/employer/reviews', body)
+    const form = new FormData()
+    form.append('review', new Blob([JSON.stringify(body)], { type: 'application/json' }))
+    images.forEach(f => form.append('images', f))
+    return post<Review>('/employer/reviews', form)
+  },
+  // Nhà tuyển dụng xác nhận sinh viên đã làm xong
+  confirm: (body: { applicationId: number | null; pickId: number | null }) =>
+    post<ReviewEngagement>('/employer/reviews/confirm', body),
+  // Sinh viên phản hồi công khai dưới một đánh giá về mình, viết một lần
+  reply: (id: number, content: string) => post<Review>(`/student/reviews/${id}/reply`, { content }),
+  // Sinh viên báo cáo một đánh giá từ 3 sao trở xuống là sai sự thật: tường thuật và tối đa 3 ảnh minh chứng
+  report: (id: number, reason: string, images: File[] = []) => {
     const form = new FormData()
     form.append('reason', reason)
     images.forEach(f => form.append('images', f))
-    return post<Review>(`/${role}/reviews/${id}/report`, form)
+    return post<Review>(`/student/reviews/${id}/report`, form)
   },
   reportImage: (id: number, index: number) =>
     api.get<Blob>(`/reviews/${id}/report-images/${index}`, { responseType: 'blob' }).then(r => r.data),
-  // Đánh giá về một sinh viên (nhà tuyển dụng, quản trị viên xem) và về một nhà tuyển dụng (công khai)
+  evidenceImage: (id: number, index: number) =>
+    api.get<Blob>(`/reviews/${id}/evidence-images/${index}`, { responseType: 'blob' }).then(r => r.data),
+  // Đánh giá về một sinh viên (nhà tuyển dụng, quản trị viên xem)
   ofStudent: (studentId: number) => get<ReviewSummary>(`/reviews/students/${studentId}`),
-  ofCompany: (companyId: number) => get<ReviewSummary>(`/companies/${companyId}/reviews`),
 }

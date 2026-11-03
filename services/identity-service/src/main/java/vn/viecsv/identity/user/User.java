@@ -76,6 +76,13 @@ public class User {
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
+    // Lúc người dùng đồng ý Điều khoản sử dụng và Chính sách bảo mật khi đăng ký, kèm phiên bản văn bản đã đồng ý
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Column(name = "terms_version")
+    private String termsVersion;
+
     protected User() {
     }
 
@@ -83,6 +90,11 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    public void acceptTerms(String version, Instant at) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = at;
     }
 
     public void markEmailVerified(Instant at) {

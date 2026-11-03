@@ -1,0 +1,53 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Nhà tuyển dụng","kind":"actor"},
+{"id":"W","label":"ApplicantsPage","kind":"boundary"},
+{"id":"C","label":"EmployerController","kind":"control"},
+{"id":"S","label":"EmployerService","kind":"control"},
+{"id":"T","label":"ApplicationStageService","kind":"control"},
+{"id":"A","label":"ApplicationRepository","kind":"entity"},
+{"id":"J","label":"JobRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Nhấn 'Ứng viên' của một tin"}},
+{"msg":{"from":"W","to":"C","text":"1.1: GET /api/employer/jobs/{id}/applications"}},
+{"msg":{"from":"C","to":"S","text":"1.1.1: applicants(companyId, jobId)"}},
+{"msg":{"from":"S","to":"J","text":"1.1.2: findById(jobId)"}},
+{"msg":{"from":"J","to":"S","text":"1.1.3: Job","kind":"return"}},
+{"msg":{"from":"S","to":"A","text":"1.1.4: findByJob_IdAndStatusNotOrderByCreatedAtAsc"}},
+{"msg":{"from":"A","to":"S","text":"1.1.5: danh sách Application","kind":"return"}},
+{"frame":{"type":"loop","sections":[{"guard":"Mỗi hồ sơ chờ chưa có viewedAt","items":[
+ {"msg":{"from":"S","to":"S","text":"1.1.6: markViewed(now)"}},
+ {"msg":{"from":"S","to":"K","text":"1.1.7: notification.requested (application_viewed)","kind":"async"}}]}]}},
+{"msg":{"from":"S","to":"C","text":"1.1.8: JobApplicants (kèm điểm đánh giá)","kind":"return"}},
+{"msg":{"from":"C","to":"W","text":"1.2: 200 OK","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"1.3: Hiển thị hồ sơ đầy đủ, nút trạng thái","kind":"return"}},
+{"msg":{"from":"U","to":"W","text":"2: Nhấn 'Đã xem xét'"}},
+{"msg":{"from":"W","to":"C","text":"2.1: POST /api/employer/applications/{id}/stage"}},
+{"msg":{"from":"C","to":"T","text":"2.1.1: changeStage(companyId, id, req)"}},
+{"msg":{"from":"T","to":"A","text":"2.1.2: findById(applicationId)"}},
+{"msg":{"from":"A","to":"T","text":"2.1.3: Application","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Hồ sơ còn chờ","items":[
+  {"msg":{"from":"T","to":"T","text":"2.1.4: Application.changeStage(stage, now)"}},
+  {"msg":{"from":"T","to":"K","text":"2.1.5: notification.requested (application_stage)","kind":"async"}},
+  {"msg":{"from":"T","to":"C","text":"2.1.6: Progress","kind":"return"}}]},
+ {"guard":"Đã có kết quả","items":[
+  {"msg":{"from":"T","to":"C","text":"2.1.7: 400 'Hồ sơ này đã có kết quả.'","kind":"return"}}]}]}},
+{"msg":{"from":"C","to":"W","text":"2.2: kết quả","kind":"return"}},
+{"msg":{"from":"U","to":"W","text":"3: Nhấn 'Tuyển dụng'"}},
+{"msg":{"from":"W","to":"C","text":"3.1: POST /api/employer/applications/{id}/review"}},
+{"msg":{"from":"C","to":"S","text":"3.1.1: review(companyId, id, req)"}},
+{"msg":{"from":"S","to":"J","text":"3.1.2: findByIdForUpdate(jobId)"}},
+{"msg":{"from":"J","to":"S","text":"3.1.3: Job (khóa dòng)","kind":"return"}},
+{"msg":{"from":"S","to":"A","text":"3.1.4: countByJob_IdAndStatus(jobId, accepted)"}},
+{"msg":{"from":"A","to":"S","text":"3.1.5: số đã nhận","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Còn chỗ","items":[
+  {"msg":{"from":"S","to":"S","text":"3.1.6: Application.review(decision, feedback, now)"}},
+  {"msg":{"from":"S","to":"K","text":"3.1.7: recruitment.work (WorkEvent)","kind":"async"}},
+  {"msg":{"from":"S","to":"K","text":"3.1.8: notification.requested (application_accepted)","kind":"async"}},
+  {"msg":{"from":"S","to":"C","text":"3.1.9: Applicant","kind":"return"}}]},
+ {"guard":"Đã nhận đủ số lượng","items":[
+  {"msg":{"from":"S","to":"C","text":"3.1.10: 409 'Tin đã nhận đủ ... người'","kind":"return"}}]}]}},
+{"msg":{"from":"C","to":"W","text":"3.2: kết quả","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"3.3: Tải lại danh sách, hiện trạng thái mới","kind":"return"}}]}

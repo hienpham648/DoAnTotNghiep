@@ -37,6 +37,7 @@ import FeedbackPage from './pages/employer/FeedbackPage'
 import JobFormPage from './pages/employer/JobFormPage'
 import CompanyPage from './pages/public/CompanyPage'
 import GuidePage from './pages/public/GuidePage'
+import LegalPage from './pages/public/LegalPage'
 import HomePage from './pages/public/HomePage'
 import JobDetailPage from './pages/public/JobDetailPage'
 import JobListPage from './pages/public/JobListPage'
@@ -126,6 +127,8 @@ export default function App() {
         <Route path="guide" element={<Navigate to="/guide/student" replace />} />
         <Route path="guide/student" element={<GuidePage audience="student" />} />
         <Route path="guide/employer" element={<GuidePage audience="employer" />} />
+        <Route path="dieu-khoan-su-dung" element={<LegalPage doc="terms" />} />
+        <Route path="chinh-sach-bao-mat" element={<LegalPage doc="privacy" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
 

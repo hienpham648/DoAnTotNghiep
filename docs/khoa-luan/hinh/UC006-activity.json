@@ -1,0 +1,12 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên chọn mục 'Hồ sơ' trong menu"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống tải hồ sơ, hiển thị form và nhắc các mục bắt buộc còn thiếu"},
+{"id":"3","kind":"action","lane":0,"text":"3. Sinh viên sửa thông tin cá nhân, kỹ năng và nhấn 'Lưu hồ sơ'"},
+{"id":"4","kind":"decision","lane":1,"text":"Dữ liệu hợp lệ?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["4.1 Hệ thống báo lỗi, ví dụ 'Số điện thoại không hợp lệ.'"],"then":"return:3"}},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống lưu hồ sơ, cập nhật kỹ năng và phát sự kiện identity.student"},
+{"id":"6","kind":"decision","lane":1,"text":"Hồ sơ vừa đủ 5 mục bắt buộc lần đầu và đang bật cho tìm thấy?","yes":"Có","branch":{"label":"Không","texts":["6.1 Hệ thống chuyển trang, báo 'Đã lưu hồ sơ.'"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống gửi thông báo và hiển thị hộp thoại 'Hồ sơ của bạn sẽ hiện cho nhà tuyển dụng'"},
+{"id":"8","kind":"action","lane":0,"text":"8. Sinh viên chọn 'Đồng ý hiển thị' hoặc 'Tắt hiển thị hồ sơ'"},
+{"id":"9","kind":"action","lane":1,"text":"9. Hệ thống (tắt thì cập nhật cờ searchable) chuyển trang, báo 'Đã lưu hồ sơ.'"},
+{"id":"e","kind":"end","lane":1}]}

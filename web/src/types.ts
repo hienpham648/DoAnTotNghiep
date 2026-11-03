@@ -123,6 +123,11 @@ export interface MyApplication {
   interviewInvitedAt: string | null
   // Cách liên hệ nhà tuyển dụng, chỉ có khi đã được nhận
   contact: EmployerContact | null
+  // Lúc rút hồ sơ và lý do (chỉ có khi đã rút)
+  cancelledAt: string | null
+  cancelReason: string | null
+  // Còn rút được: đơn đang chờ và chưa từng rút hồ sơ khỏi tin này
+  withdrawable: boolean
 }
 
 /** Trạng thái nhà tuyển dụng gắn cho hồ sơ đang chờ (giống TopCV). Đã tuyển dụng / đã từ chối nằm ở status. */
@@ -367,7 +372,12 @@ export interface EmployerDashboard {
   pendingJobs: number
   pendingApplications: number
   acceptedApplications: number
-  recent: { id: number; studentName: string; jobId: number; jobTitle: string; appliedAt: string; status: ApplicationStatus }[]
+  // Hồ sơ mới nhận, kèm trường, ngành của sinh viên
+  recent: {
+    id: number; studentId: number; studentName: string; school: string | null; major: string | null
+    jobId: number; jobTitle: string; appliedAt: string
+    status: ApplicationStatus; stage: ApplicationStage | null; viewedAt: string | null
+  }[]
   verificationStatus: 'pending' | 'verified' | 'rejected'
   rejectReason: string | null
 }
@@ -550,8 +560,6 @@ export interface Review {
   // Đánh giá mù hai chiều: đã công bố (cả hai bên đã đánh giá hoặc hết hạn); chưa thì publishAt là lúc tự công bố
   published: boolean
   publishAt: string | null
-  // Đánh giá của nhà tuyển dụng đang tạm giữ vì sinh viên cho biết chưa đi làm
-  held: boolean
   // Đã bị quản trị viên gỡ
   hidden: boolean
   hiddenReason: string | null
@@ -563,9 +571,12 @@ export interface Review {
   reportedAt: string | null
   /** Số ảnh minh chứng kèm báo cáo */
   reportImages: number
+  // Số ảnh minh chứng nhà tuyển dụng gửi kèm khi chấm từ 2 sao trở xuống
+  // (chỉ người viết, người bị đánh giá và quản trị viên thấy; người khác luôn là 0)
+  evidenceImages: number
 }
 
-/** Điểm và các đánh giá đang hiển thị về một người. Các điểm là null khi chưa đủ 3 đánh giá. */
+/** Điểm và các đánh giá đang hiển thị về một người. Các điểm là null khi chưa có đánh giá. */
 export interface ReviewSummary {
   average: number | null
   count: number
@@ -585,40 +596,16 @@ export interface ReviewEngagement {
   partnerName: string
   context: string
   since: string
-  // Đánh giá được ngay (đã làm xong, còn hạn, không vướng tranh chấp)
+  // Đánh giá được ngay (đã làm xong, còn hạn)
   ready: boolean
-  // Ai xác nhận làm xong; null khi chưa
-  doneBy: 'employer' | 'student' | null
+  // Nhà tuyển dụng đã bấm xác nhận làm xong
+  confirmed: boolean
+  // Lúc làm xong; chưa tới thì là ngày tự coi là làm xong nếu nhà tuyển dụng không xác nhận
+  doneAt: string
   // Hạn cuối để đánh giá
-  deadline: string | null
-  // Lúc sinh viên được tự xác nhận làm xong (khi nhà tuyển dụng chưa xác nhận)
-  selfConfirmFrom: string | null
-  canSelfConfirm: boolean
-  // Sinh viên bấm "Tôi chưa đi làm" được
-  canDispute: boolean
+  deadline: string
   // Bên kia đã đánh giá (chưa cho xem nội dung)
   partnerReviewed: boolean
-  disputeState: 'pending' | 'worked' | 'not_worked' | null
-  disputeNote: string | null
-  disputeAdminNote: string | null
-}
-
-/** Tranh chấp "đã làm xong": nhà tuyển dụng xác nhận nhưng sinh viên cho biết chưa đi làm. */
-export interface WorkDispute {
-  workId: number
-  companyId: number
-  companyName: string
-  studentId: number
-  studentName: string
-  context: string
-  since: string
-  employerDoneAt: string | null
-  disputedAt: string
-  disputeNote: string
-  result: 'worked' | 'not_worked' | null
-  resolvedAt: string | null
-  adminNote: string | null
-  employerReview: Review | null
 }
 
 /** Trang "Đánh giá": đánh giá nhận được, các lần làm việc chờ đánh giá, đánh giá đã viết. */

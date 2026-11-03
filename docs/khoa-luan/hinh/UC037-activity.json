@@ -1,0 +1,12 @@
+{"type":"activity","lanes":["Quản trị viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Quản trị viên mở thẻ 'Đang tuyển' ở trang Kiểm duyệt tin, bấm 'Gỡ tin' ở tin vi phạm"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống hiện ô 'Lý do gỡ tin'; nút xác nhận chỉ bấm được khi lý do có từ 5 ký tự"},
+{"id":"3","kind":"action","lane":0,"text":"3. Quản trị viên nhập lý do và bấm 'Xác nhận gỡ tin'"},
+{"id":"4","kind":"decision","lane":1,"text":"Lý do dài 5 đến 500 ký tự?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["4.1 Hệ thống trả 400 'Lý do gỡ tin từ 5 đến 500 ký tự.'"],"then":"return:3"}},
+{"id":"5","kind":"action","lane":1,"text":"5. moderation-service gọi recruitment-service, khóa bản ghi tin để cập nhật"},
+{"id":"6","kind":"decision","lane":1,"text":"Tin đang hiển thị (approved)?","yes":"Đang hiển thị","branch":{"label":"Trạng thái khác","texts":["6.1 Hệ thống trả 400 'Chỉ gỡ được tin đang hiển thị.'"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống đặt tin 'rejected' kèm lý do và thông báo 'Tin tuyển dụng đã bị gỡ' cho nhà tuyển dụng"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống đóng mọi báo xấu đang chờ của tin và thông báo kết quả cho từng sinh viên đã báo"},
+{"id":"9","kind":"action","lane":0,"text":"9. Tin biến khỏi thẻ 'Đang tuyển'; nhà tuyển dụng sửa tin rồi gửi duyệt lại được"},
+{"id":"e","kind":"end","lane":1}]}

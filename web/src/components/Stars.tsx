@@ -1,11 +1,11 @@
 import { Star } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { errorMessage } from '../lib/api'
 import { reviewApi } from '../lib/endpoints'
 import { formatDate } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { Review, ReviewSummary } from '../types'
+import { EvidenceImages } from './ReportEvidence'
 import { Loading } from './ui'
 
 /** Tên hai tiêu chí chấm riêng theo chiều đánh giá (giống Airbnb chấm từng mặt). */
@@ -13,9 +13,6 @@ export const CRITERIA: Record<Review['direction'], [string, string]> = {
   to_student: ['Đúng giờ', 'Thái độ'],
   to_employer: ['Trả lương đúng hẹn', 'Công việc đúng mô tả'],
 }
-
-/** Đủ chừng này đánh giá mới tính điểm trung bình (khớp với review-service). */
-export const MIN_FOR_AVERAGE = 3
 
 /** Hàng 5 ngôi sao chỉ để xem; value có thể lẻ (ví dụ 4.3 tô 4 sao). */
 export function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md' }) {
@@ -53,38 +50,48 @@ export function StarInput({ value, onChange, label = 'Số sao', small = false }
 }
 
 /**
- * Một đánh giá trong danh sách: số sao, việc đã làm, người viết (nếu được hiện), nhận xét.
- * children: nội dung thêm ở cuối (ví dụ nút báo cáo đánh giá).
+ * Một đánh giá trong danh sách: số sao, người viết (nếu được hiện), ngày; việc đã làm; nhận xét; điểm hai tiêu chí;
+ * ảnh minh chứng (nếu người xem được phép); phản hồi của người bị đánh giá.
+ * card: hiện thành thẻ riêng (trang Đánh giá), không thì là một dòng trong danh sách.
+ * children: nội dung thêm ở cuối (ví dụ nút phản hồi, báo cáo đánh giá).
  */
-export function ReviewItem({ review, showSubject = false, children }: { review: Review; showSubject?: boolean; children?: ReactNode }) {
+export function ReviewItem({ review, showSubject = false, card = false, children }: {
+  review: Review; showSubject?: boolean; card?: boolean; children?: ReactNode
+}) {
   return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Stars value={review.rating} />
-        <span className="text-sm font-medium text-slate-900">
-          {showSubject ? review.subjectName : review.authorName ?? 'Sinh viên đã làm việc tại đây'}
-        </span>
-        <span className="text-xs text-slate-500">{formatDate(review.createdAt)}</span>
+    <li className={card ? 'card p-5' : 'py-4'}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Stars value={review.rating} />
+          <p className="mt-1 font-medium text-slate-900">
+            {showSubject ? review.subjectName : review.authorName ?? 'Sinh viên đã làm việc tại đây'}
+          </p>
+          <p className="text-xs text-slate-500">{review.context}</p>
+        </div>
+        <span className="shrink-0 text-xs text-slate-400">{formatDate(review.createdAt)}</span>
       </div>
-      <p className="mt-0.5 text-xs text-slate-500">{review.context}</p>
+      {review.comment && <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-slate-700">{review.comment}</p>}
       {review.criterion1 != null && review.criterion2 != null && (
-        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-slate-600">
-          <span>{CRITERIA[review.direction][0]}: <b className="tabular-nums">{review.criterion1}/5</b></span>
-          <span>{CRITERIA[review.direction][1]}: <b className="tabular-nums">{review.criterion2}/5</b></span>
-        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+          {[review.criterion1, review.criterion2].map((v, k) => (
+            <span key={k} className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">
+              {CRITERIA[review.direction][k]} <b className="tabular-nums text-slate-900">{v}/5</b>
+            </span>
+          ))}
+        </div>
       )}
-      {review.comment && <p className="mt-1 text-sm whitespace-pre-line text-slate-700">{review.comment}</p>}
+      <EvidenceImages reviewId={review.id} count={review.evidenceImages} kind="review" />
       {review.reply && (
-        <div className="mt-2 border-l-2 border-slate-300 pl-3">
+        <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2">
           <p className="text-xs font-medium text-slate-700">
             Phản hồi của {review.direction === 'to_employer' ? 'nhà tuyển dụng' : 'sinh viên'}
             {review.repliedAt && <span className="font-normal text-slate-500"> · {formatDate(review.repliedAt)}</span>}
           </p>
-          <p className="text-sm whitespace-pre-line text-slate-700">{review.reply}</p>
+          <p className="mt-0.5 text-sm whitespace-pre-line text-slate-700">{review.reply}</p>
         </div>
       )}
       {review.hidden && (
-        <p className="mt-1 text-xs text-red-600">
+        <p className="mt-2 text-xs text-red-600">
           Đã bị quản trị viên gỡ{review.hiddenReason && `: ${review.hiddenReason}`}
         </p>
       )}
@@ -94,14 +101,10 @@ export function ReviewItem({ review, showSubject = false, children }: { review: 
 }
 
 /**
- * Điểm trung bình kèm số lượt đánh giá, ví dụ "4.5 (12 đánh giá)". Chưa có đánh giá thì ghi rõ;
- * chưa đủ 3 đánh giá thì chỉ ghi số lượt, không tính điểm.
+ * Điểm trung bình kèm số lượt đánh giá, ví dụ "4.5 (12 đánh giá)". Chưa có đánh giá thì ghi rõ.
  */
 export function RatingText({ average, count }: { average: number | null; count: number }) {
-  if (count === 0) return <span className="text-sm text-slate-500">Chưa có đánh giá</span>
-  if (average == null) {
-    return <span className="text-sm text-slate-500">{count} đánh giá (chưa đủ {MIN_FOR_AVERAGE} để tính điểm)</span>
-  }
+  if (count === 0 || average == null) return <span className="text-sm text-slate-500">Chưa có đánh giá</span>
   return (
     <span className="inline-flex items-center gap-1.5 text-sm">
       <Stars value={average} />
@@ -119,7 +122,7 @@ export function StudentRating({ studentId, average, count }: { studentId: number
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<ReviewSummary | null>(null)
   const [error, setError] = useState('')
-  if (!count) return <span className="text-xs text-slate-500">Chưa có đánh giá</span>
+  if (!count || average == null) return <span className="text-xs text-slate-500">Chưa có đánh giá</span>
 
   function toggle() {
     setOpen(o => !o)
@@ -129,15 +132,9 @@ export function StudentRating({ studentId, average, count }: { studentId: number
   return (
     <div>
       <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex items-center gap-1.5 text-sm hover:underline">
-        {average != null ? (
-          <>
-            <Stars value={average} />
-            <b className="tabular-nums text-slate-900">{average.toFixed(1)}</b>
-            <span className="text-slate-500">({count} đánh giá)</span>
-          </>
-        ) : (
-          <span className="text-slate-500">{count} đánh giá (chưa đủ {MIN_FOR_AVERAGE} để tính điểm)</span>
-        )}
+        <Stars value={average} />
+        <b className="tabular-nums text-slate-900">{average.toFixed(1)}</b>
+        <span className="text-slate-500">({count} đánh giá)</span>
       </button>
       {open && (
         <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
@@ -180,7 +177,7 @@ export function ReviewsSection({ title, load, emptyText, direction }: {
   )
 }
 
-/** Điểm trung bình của hai tiêu chí, ví dụ "Đúng giờ 4.5 · Thái độ 4.8". Chưa đủ 3 đánh giá thì không hiện. */
+/** Điểm trung bình của hai tiêu chí, ví dụ "Đúng giờ 4.5 · Thái độ 4.8". Chưa có điểm tiêu chí thì không hiện. */
 export function CriteriaAverages({ summary, direction }: { summary: ReviewSummary; direction: Review['direction'] }) {
   if (summary.criterion1 == null || summary.criterion2 == null) return null
   return (
@@ -188,19 +185,5 @@ export function CriteriaAverages({ summary, direction }: { summary: ReviewSummar
       <span>{CRITERIA[direction][0]}: <b className="tabular-nums text-slate-900">{summary.criterion1.toFixed(1)}</b></span>
       <span>{CRITERIA[direction][1]}: <b className="tabular-nums text-slate-900">{summary.criterion2.toFixed(1)}</b></span>
     </p>
-  )
-}
-
-/**
- * Điểm đánh giá của một nhà tuyển dụng (do sinh viên đã làm việc chấm), hiện ở thẻ công ty trong trang chi tiết tin.
- * Bấm vào thì sang trang công ty để đọc các nhận xét.
- */
-export function CompanyRating({ companyId }: { companyId: number }) {
-  const reviews = useApi(() => reviewApi.ofCompany(companyId), [companyId])
-  if (!reviews.data) return null
-  return (
-    <Link to={`/companies/${companyId}`} className="mt-2 inline-flex hover:underline" title="Xem đánh giá của sinh viên đã làm việc">
-      <RatingText average={reviews.data.average} count={reviews.data.count} />
-    </Link>
   )
 }

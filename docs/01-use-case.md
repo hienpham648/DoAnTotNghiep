@@ -1,10 +1,8 @@
 # Phân tích Use Case
 
-> Cập nhật 08/10/2026 theo hệ thống đã làm: 4 tác nhân, 4 hệ thống ngoài, 39 use case (38 use case chia thành 18 nhóm chức năng, và UC19 là use case chỉ được use case khác gọi).
-> - **Sơ đồ đầy đủ (sơ đồ chính, mọi use case trên một hình):** [01-use-case-diagram.html](01-use-case-diagram.html), ảnh chèn báo cáo [01-use-case-diagram.png](01-use-case-diagram.png).
-> - Sơ đồ tổng quát 18 nhóm chức năng (bản gom gọn): [01-use-case-tong-quat.html](01-use-case-tong-quat.html), ảnh [01-use-case-tong-quat.png](01-use-case-tong-quat.png).
-> - Sơ đồ phân rã, mỗi tác nhân một hình: [01-use-case-phan-ra.html](01-use-case-phan-ra.html), ảnh: [Khách](01-use-case-phan-ra-khach.png), [Sinh viên](01-use-case-phan-ra-sinh-vien.png), [Nhà tuyển dụng](01-use-case-phan-ra-nha-tuyen-dung.png), [Quản trị viên](01-use-case-phan-ra-quan-tri-vien.png).
-> - Cả ba dùng chung một cách đánh mã và một bộ tên, nên đem bản nào đi trình bày cũng khớp với bảng bên dưới.
+> **Sơ đồ use case hiện hành (24/10/2026):** [01-use-case-3-tac-nhan.html](01-use-case-3-tac-nhan.html), ảnh chèn báo cáo [01-use-case-3-tac-nhan.png](01-use-case-3-tac-nhan.png). Đúng 3 tác nhân (Sinh viên, Nhà tuyển dụng, Quản trị viên), 41 use case (25 use case chính, 15 chức năng con «extend», 1 bước «include»).
+>
+> **Lưu ý:** phần bảng bên dưới là bản phân tích cũ (08/10/2026: 4 tác nhân, 39 use case, mã kiểu UC12.2), **chưa viết lại theo sơ đồ mới**, nên mã và tên use case ở đây không khớp với sơ đồ. Các sơ đồ cũ (đầy đủ, tổng quát, phân rã) đã xóa khỏi thư mục này, vẫn xem được trong lịch sử Git.
 
 ## 1. Tác nhân (Actor)
 

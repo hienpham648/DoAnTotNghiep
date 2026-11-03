@@ -1,9 +1,9 @@
-import { Briefcase, FileX, Flame, MapPinned, Search, Star, Target, TrendingUp } from 'lucide-react'
+import { Briefcase, FileX, MapPinned, Search, Target, TrendingUp } from 'lucide-react'
 import banner from '../../assets/banner.webp'
 import banner2 from '../../assets/banner-2.webp'
 import banner3 from '../../assets/banner-3.webp'
 import banner4 from '../../assets/banner-4.webp'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompactJobCard } from '../../components/JobCard'
 import { MatchScore } from '../../components/Match'
@@ -53,7 +53,7 @@ function ForYouSection() {
  * Một mục tin trả phí ở trang chủ: tiêu đề, dải chọn thành phố và tối đa 9 thẻ việc làm của loại tin đó.
  * Tin tuyển gấp xếp tin sắp hết hạn trước; tin nổi bật xếp tin mới trước.
  */
-function TierSection({ tier, title, icon, cities }: { tier: JobTier; title: string; icon: ReactNode; cities: string[] }) {
+function TierSection({ tier, title, cities }: { tier: JobTier; title: string; cities: string[] }) {
   const [city, setCity] = useState('')
   const jobs = useApi(
     () => publicApi.jobs({ tier, sort: tier === 'urgent' ? 'deadline' : 'new', city, limit: 9 }),
@@ -63,7 +63,7 @@ function TierSection({ tier, title, icon, cities }: { tier: JobTier; title: stri
   return (
     <section className="mx-auto max-w-7xl px-4 py-10">
       <div className="mb-4 flex items-end justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl">{icon}{title}</h2>
+        <h2 className="text-xl font-bold md:text-2xl">{title}</h2>
         <Link to={`/jobs?tier=${tier}`} className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
       </div>
 
@@ -74,7 +74,7 @@ function TierSection({ tier, title, icon, cities }: { tier: JobTier; title: stri
             type="button"
             aria-pressed={city === c}
             onClick={() => setCity(c)}
-            className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`shrink-0 border px-4 py-1.5 text-sm font-medium transition-colors ${
               city === c
                 ? 'border-brand-600 bg-brand-600 text-on-brand'
                 : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50'
@@ -120,7 +120,7 @@ export default function HomePage() {
     navigate(`/jobs?${params}`)
   }
 
-  const quickLink = 'flex flex-1 items-center justify-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-white/20'
+  const quickLink = 'flex flex-1 items-center justify-center gap-2 bg-[#460b88] px-5 py-3 text-sm font-semibold text-on-brand hover:bg-[#3a0972]'
 
   return (
     <>
@@ -132,7 +132,7 @@ export default function HomePage() {
         <LottieAnimation load={() => import('../../assets/lottie/checking-projects.json')} media={WIDE} align="xMidYMax"
           className="mr-10 hidden h-40 w-64 shrink-0 translate-y-[18px] self-end 2xl:block" />
         <div className="grid min-w-0 max-w-7xl flex-1 gap-x-4 gap-y-3 px-4 py-8 lg:grid-cols-[1fr_260px]">
-          <form onSubmit={onSearch} className="flex flex-col gap-1 rounded-3xl bg-white p-2 sm:flex-row sm:items-center sm:rounded-full">
+          <form onSubmit={onSearch} className="flex flex-col gap-1 bg-white p-2 sm:flex-row sm:items-center">
             <label className="flex min-w-0 flex-[1.4] items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0 text-slate-400" />
               <input
@@ -161,7 +161,7 @@ export default function HomePage() {
               className="min-w-0 flex-1 border-slate-200 bg-transparent px-3 py-2.5 text-sm outline-none sm:border-l"
               placeholder="Địa điểm"
             />
-            <button className="btn btn-primary rounded-full px-6"><Search className="h-4 w-4" />Tìm việc</button>
+            <button className="btn btn-primary px-6"><Search className="h-4 w-4" />Tìm việc</button>
           </form>
 
           <div className="flex gap-3 lg:row-span-2 lg:flex-col">
@@ -175,7 +175,7 @@ export default function HomePage() {
               <Link
                 key={c.id}
                 to={`/jobs?category=${encodeURIComponent(c.name)}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm text-on-brand hover:bg-white/20"
+                className="inline-flex shrink-0 items-center gap-1.5 bg-[#460b88] px-3 py-1.5 text-sm text-on-brand hover:bg-[#3a0972]"
               >
                 <TrendingUp className="h-4 w-4" />Việc làm {c.name}
               </Link>
@@ -226,8 +226,8 @@ export default function HomePage() {
       {user?.role === 'student' && <ForYouSection />}
 
       {/* Hai mục tin trả phí: tuyển gấp (tin sắp hết hạn xếp trước) và nổi bật (tin mới xếp trước) */}
-      <TierSection tier="urgent" title="Việc làm tuyển gấp" icon={<Flame className="h-6 w-6 text-amber-700" />} cities={cities} />
-      <TierSection tier="featured" title="Việc làm nổi bật" icon={<Star className="h-6 w-6 text-amber-700" />} cities={cities} />
+      <TierSection tier="urgent" title="Việc làm tuyển gấp" cities={cities} />
+      <TierSection tier="featured" title="Việc làm nổi bật" cities={cities} />
 
       {/* Lời mời đăng ký nhà tuyển dụng: chỉ hiện cho người chưa đăng nhập */}
       {!user && (

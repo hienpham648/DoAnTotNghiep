@@ -1,0 +1,91 @@
+{
+ "type": "activity",
+ "lanes": [
+  "Nhà tuyển dụng",
+  "Hệ thống"
+ ],
+ "nodes": [
+  {
+   "id": "s",
+   "kind": "start",
+   "lane": 0
+  },
+  {
+   "id": "1",
+   "kind": "action",
+   "lane": 0,
+   "text": "1. Nhà tuyển dụng chọn 'Đăng tin mới' ở mục Tin tuyển dụng"
+  },
+  {
+   "id": "2",
+   "kind": "decision",
+   "lane": 1,
+   "text": "Doanh nghiệp đã được xác minh?",
+   "yes": "Đã xác minh",
+   "branch": {
+    "label": "Chưa xác minh",
+    "texts": [
+     "2.1 Giao diện báo cần xác minh trước, dẫn sang Hồ sơ doanh nghiệp"
+    ],
+    "then": "end"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "action",
+   "lane": 0,
+   "text": "3. Nhà tuyển dụng nhập thông tin tin, chọn loại tin, hình thức, yêu cầu CV, ghim bản đồ rồi nhấn 'Gửi duyệt'"
+  },
+  {
+   "id": "4",
+   "kind": "decision",
+   "lane": 1,
+   "text": "Dữ liệu hợp lệ?",
+   "yes": "Hợp lệ",
+   "branch": {
+    "label": "Dữ liệu sai",
+    "texts": [
+     "4.1 Hệ thống báo lỗi (ca làm việc, lương, hạn nộp, tọa độ...)"
+    ],
+    "then": "return:3"
+   }
+  },
+  {
+   "id": "5",
+   "kind": "decision",
+   "lane": 1,
+   "text": "Doanh nghiệp đã xác minh (kiểm tra ở backend)?",
+   "yes": "Đã xác minh",
+   "branch": {
+    "label": "Chưa xác minh",
+    "texts": [
+     "5.1 Hệ thống trả 403 COMPANY_NOT_VERIFIED"
+    ],
+    "then": "end"
+   }
+  },
+  {
+   "id": "6",
+   "kind": "action",
+   "lane": 1,
+   "text": "6. Hệ thống kiểm tra ngành nghề và lưu tin ở trạng thái 'chờ duyệt'"
+  },
+  {
+   "id": "7",
+   "kind": "action",
+   "lane": 1,
+   "text": "7. Hệ thống gửi thông báo 'Tin tuyển dụng mới chờ duyệt' cho quản trị viên"
+  },
+  {
+   "id": "8",
+   "kind": "action",
+   "lane": 1,
+   "text": "8. Hệ thống trả tin vừa tạo, giao diện chuyển về Tin tuyển dụng và báo đã gửi tin"
+  },
+  {
+   "id": "e",
+   "kind": "end",
+   "lane": 1
+  }
+ ]
+}

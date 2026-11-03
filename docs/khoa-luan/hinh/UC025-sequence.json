@@ -1,0 +1,30 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Nhà tuyển dụng","kind":"actor"},
+{"id":"W","label":"ApplicantsPage (InviteForm)","kind":"boundary"},
+{"id":"C","label":"EmployerController","kind":"control"},
+{"id":"T","label":"ApplicationStageService","kind":"control"},
+{"id":"A","label":"ApplicationRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"},
+{"id":"E","label":"EventConsumer","kind":"control"},
+{"id":"B","label":"Brevo","kind":"external"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Nhấn 'Gửi email mời phỏng vấn'"}},
+{"msg":{"from":"W","to":"U","text":"1.1: Hiện form thư điền sẵn","kind":"return"}},
+{"msg":{"from":"U","to":"W","text":"2: Sửa thư, nhấn 'Gửi email'"}},
+{"msg":{"from":"W","to":"C","text":"2.1: POST /api/employer/applications/{id}/interview-invite"}},
+{"msg":{"from":"C","to":"T","text":"2.1.1: invite(companyId, id, req)"}},
+{"msg":{"from":"T","to":"A","text":"2.1.2: findById(applicationId)"}},
+{"msg":{"from":"A","to":"T","text":"2.1.3: Application","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Hợp lệ, cách lần gửi trước hơn 10 phút, có email","items":[
+  {"msg":{"from":"T","to":"K","text":"2.1.4: email.requested (EmailEvent)","kind":"async"}},
+  {"msg":{"from":"T","to":"T","text":"2.1.5: markInterviewInvited(now)"}},
+  {"msg":{"from":"T","to":"K","text":"2.1.6: notification.requested (interview_invited)","kind":"async"}},
+  {"msg":{"from":"T","to":"C","text":"2.1.7: Progress","kind":"return"}},
+  {"msg":{"from":"K","to":"E","text":"2.1.8: onEmail(payload)","kind":"async"}},
+  {"msg":{"from":"E","to":"B","text":"2.1.9: POST /v3/smtp/email"}},
+  {"msg":{"from":"B","to":"E","text":"2.1.10: đã nhận thư","kind":"return"}}]},
+ {"guard":"Sai độ dài, đã có kết quả, gửi quá gần hoặc thiếu email","items":[
+  {"msg":{"from":"T","to":"C","text":"2.1.11: 400 hoặc 429 TOO_MANY_REQUESTS","kind":"return"}}]}]}},
+{"msg":{"from":"C","to":"W","text":"2.2: kết quả","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"2.3: Đóng form, hiện 'Đã gửi email mời phỏng vấn'","kind":"return"}}]}

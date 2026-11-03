@@ -111,6 +111,13 @@ public class Review {
     @Column(name = "report_images")
     private String reportImages;
 
+    /**
+     * Ảnh minh chứng nhà tuyển dụng gửi kèm khi chấm sinh viên từ 2 sao trở xuống: khóa trong kho lưu file,
+     * cách nhau bằng dấu phẩy; null là không kèm ảnh.
+     */
+    @Column(name = "evidence_images")
+    private String evidenceImages;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -145,6 +152,10 @@ public class Review {
         this.hiddenBy = adminId;
         this.hiddenReason = reason;
         this.hiddenAt = now;
+    }
+
+    public void attachEvidence(List<String> imageKeys) {
+        this.evidenceImages = imageKeys.isEmpty() ? null : String.join(",", imageKeys);
     }
 
     /** imageKeys: khóa các ảnh minh chứng đã lưu vào kho file (có thể rỗng). */
@@ -203,6 +214,11 @@ public class Review {
     /** Khóa các ảnh minh chứng kèm báo cáo, theo thứ tự người báo cáo đã chọn. */
     public List<String> reportImageKeys() {
         return reportImages == null || reportImages.isBlank() ? List.of() : List.of(reportImages.split(","));
+    }
+
+    /** Khóa các ảnh minh chứng kèm đánh giá thấp, theo thứ tự người viết đã chọn. */
+    public List<String> evidenceImageKeys() {
+        return evidenceImages == null || evidenceImages.isBlank() ? List.of() : List.of(evidenceImages.split(","));
     }
 
     public Instant getReportedAt() { return reportedAt; }

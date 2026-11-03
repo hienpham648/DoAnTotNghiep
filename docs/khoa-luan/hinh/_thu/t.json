@@ -1,0 +1,5 @@
+{"type":"tree","root":"HỆ THỐNG QUẢN LÝ VIỆC LÀM BÁN THỜI GIAN","groups":[
+{"name":"Tài khoản","items":["Đăng ký, xác thực OTP","Đăng nhập, đăng xuất","Quên mật khẩu","Đổi mật khẩu"]},
+{"name":"Sinh viên","items":["Hồ sơ, CV","Tìm việc, gợi ý","Ứng tuyển","Theo dõi hồ sơ"]},
+{"name":"Nhà tuyển dụng","items":["Hồ sơ doanh nghiệp","Đăng tin, thanh toán","Duyệt hồ sơ"]},
+{"name":"Quản trị viên","items":["Quản lý người dùng","Kiểm duyệt tin","Thống kê"]}]}

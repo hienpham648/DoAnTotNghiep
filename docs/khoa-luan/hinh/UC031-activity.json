@@ -1,0 +1,15 @@
+{"type":"activity","lanes":["Nhà tuyển dụng","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Mở mục 'Đánh giá', tab 'Chờ đánh giá'"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống trả các lần làm việc chưa đánh giá, hiện nút 'Đánh giá sinh viên' cho lần đã làm xong và còn hạn"},
+{"id":"3","kind":"action","lane":0,"text":"3. Nhấn nút 'Đánh giá sinh viên'"},
+{"id":"4","kind":"action","lane":1,"text":"4. Hệ thống hiện form: số sao chung, hai tiêu chí, nhận xét"},
+{"id":"5","kind":"action","lane":0,"text":"5. Chấm sao, nhập nhận xét (và ảnh nếu chấm 1-2 sao) rồi nhấn 'Gửi đánh giá'"},
+{"id":"6","kind":"decision","lane":1,"text":"6. Dữ liệu hợp lệ? (đủ sao; 1-2 sao có nhận xét từ 30 ký tự và ảnh)","yes":"Hợp lệ",
+ "branch":{"label":"Thiếu hoặc sai","texts":["6.1 Báo lỗi COMMENT_REQUIRED, EVIDENCE_REQUIRED hoặc lỗi ảnh","6.2 Không phải nhà tuyển dụng: 403"],"then":"return:5"}},
+{"id":"7","kind":"decision","lane":1,"text":"7. Lần làm việc hợp lệ, chưa đánh giá, đã làm xong, còn hạn?","yes":"Đủ điều kiện",
+ "branch":{"label":"Không đủ điều kiện","texts":["7.1 404 không tìm thấy, 7.2 409 đã đánh giá","7.3 403 WORK_NOT_CONFIRMED, 7.4 400 REVIEW_CLOSED"],"then":"end"}},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống lưu đánh giá (và ảnh minh chứng nếu có)"},
+{"id":"9","kind":"action","lane":1,"text":"9. Hệ thống báo sinh viên 'Bạn có đánh giá mới' kèm số sao"},
+{"id":"10","kind":"action","lane":1,"text":"10. Trang tải lại, đánh giá nằm ở tab 'Bạn đã đánh giá' và hiện ngay cho sinh viên"},
+{"id":"e","kind":"end","lane":1}]}

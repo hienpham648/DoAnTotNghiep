@@ -1,0 +1,13 @@
+{"type":"activity","lanes":["Quản trị viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Quản trị viên bấm 'Khóa tài khoản' ở dòng người dùng"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống hiện ô 'Lý do khóa'; nút 'Xác nhận khóa' chỉ bấm được khi đủ 5 ký tự"},
+{"id":"3","kind":"action","lane":0,"text":"3. Quản trị viên nhập lý do và bấm 'Xác nhận khóa'"},
+{"id":"4","kind":"decision","lane":1,"text":"Không phải quản trị viên, lý do >= 5 ký tự?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["4.1 Hệ thống trả 400: 'Không thể khóa tài khoản quản trị viên.' hoặc LOCK_REASON_REQUIRED"],"then":"return:3"}},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống đặt trạng thái 'locked', lưu lý do, người khóa, thời điểm; phát sự kiện identity.user"},
+{"id":"6","kind":"action","lane":1,"text":"6. Sau khi lưu xong, hệ thống ghi trạng thái khóa vào Redis; mọi dịch vụ chặn API khác (ACCOUNT_LOCKED)"},
+{"id":"7","kind":"action","lane":0,"text":"7. Quản trị viên xem danh sách đã tải lại, thấy nhãn 'Đã khóa' và lý do"},
+{"id":"8","kind":"action","lane":0,"text":"8. Khi cần, quản trị viên bấm 'Mở khóa tài khoản'"},
+{"id":"9","kind":"decision","lane":1,"text":"Tài khoản đang ở trạng thái khóa?","yes":"Đang khóa","branch":{"label":"Không bị khóa","texts":["9.1 Hệ thống không đổi gì, trả 200"],"then":"end"}},
+{"id":"10","kind":"action","lane":1,"text":"10. Hệ thống đặt lại 'active', xóa dấu khóa trong Redis và gửi thông báo 'Tài khoản đã được mở khóa'"},
+{"id":"e","kind":"end","lane":1}]}

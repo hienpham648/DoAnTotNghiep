@@ -72,6 +72,13 @@ public class Application {
     @Column(name = "interview_invited_at")
     private Instant interviewInvitedAt;
 
+    /** Lúc sinh viên rút hồ sơ và lý do (chỉ có khi status là cancelled) */
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -91,8 +98,12 @@ public class Application {
         this.createdAt = createdAt;
     }
 
-    public void cancel() {
+    /** Sinh viên rút hồ sơ khi đơn còn chờ. Bản chụp CV bị xóa nên bỏ luôn khóa file. */
+    public void cancel(String reason, Instant now) {
         status = ApplicationStatus.cancelled;
+        cancelReason = reason;
+        cancelledAt = now;
+        cvFileKey = null;
     }
 
     public void review(ApplicationStatus decision, String feedback, Instant now) {
@@ -138,5 +149,7 @@ public class Application {
     public String getStage() { return stage; }
     public Instant getStageAt() { return stageAt; }
     public Instant getInterviewInvitedAt() { return interviewInvitedAt; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public String getCancelReason() { return cancelReason; }
     public Instant getCreatedAt() { return createdAt; }
 }

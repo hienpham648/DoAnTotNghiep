@@ -1,9 +1,8 @@
 import { BadgeCheck, Building2, Globe, Mail, MapPin, Phone, UserRound } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import JobCard from '../../components/JobCard'
-import { ReviewsSection } from '../../components/Stars'
 import { Avatar, EmptyState, Loading } from '../../components/ui'
-import { publicApi, reviewApi } from '../../lib/endpoints'
+import { publicApi } from '../../lib/endpoints'
 import { useApi } from '../../lib/useApi'
 
 export default function CompanyPage() {
@@ -66,15 +65,6 @@ export default function CompanyPage() {
           </dl>
         )}
       </section>
-
-      <div className="mt-6">
-        <ReviewsSection
-          title="Đánh giá từ sinh viên đã làm việc"
-          load={() => reviewApi.ofCompany(company.id)}
-          emptyText="Chưa có sinh viên nào đánh giá nhà tuyển dụng này."
-          direction="to_employer"
-        />
-      </div>
 
       <h2 className="mt-8 mb-4 text-xl font-bold">Đang tuyển ({openJobs.length})</h2>
       {openJobs.length ? (

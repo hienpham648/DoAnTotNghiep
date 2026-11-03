@@ -1,0 +1,13 @@
+{"type":"activity","lanes":["Nhà tuyển dụng","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Nhà tuyển dụng nhấn 'Gửi email mời phỏng vấn' ở hồ sơ đang chờ"},
+{"id":"2","kind":"action","lane":1,"text":"2. Giao diện hiện form thư điền sẵn tiêu đề, lời chào, thời gian, địa điểm theo tin"},
+{"id":"3","kind":"action","lane":0,"text":"3. Nhà tuyển dụng sửa tiêu đề, nội dung và nhấn 'Gửi email'"},
+{"id":"4","kind":"decision","lane":1,"text":"Hồ sơ còn chờ, tiêu đề 5-150 và nội dung 20-3000 ký tự?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["4.1 Hệ thống báo lỗi (400) về tiêu đề, nội dung hoặc 'Hồ sơ này đã có kết quả.'"],"then":"return:3"}},
+{"id":"5","kind":"decision","lane":1,"text":"Lần gửi trước cách đây hơn 10 phút hoặc chưa gửi?","yes":"Được gửi","branch":{"label":"Gửi quá gần","texts":["5.1 Hệ thống báo 'Bạn vừa gửi lời mời cho ứng viên này...' (429)"],"then":"return:3"}},
+{"id":"6","kind":"decision","lane":1,"text":"Ứng viên có email?","yes":"Có email","branch":{"label":"Không có email","texts":["6.1 Hệ thống báo 'Ứng viên chưa có email để nhận thư.' (400)"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống dựng thư HTML kèm liên hệ của công ty và phát sự kiện email.requested lên Kafka"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống ghi thời điểm mời và thông báo cho sinh viên ở cái chuông"},
+{"id":"9","kind":"action","lane":1,"text":"9. notification-service nhận sự kiện và gửi thư tới email sinh viên qua Brevo"},
+{"id":"10","kind":"action","lane":1,"text":"10. Giao diện đóng form và hiện 'Đã gửi email mời phỏng vấn lúc ...'"},
+{"id":"e","kind":"end","lane":1}]}

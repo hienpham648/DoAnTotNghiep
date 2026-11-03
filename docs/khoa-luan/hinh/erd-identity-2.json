@@ -1,0 +1,9 @@
+{"type":"erd","title":"ERD schema identity: xác thực và CV nháp","tables":[
+{"id":"eo","schema":"identity","name":"email_otps","cols":[{"k":"PK","n":"id","t":"bigint"},{"k":"FK","n":"user_id","t":"bigint"},{"n":"purpose","t":"otp_purpose"},{"n":"code_hash","t":"varchar(255)"},{"n":"expires_at","t":"timestamptz"},{"n":"attempts","t":"smallint"},{"n":"used_at","t":"timestamptz"},{"n":"created_at","t":"timestamptz"}],"col":0,"row":0},
+{"id":"u","schema":"identity","name":"users","cols":[{"k":"PK","n":"id","t":"bigint"},{"k":"UK","n":"email","t":"varchar(255)"},{"n":"role","t":"user_role"},{"n":"status","t":"user_status"}],"col":1,"row":0},
+{"id":"rt","schema":"identity","name":"refresh_tokens","cols":[{"k":"PK","n":"id","t":"bigint"},{"k":"FK","n":"user_id","t":"bigint"},{"k":"UK","n":"token_hash","t":"char(64)"},{"n":"expires_at","t":"timestamptz"},{"n":"revoked_at","t":"timestamptz"},{"n":"created_at","t":"timestamptz"}],"col":2,"row":0},
+{"id":"cd","schema":"identity","name":"cv_drafts","cols":[{"k":"PK,FK","n":"student_id","t":"bigint"},{"n":"template","t":"varchar(20)"},{"n":"content","t":"jsonb"},{"n":"updated_at","t":"timestamptz"}],"col":1,"row":1}],
+"relations":[
+{"from":"eo","to":"u","mFrom":"N","mTo":"1","label":"user_id"},
+{"from":"rt","to":"u","mFrom":"N","mTo":"1","label":"user_id"},
+{"from":"cd","to":"u","mFrom":"0..1","mTo":"1","label":"student_id"}]}

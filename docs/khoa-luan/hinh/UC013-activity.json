@@ -1,0 +1,11 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên nhấn biểu tượng trái tim 'Lưu việc làm' trên thẻ việc làm hoặc nút 'Lưu công việc này' ở trang chi tiết tin"},
+{"id":"2","kind":"action","lane":1,"text":"2. Web đánh dấu tin là đã lưu ngay trên giao diện và gửi PUT /api/student/saved-jobs/{jobId}"},
+{"id":"3","kind":"decision","lane":1,"text":"3. Tin tuyển dụng tồn tại?","yes":"Tồn tại","branch":{"label":"Không tồn tại","texts":["3.1 Hệ thống báo 'Không tìm thấy tin tuyển dụng.' (404), web trả trái tim về trạng thái chưa lưu"],"then":"end"}},
+{"id":"4","kind":"decision","lane":1,"text":"4. Sinh viên đã lưu tin này trước đó?","yes":"Chưa lưu","branch":{"label":"Đã lưu","texts":["4.1 Hệ thống giữ nguyên, không tạo bản ghi trùng"],"then":"return:6"}},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống ghi bản ghi saved_jobs (mã sinh viên, mã tin, thời điểm lưu)"},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống trả 204, trái tim hiển thị đã lưu"},
+{"id":"7","kind":"action","lane":0,"text":"7. Sinh viên mở mục 'Việc đã lưu' để xem danh sách, hoặc nhấn lại trái tim để bỏ lưu"},
+{"id":"8","kind":"action","lane":1,"text":"8. Web gửi DELETE /api/student/saved-jobs/{jobId}, hệ thống xóa bản ghi và tin biến khỏi danh sách"},
+{"id":"e","kind":"end","lane":1}]}

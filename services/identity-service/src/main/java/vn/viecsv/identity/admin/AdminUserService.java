@@ -33,6 +33,8 @@ import vn.viecsv.identity.user.UserStatus;
 @Service
 public class AdminUserService {
 
+    private static final int MIN_LOCK_REASON = 5;
+
     private final UserRepository users;
     private final StudentProfileRepository students;
     private final CompanyRepository companies;
@@ -112,7 +114,13 @@ public class AdminUserService {
         if (u.getRole() == UserRole.admin) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Không thể khóa tài khoản quản trị viên.");
         }
-        u.lock(adminId, reason == null || reason.isBlank() ? null : reason.trim(), Instant.now());
+        // Lý do bắt buộc: người bị khóa thấy lý do ở trang "Tài khoản bị khóa" để biết và giải trình
+        String why = reason == null ? "" : reason.trim();
+        if (why.length() < MIN_LOCK_REASON) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Vui lòng nhập lý do khóa tài khoản (tối thiểu " + MIN_LOCK_REASON + " ký tự).", "LOCK_REASON_REQUIRED");
+        }
+        u.lock(adminId, why, Instant.now());
         events.accountChanged(u);
         afterCommit(() -> lockedAccounts.lock(userId));
     }

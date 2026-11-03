@@ -15,6 +15,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findByStudent_UserIdOrderByCreatedAtDesc(Long studentId);
 
+    boolean existsByJob_IdAndStudent_UserIdAndStatus(Long jobId, Long studentId, ApplicationStatus status);
+
     List<Application> findByJob_IdAndStatusNotOrderByCreatedAtAsc(Long jobId, ApplicationStatus excluded);
 
     boolean existsByJob_IdAndStudent_UserIdAndStatusNot(Long jobId, Long studentId, ApplicationStatus excluded);

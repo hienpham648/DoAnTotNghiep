@@ -96,7 +96,7 @@ public class NotificationMailer {
                   <h1 style="font-size:20px;margin:0 0 12px">%s</h1>
                   <p style="font-size:15px;line-height:1.6;margin:0 0 24px">%s</p>
                   <p style="margin:0 0 24px">
-                    <a href="%s" style="display:inline-block;background:#6846e0;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px">Xem chi tiết</a>
+                    <a href="%s" style="display:inline-block;background:#7316d6;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:0">Xem chi tiết</a>
                   </p>
                   <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">
                     Không muốn nhận email thông báo? Tắt ở mục thông báo (biểu tượng cái chuông) trên ViệcSV.

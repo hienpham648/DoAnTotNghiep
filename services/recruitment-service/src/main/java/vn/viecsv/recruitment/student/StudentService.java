@@ -91,26 +91,55 @@ public class StudentService {
         notifications.notify(job.getCompany().getUserId(), "new_application", "Có ứng viên mới",
                 student.getFullName() + " ứng tuyển \"" + job.getTitle() + "\".",
                 "/employer/jobs/" + job.getId() + "/applicants");
-        return MyApplication.from(saved);
+        return MyApplication.from(saved, withdrawnBefore(saved));
     }
 
     @Transactional(readOnly = true)
     public List<MyApplication> myApplications(Long studentId) {
-        return applications.findByStudent_UserIdOrderByCreatedAtDesc(studentId).stream()
-                .map(MyApplication::from)
+        List<Application> mine = applications.findByStudent_UserIdOrderByCreatedAtDesc(studentId);
+        Set<Long> withdrawnJobs = new HashSet<>();
+        mine.stream().filter(a -> a.getStatus() == ApplicationStatus.cancelled)
+                .forEach(a -> withdrawnJobs.add(a.getJob().getId()));
+        return mine.stream()
+                .map(a -> MyApplication.from(a, withdrawnJobs.contains(a.getJob().getId())))
                 .toList();
     }
 
+    /**
+     * Sinh viên rút hồ sơ khi đơn chưa có kết quả (kể cả đã được xem xét, đã phỏng vấn).
+     * Mỗi tin chỉ rút một lần: rút xong vẫn ứng tuyển lại được, nhưng đơn nộp lại thì không rút nữa,
+     * để nhà tuyển dụng không bị báo đi báo lại.
+     */
     @Transactional
-    public MyApplication cancel(Long studentId, Long applicationId) {
+    public MyApplication cancel(Long studentId, Long applicationId, String reason) {
         Application a = applications.findById(applicationId)
                 .filter(x -> x.getStudent().getUserId().equals(studentId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn ứng tuyển."));
-        if (a.getStatus() != ApplicationStatus.pending) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ hủy được đơn đang chờ duyệt.");
+        if (a.getStatus() == ApplicationStatus.cancelled) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Bạn đã rút hồ sơ này rồi.");
         }
-        a.cancel();
-        return MyApplication.from(a);
+        if (a.getStatus() != ApplicationStatus.pending) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hồ sơ đã có kết quả nên không rút được nữa.");
+        }
+        if (withdrawnBefore(a)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Bạn đã rút hồ sơ khỏi tin này một lần nên không rút hồ sơ nộp lại được.", "WITHDRAW_LIMIT");
+        }
+        String cvKey = a.getCvFileKey();
+        a.cancel(reason.strip(), Instant.now());
+        snapshots.discard(cvKey);
+        Job job = a.getJob();
+        notifications.notify(job.getCompany().getUserId(), "application_withdrawn", "Ứng viên đã rút hồ sơ",
+                a.getStudent().getFullName() + " đã rút hồ sơ khỏi tin \"" + job.getTitle() + "\". Lý do: "
+                        + a.getCancelReason(),
+                "/employer/jobs/" + job.getId() + "/applicants");
+        return MyApplication.from(a, true);
+    }
+
+    /** Sinh viên đã từng rút hồ sơ khỏi tin của đơn này (đơn đang xét là đơn nộp lại). */
+    private boolean withdrawnBefore(Application a) {
+        return applications.existsByJob_IdAndStudent_UserIdAndStatus(a.getJob().getId(),
+                a.getStudent().getUserId(), ApplicationStatus.cancelled);
     }
 
     // ---------------------------------------------------------------- việc đã lưu

@@ -1,0 +1,10 @@
+{"type":"activity","lanes":["Sinh viên / Nhà tuyển dụng","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Người dùng chọn loại tài khoản, nhập họ tên, email, số điện thoại, mật khẩu, tick ô đồng ý điều khoản và nhấn 'Tiếp tục'"},
+{"id":"2","kind":"decision","lane":1,"text":"2. Dữ liệu hợp lệ?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["2.1 Web báo lỗi: số điện thoại sai, mật khẩu dưới 8 ký tự, không khớp hoặc chưa đồng ý điều khoản"],"then":"return:1"}},
+{"id":"3","kind":"decision","lane":1,"text":"3. Email chưa đăng ký hoặc đang chờ xác thực?","yes":"Email chưa dùng","branch":{"label":"Email đã đăng ký","texts":["3.1 Hệ thống báo 'Email này đã được đăng ký...' (409)"],"then":"return:1"}},
+{"id":"4","kind":"action","lane":1,"text":"4. Hệ thống tạo tài khoản chưa xác thực kèm hồ sơ, lưu việc đồng ý điều khoản và phát sự kiện identity.user"},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống thực hiện UC002 Xác thực email bằng OTP (include)"},
+{"id":"6","kind":"decision","lane":1,"text":"6. Xác thực email thành công?","yes":"Thành công","branch":{"label":"Người dùng bỏ ngang","texts":["6.1 Tài khoản giữ trạng thái chưa xác thực, xác thực tiếp ở lần đăng nhập sau (UC003)"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống báo 'Đăng ký thành công' kèm nút 'Đăng nhập'"},
+{"id":"e","kind":"end","lane":1}]}

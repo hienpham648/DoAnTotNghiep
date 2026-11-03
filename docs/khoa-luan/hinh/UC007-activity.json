@@ -1,0 +1,10 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên mở trang Hồ sơ, chọn 'Chọn file CV để tải lên' rồi chọn một file PDF"},
+{"id":"2","kind":"decision","lane":1,"text":"Trình duyệt thấy là PDF, không quá 5 MB?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["2.1 Báo 'Chỉ nhận file PDF...' hoặc 'File quá lớn. CV tối đa 5 MB.'"],"then":"return:1"}},
+{"id":"3","kind":"action","lane":1,"text":"3. Hệ thống nhận file qua POST /api/student/cv"},
+{"id":"4","kind":"decision","lane":1,"text":"File không rỗng, tối đa 5 MB, đúng chữ ký %PDF-?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["4.1 Hệ thống báo lỗi 400, ví dụ 'Chỉ nhận file PDF...'"],"then":"return:1"}},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống lưu file vào kho và ghi tên file, ngày tải vào hồ sơ"},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống phát sự kiện identity.student và xóa file CV cũ sau khi lưu xong"},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống hiển thị tên file, ngày tải và báo 'Đã tải CV lên.'"},
+{"id":"e","kind":"end","lane":1}]}

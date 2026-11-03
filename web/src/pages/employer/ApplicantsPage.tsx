@@ -1,4 +1,4 @@
-import { ArrowLeft, Cake, FileText, FileX, Mail, MapPin, Phone } from 'lucide-react'
+import { Cake, FileText, FileX, Mail, MapPin, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
@@ -237,9 +237,6 @@ export default function ApplicantsPage() {
 
   return (
     <>
-      <Link to="/employer/jobs" className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
-        <ArrowLeft className="h-4 w-4" /> Tin tuyển dụng
-      </Link>
       <PageHeader title={job.title} description={`${applicants.length} ứng viên · đã nhận ${accepted}/${job.slots}`} />
       {full && <div className="mb-4"><Notice tone="amber">Tin đã nhận đủ người. Bạn có thể đóng tin để không nhận thêm hồ sơ.</Notice></div>}
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">

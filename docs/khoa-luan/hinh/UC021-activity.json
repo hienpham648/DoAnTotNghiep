@@ -1,0 +1,64 @@
+{
+ "type": "activity",
+ "lanes": [
+  "Nhà tuyển dụng",
+  "Hệ thống"
+ ],
+ "nodes": [
+  {
+   "id": "s",
+   "kind": "start",
+   "lane": 0
+  },
+  {
+   "id": "1",
+   "kind": "action",
+   "lane": 0,
+   "text": "1. Nhà tuyển dụng chọn mục 'Tin tuyển dụng'"
+  },
+  {
+   "id": "2",
+   "kind": "decision",
+   "lane": 1,
+   "text": "Tải được danh sách và đã có tin?",
+   "yes": "Có tin",
+   "branch": {
+    "label": "Không hiển thị được",
+    "texts": [
+     "2.2 Chưa có tin: hiện 'Bạn chưa đăng tin nào' kèm nút 'Đăng tin đầu tiên'",
+     "2.3 Lỗi tải: hiện thông báo lỗi và nút thử lại"
+    ],
+    "then": "end"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "action",
+   "lane": 0,
+   "text": "3. Nhà tuyển dụng chọn tab trạng thái (Tất cả, Đang tuyển, Chờ duyệt, Chờ thanh toán, Hết hạn, Đã đóng, Bị từ chối)"
+  },
+  {
+   "id": "4",
+   "kind": "action",
+   "lane": 1,
+   "text": "4. Hệ thống lọc theo trạng thái hiển thị, chia trang 10 tin, mỗi tin kèm hạn nộp, tiến độ đã nhận, số hồ sơ"
+  },
+  {
+   "id": "5",
+   "kind": "action",
+   "lane": 0,
+   "text": "5. Nhà tuyển dụng chọn thao tác: Ứng viên, Thanh toán, Sửa tin hoặc Đóng tin"
+  },
+  {
+   "id": "6",
+   "kind": "action",
+   "lane": 1,
+   "text": "6. Hệ thống chuyển tới chức năng tương ứng (UC024, UC020, UC022, UC023)"
+  },
+  {
+   "id": "e",
+   "kind": "end",
+   "lane": 1
+  }
+ ]
+}

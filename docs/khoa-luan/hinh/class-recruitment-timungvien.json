@@ -1,0 +1,14 @@
+{"type":"class","title":"Sơ đồ lớp recruitment-service: tìm ứng viên, lời mời và gói mở khóa","classes":[
+{"id":"CO","name":"Company","stereotype":"entity","attrs":["userId: Long","companyName: String","verificationStatus: VerificationStatus"],"methods":[],"col":1,"row":0},
+{"id":"SP","name":"StudentProfile","stereotype":"entity","attrs":["userId: Long","fullName: String","searchable: boolean"],"methods":[],"col":1,"row":2},
+{"id":"J","name":"Job","stereotype":"entity","attrs":["id: Long","title: String","status: JobStatus"],"methods":[],"col":2,"row":1},
+{"id":"CV","name":"CandidateView","stereotype":"entity","attrs":["companyId: Long","studentId: Long","firstAt: Instant","viewedAt: Instant"],"methods":[],"col":0,"row":1},
+{"id":"CI","name":"CandidateInvite","stereotype":"entity","attrs":["id: Long","companyId: Long","studentId: Long","jobId: Long","createdAt: Instant"],"methods":[],"col":2,"row":2},
+{"id":"CP","name":"CandidatePass","stereotype":"entity","attrs":["id: Long","companyId: Long","paymentId: Long","startsAt: Instant","expiresAt: Instant","createdAt: Instant"],"methods":[],"col":0,"row":0}],
+"relations":[
+{"from":"CO","to":"CV","kind":"assoc","mFrom":"1","mTo":"0..*","label":"mở hồ sơ"},
+{"from":"SP","to":"CV","kind":"assoc","mFrom":"1","mTo":"0..*","label":"được xem"},
+{"from":"CO","to":"CP","kind":"assoc","mFrom":"1","mTo":"0..*","label":"mua"},
+{"from":"CO","to":"CI","kind":"assoc","mFrom":"1","mTo":"0..*","label":"gửi"},
+{"from":"SP","to":"CI","kind":"assoc","mFrom":"1","mTo":"0..*","label":"nhận"},
+{"from":"J","to":"CI","kind":"assoc","mFrom":"1","mTo":"0..*","label":"mời vào"}]}

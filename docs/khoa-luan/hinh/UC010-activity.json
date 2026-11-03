@@ -1,0 +1,11 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên bấm 'Dùng vị trí hiện tại' (hoặc mở trang 'Việc gần tôi')"},
+{"id":"2","kind":"decision","lane":1,"text":"2. Lấy được vị trí từ trình duyệt?","yes":"Có vị trí","branch":{"label":"Bị chặn, quá hạn hoặc không hỗ trợ","texts":["2.1 Hệ thống báo lỗi vị trí và gợi ý chọn trên bản đồ"],"then":"return:1"}},
+{"id":"3","kind":"action","lane":1,"text":"3. Hệ thống ghi vị trí, bán kính (mặc định 5 km) lên đường dẫn và gọi GET /api/jobs kèm lat, lng"},
+{"id":"4","kind":"decision","lane":1,"text":"4. Vị trí hợp lệ?","yes":"Hợp lệ","branch":{"label":"Ngoài phạm vi tọa độ","texts":["4.1 Hệ thống trả 400 'Vị trí không hợp lệ.'"],"then":"end"}},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống lọc khung vuông, tính khoảng cách Haversine, bỏ tin ngoài bán kính và xếp gần nhất trước"},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống gom tin cùng tọa độ thành một ghim và vẽ bản đồ: vị trí của bạn, vòng bán kính, ghim đỏ"},
+{"id":"7","kind":"action","lane":0,"text":"7. Sinh viên bấm một ghim trên bản đồ"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống mở cửa sổ ghi tên tin, công ty, mức lương và khoảng cách từ vị trí của bạn"},
+{"id":"e","kind":"end","lane":1}]}

@@ -1,0 +1,121 @@
+{
+ "type": "usecase",
+ "systemName": "Phân hệ xác thực và tài khoản",
+ "actors": [
+  {
+   "id": "sv",
+   "label": "Sinh viên",
+   "side": "left"
+  },
+  {
+   "id": "nt",
+   "label": "Nhà tuyển dụng",
+   "side": "left"
+  },
+  {
+   "id": "qt",
+   "label": "Quản trị viên",
+   "side": "left"
+  },
+  {
+   "id": "brevo",
+   "label": "Brevo (dịch vụ email)",
+   "side": "right"
+  }
+ ],
+ "usecases": [
+  {
+   "id": "u001",
+   "label": "UC001 Đăng ký tài khoản",
+   "col": 0,
+   "row": 0
+  },
+  {
+   "id": "u004",
+   "label": "UC004 Quên mật khẩu",
+   "col": 0,
+   "row": 2.3
+  },
+  {
+   "id": "u003",
+   "label": "UC003 Đăng nhập, đăng xuất",
+   "col": 0,
+   "row": 4.2
+  },
+  {
+   "id": "u005",
+   "label": "UC005 Đổi mật khẩu",
+   "col": 0,
+   "row": 5.8
+  },
+  {
+   "id": "u002",
+   "label": "UC002 Xác thực email bằng OTP",
+   "col": 1,
+   "row": 1.2
+  }
+ ],
+ "links": [
+  {
+   "actor": "sv",
+   "uc": "u001"
+  },
+  {
+   "actor": "sv",
+   "uc": "u004"
+  },
+  {
+   "actor": "sv",
+   "uc": "u003"
+  },
+  {
+   "actor": "sv",
+   "uc": "u005"
+  },
+  {
+   "actor": "nt",
+   "uc": "u001"
+  },
+  {
+   "actor": "nt",
+   "uc": "u004"
+  },
+  {
+   "actor": "nt",
+   "uc": "u003"
+  },
+  {
+   "actor": "nt",
+   "uc": "u005"
+  },
+  {
+   "actor": "qt",
+   "uc": "u003"
+  },
+  {
+   "actor": "qt",
+   "uc": "u005"
+  },
+  {
+   "actor": "brevo",
+   "uc": "u002"
+  }
+ ],
+ "rel": [
+  {
+   "from": "u001",
+   "to": "u002",
+   "kind": "include"
+  },
+  {
+   "from": "u004",
+   "to": "u002",
+   "kind": "include"
+  },
+  {
+   "from": "u004",
+   "to": "u003",
+   "kind": "extend"
+  }
+ ]
+}

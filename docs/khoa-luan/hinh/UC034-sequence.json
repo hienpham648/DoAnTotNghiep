@@ -1,0 +1,23 @@
+{"type":"sequence","lifelines":[{"id":"U","label":"Quản trị viên","kind":"actor"},{"id":"W","label":"LockCell","kind":"boundary"},{"id":"G","label":"API Gateway","kind":"control"},{"id":"S","label":"AdminUserService","kind":"control"},{"id":"R","label":"User","kind":"entity"},{"id":"X","label":"Redis, Kafka","kind":"external"},{"id":"DB","label":"PostgreSQL","kind":"database"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Bấm 'Khóa tài khoản', nhập lý do, bấm 'Xác nhận khóa'"}},
+{"msg":{"from":"W","to":"G","text":"1.1: POST /api/admin/users/{id}/lock {reason}"}},
+{"msg":{"from":"G","to":"S","text":"1.2: AdminUserController.lock → lockUser(adminId, id, reason)"}},
+{"msg":{"from":"S","to":"DB","text":"1.3: findById(userId)"}},
+{"msg":{"from":"DB","to":"S","text":"1.4: User","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Vai trò admin hoặc lý do < 5 ký tự","items":[
+   {"msg":{"from":"S","to":"W","text":"1.5: 400 ApiException (LOCK_REASON_REQUIRED)","kind":"return"}}]},
+ {"guard":"Hợp lệ","items":[
+   {"msg":{"from":"S","to":"R","text":"1.6: lock(adminId, reason, now)"}},
+   {"msg":{"from":"R","to":"DB","text":"1.7: UPDATE users (status, lock_reason, locked_by, locked_at)"}},
+   {"msg":{"from":"S","to":"X","text":"1.8: IdentityEvents.accountChanged → topic identity.user","kind":"async"}},
+   {"msg":{"from":"S","to":"X","text":"1.9: afterCommit: LockedAccounts.lock(userId)"}},
+   {"msg":{"from":"S","to":"W","text":"1.10: 200 'Đã khóa tài khoản.'","kind":"return"}}]}]}},
+{"msg":{"from":"W","to":"U","text":"2: tải lại danh sách, hiện nhãn 'Đã khóa'","kind":"return"}},
+{"msg":{"from":"U","to":"W","text":"3: Bấm 'Mở khóa tài khoản'"}},
+{"msg":{"from":"W","to":"G","text":"3.1: POST /api/admin/users/{id}/unlock"}},
+{"msg":{"from":"G","to":"S","text":"3.2: unlockUser(userId)"}},
+{"msg":{"from":"S","to":"R","text":"3.3: unlock()"}},
+{"msg":{"from":"S","to":"X","text":"3.4: notify AccountUnlocked; accountChanged; LockedAccounts.unlock","kind":"async"}},
+{"msg":{"from":"S","to":"W","text":"3.5: 200 'Đã mở khóa tài khoản.'","kind":"return"}}]}

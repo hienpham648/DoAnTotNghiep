@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.student.StudentDtos.ApplyRequest;
+import vn.viecsv.recruitment.student.StudentDtos.CancelRequest;
 import vn.viecsv.recruitment.student.StudentDtos.MyApplication;
 
 /**
@@ -98,8 +99,9 @@ public class StudentController {
     }
 
     @PostMapping("/applications/{id}/cancel")
-    public MyApplication cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        return service.cancel(me(jwt), id);
+    public MyApplication cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                @Valid @RequestBody CancelRequest req) {
+        return service.cancel(me(jwt), id, req.reason());
     }
 
     /** Nhà tuyển dụng đã xem hồ sơ của mình, mới xem trước. */

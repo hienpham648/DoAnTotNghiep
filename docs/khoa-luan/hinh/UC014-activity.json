@@ -1,0 +1,11 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên mở trang chi tiết tin tuyển dụng và nhấn 'Báo xấu'"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống hiện hộp thoại báo xấu kèm ô nhập lý do"},
+{"id":"3","kind":"action","lane":0,"text":"3. Sinh viên nhập lý do và nhấn 'Gửi cho quản trị viên'"},
+{"id":"4","kind":"decision","lane":1,"text":"Lý do dài từ 10 đến 1000 ký tự?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["4.1 Hệ thống trả 400 'Lý do báo xấu từ 10 đến 1000 ký tự.'"],"then":"return:3"}},
+{"id":"5","kind":"decision","lane":1,"text":"Tin đang ở trạng thái đã duyệt?","yes":"Đang hiển thị","branch":{"label":"Tin không còn hiển thị","texts":["5.1 Hệ thống trả 404 'Không tìm thấy tin tuyển dụng.'"],"then":"end"}},
+{"id":"6","kind":"decision","lane":1,"text":"Sinh viên chưa báo tin này?","yes":"Chưa báo","branch":{"label":"Đã báo","texts":["6.1 Hệ thống trả 409 'Bạn đã báo xấu tin này rồi.'"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống lưu báo xấu (chờ xử lý) và thông báo cho mọi quản trị viên"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống đóng hộp thoại, hiện 'Đã gửi báo xấu cho quản trị viên'"},
+{"id":"e","kind":"end","lane":1}]}

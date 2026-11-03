@@ -1,0 +1,15 @@
+{"type":"class","title":"Sơ đồ lớp chat-service","classes":[
+{"id":"CM","name":"ChatMessage","stereotype":"entity","attrs":["id: Long","conversation: Conversation","senderId: Long","content: String","createdAt: Instant"],"col":0,"row":0},
+{"id":"CV","name":"Conversation","stereotype":"entity","attrs":["id: Long","student: StudentProfile","company: Company","topic: String","studentLastReadId: long","companyLastReadId: long","lastMessageAt: Instant","createdAt: Instant"],"methods":["markRead(userId, messageId)","touch(at)"],"col":1,"row":0},
+{"id":"SPf","name":"StudentProfile","stereotype":"replica","attrs":["userId: Long","fullName: String","school: String","major: String"],"methods":["sync(fullName, school, major)"],"col":2,"row":0},
+{"id":"AP","name":"AdminProfile","stereotype":"replica","attrs":["userId: Long","fullName: String"],"methods":["setFullName(fullName)"],"col":0,"row":1},
+{"id":"CO","name":"Company","stereotype":"replica","attrs":["userId: Long","companyName: String","city: String"],"methods":["sync(companyName, city)"],"col":2,"row":1},
+{"id":"SM","name":"SupportMessage","stereotype":"entity","attrs":["id: Long","thread: SupportThread","senderId: Long","fromAdmin: boolean","content: String","createdAt: Instant"],"col":0,"row":2},
+{"id":"ST","name":"SupportThread","stereotype":"entity","attrs":["id: Long","user: User","userLastReadId: long","adminLastReadId: long","lastMessageAt: Instant","createdAt: Instant"],"methods":["markRead(admin, messageId)","touch(at)"],"col":1,"row":2},
+{"id":"U","name":"User","stereotype":"replica","attrs":["id: Long","email: String","role: UserRole","status: UserStatus","lockReason: String","chatLockedAt: Instant","chatLockReason: String"],"methods":["sync(email, status, lockReason, chatLocked, chatLockReason, now)"],"col":2,"row":2}],
+"relations":[
+{"from":"CM","to":"CV","kind":"assoc","mFrom":"N","mTo":"1","label":"conversation_id"},
+{"from":"CV","to":"SPf","kind":"assoc","mFrom":"N","mTo":"1","label":"student_id"},
+{"from":"CV","to":"CO","kind":"assoc","mFrom":"N","mTo":"1","label":"company_id"},
+{"from":"SM","to":"ST","kind":"assoc","mFrom":"N","mTo":"1","label":"thread_id"},
+{"from":"ST","to":"U","kind":"assoc","mFrom":"0..1","mTo":"1","label":"user_id"}]}

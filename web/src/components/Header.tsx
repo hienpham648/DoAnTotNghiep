@@ -13,9 +13,9 @@ import { Avatar } from './ui'
 /** large: bản to dùng ở các trang đăng nhập / đăng ký, nơi logo đứng một mình phía trên khung. */
 export function Logo({ large = false }: { large?: boolean }) {
   return (
-    <Link to="/" className={`flex items-center font-bold text-slate-900 ${large ? 'gap-3' : 'gap-2'}`}>
+    <Link to="/" className={`flex items-center font-bold text-brand-600 ${large ? 'gap-3' : 'gap-2'}`}>
       <img src={logo} alt="" className={large ? 'h-20 w-20 rounded-2xl' : 'h-9 w-9 rounded-lg'} />
-      <span className={large ? 'text-4xl' : 'text-lg'}>Việc<span className="text-brand-600">SV</span></span>
+      <span className={large ? 'text-4xl' : 'text-lg'}>ViệcSV</span>
     </Link>
   )
 }
@@ -144,7 +144,7 @@ export default function Header() {
   const messagesPath = useMessagesPath()
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
+    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white print:hidden">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 lg:gap-4">
         <Logo />
         {/* Tài khoản bị khóa chỉ ở trang liên hệ quản trị viên: ẩn các mục điều hướng */}

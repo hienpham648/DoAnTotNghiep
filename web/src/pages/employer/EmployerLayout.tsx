@@ -58,7 +58,7 @@ export default function EmployerLayout({ items }: { items: NavItem[] }) {
     ) : (
       <Banner tone="amber" icon={<Clock className="h-5 w-5" />}>
         <b>Tài khoản đang chờ xác minh.</b> Hồ sơ doanh nghiệp đã đủ thông tin và đang chờ quản trị viên duyệt.
-        Bạn sẽ nhận thông báo khi có kết quả; trong lúc chờ chưa dùng được các chức năng tuyển dụng.
+        Bạn sẽ nhận thông báo khi có kết quả. Trong lúc chờ chưa dùng được các chức năng tuyển dụng.
       </Banner>
     )
   }

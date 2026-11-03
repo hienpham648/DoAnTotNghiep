@@ -1,0 +1,13 @@
+{"type":"class","title":"Sơ đồ lớp recruitment-service: ứng tuyển và hồ sơ sinh viên","classes":[
+{"id":"SP","name":"StudentProfile","stereotype":"entity","attrs":["userId: Long","fullName: String","phone: String","email: String","dateOfBirth: LocalDate","school: String","major: String","city: String","studyYear: Short","bio: String","cvUrl: String","cvFileName: String","cvUploadedAt: Instant","searchable: boolean","skills: Set<Skill>"],"methods":["missingForApplying(): List<String>","setCv(key, fileName, uploadedAt)","clearCv()","updateInfo(...)"],"col":0,"row":0},
+{"id":"SK","name":"Skill","stereotype":"entity","attrs":["id: Integer","name: String"],"methods":[],"col":0,"row":1},
+{"id":"AP","name":"Application","stereotype":"entity","attrs":["id: Long","message: String","cvFileKey: String","cvFileName: String","status: ApplicationStatus","feedback: String","reviewedAt: Instant","viewedAt: Instant","stage: String","stageAt: Instant","interviewInvitedAt: Instant","cancelledAt: Instant","cancelReason: String","createdAt: Instant"],"methods":["review(decision, feedback, now)","cancel(reason, now)","markViewed(now): boolean","changeStage(stage, now)","markInterviewInvited(now)"],"col":1,"row":0},
+{"id":"J","name":"Job","stereotype":"entity","attrs":["id: Long","title: String","status: JobStatus","slots: short","deadline: LocalDate","cvRequired: boolean"],"methods":["isOpen(today): boolean"],"col":2,"row":0},
+{"id":"SJ","name":"SavedJob","stereotype":"entity","attrs":["id: SavedJob.Key (studentId, jobId)","createdAt: Instant"],"methods":[],"col":2,"row":1},
+{"id":"AS","name":"ApplicationStatus","stereotype":"enumeration","attrs":["pending","accepted","rejected","cancelled"],"methods":[],"col":1,"row":1}],
+"relations":[
+{"from":"SP","to":"AP","kind":"assoc","mFrom":"1","mTo":"0..*","label":"nộp"},
+{"from":"J","to":"AP","kind":"assoc","mFrom":"1","mTo":"0..*","label":"nhận"},
+{"from":"SP","to":"SK","kind":"assoc","mFrom":"0..*","mTo":"0..*","label":"có kỹ năng"},
+{"from":"J","to":"SJ","kind":"assoc","mFrom":"1","mTo":"0..*","label":"được lưu"},
+{"from":"AP","to":"AS","kind":"dep","mFrom":"","mTo":"","label":""}]}

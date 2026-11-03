@@ -1,15 +1,17 @@
-import { FileText, LockOpen, Target } from 'lucide-react'
+import { Check, Eye, FileText, LockOpen, MapPin, Star, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PaymentDialog from '../../components/PaymentDialog'
-import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
+import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { formatDateTime } from '../../components/PaymentTable'
 import { SHIFT_LABEL } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import { usePagedApi } from '../../lib/usePaged'
-import type { CandidateCard, Job } from '../../types'
+import type { CandidateCard, Job, Shift } from '../../types'
+
+const SHIFTS: Shift[] = ['morning', 'afternoon', 'evening', 'night']
 
 /** Tin đang tuyển, còn hạn nộp: chọn được để xếp ứng viên theo mức phù hợp và để mời ứng tuyển. */
 export function openJobs(list: { job: Job }[] | undefined) {
@@ -42,46 +44,86 @@ export function ViewQuota({ viewsLeft, passUntil, onUnlocked }: { viewsLeft: num
   )
 }
 
-/** jobId: tin đang chọn ở ô "Phù hợp với tin của tôi", mở hồ sơ thì ô mời ứng tuyển chọn sẵn tin này. */
-function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
-  const link = `/employer/candidates/${c.studentId}`
+/** Bốn ca trong ngày, ca ứng viên muốn làm được tô màu. */
+function ShiftStrip({ shifts }: { shifts: Shift[] }) {
   return (
-    <li className="card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <Avatar role="student" userId={c.studentId} name={c.fullName} />
-          <div className="min-w-0">
-            <Link to={link} state={{ jobId }} className="font-semibold text-slate-900 hover:text-brand-700">{c.fullName}</Link>
-            <p className="text-sm text-slate-500">
-              {[c.major, c.studyYear ? `năm ${c.studyYear}` : null, c.school].filter(Boolean).join(' · ')}
+    <div className="flex gap-1" aria-label={shifts.length ? `Muốn làm ca ${shifts.map(x => SHIFT_LABEL[x].toLowerCase()).join(', ')}` : 'Chưa chọn ca'}>
+      {SHIFTS.map(x => {
+        const on = shifts.includes(x)
+        return (
+          <span key={x} className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${on ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-400'}`}>
+            {SHIFT_LABEL[x]}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Thẻ một ứng viên; bấm vào bất cứ đâu trên thẻ là mở hồ sơ.
+ * jobId: tin đang chọn ở ô "Phù hợp với tin của tôi", mở hồ sơ thì ô mời ứng tuyển chọn sẵn tin này.
+ */
+function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
+  return (
+    <li className="min-w-0">
+      <Link
+        to={`/employer/candidates/${c.studentId}`}
+        state={{ jobId }}
+        className="card flex h-full flex-col p-4 transition-colors hover:border-brand-500"
+      >
+        <div className="flex items-start gap-3">
+          <Avatar role="student" userId={c.studentId} name={c.fullName} size="lg" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="truncate font-semibold text-slate-900">{c.fullName}</p>
+              {c.viewedAt && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-400" title={`Bạn đã xem ngày ${formatDate(c.viewedAt)}`}>
+                  <Eye className="h-3.5 w-3.5" />Đã xem
+                </span>
+              )}
+            </div>
+            <p className="truncate text-sm text-slate-600">
+              {[c.major, c.studyYear ? `năm ${c.studyYear}` : null].filter(Boolean).join(' · ')}
             </p>
-            <p className="text-sm text-slate-500">
-              {c.city}
-              {c.reviewCount > 0 && ` · ${c.rating != null ? `${c.rating.toFixed(1)} sao, ` : ''}${c.reviewCount} đánh giá`}
+            <p className="truncate text-sm text-slate-500">{c.school}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
+              {c.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{c.city}</span>}
+              {c.reviewCount > 0 && c.rating != null && (
+                <span className="inline-flex items-center gap-1">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{c.rating.toFixed(1)} ({c.reviewCount})
+                </span>
+              )}
+              <span className={`inline-flex items-center gap-1 ${c.hasCv ? 'text-slate-600' : 'text-slate-400'}`}>
+                <FileText className="h-3.5 w-3.5" />{c.hasCv ? 'Có CV' : 'Chưa có CV'}
+              </span>
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {c.applied && <Badge tone="amber">Đã ứng tuyển tin này</Badge>}
-        </div>
-      </div>
 
-      {c.reasons.length > 0 && <p className="mt-2 text-sm text-emerald-700">{c.reasons.join(' · ')}</p>}
-      {c.skills.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {c.skills.slice(0, 8).map(k => <Chip key={k}>{k}</Chip>)}
-          {c.skills.length > 8 && <span className="text-xs text-slate-500">+{c.skills.length - 8}</span>}
-        </div>
-      )}
+        {(c.applied || c.reasons.length > 0) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {c.applied && <Badge tone="amber">Đã ứng tuyển tin này</Badge>}
+            {c.reasons.map(x => (
+              <span key={x} className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+                <Check className="h-3 w-3" />{x}
+              </span>
+            ))}
+          </div>
+        )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-sm text-slate-500">
-        <span className="inline-flex items-center gap-1.5">
-          <FileText className={`h-4 w-4 ${c.hasCv ? 'text-red-500' : 'text-slate-300'}`} />{c.hasCv ? 'Có CV' : 'Chưa có CV'}
-        </span>
-        {c.shifts.length > 0 && <span>Muốn làm ca {c.shifts.map(s => SHIFT_LABEL[s].toLowerCase()).join(', ')}</span>}
-        {c.viewedAt && <span>Bạn đã xem {formatDate(c.viewedAt)}</span>}
-        <Link to={link} state={{ jobId }} className="btn btn-outline btn-sm ml-auto">Xem hồ sơ</Link>
-      </div>
+        {c.skills.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {c.skills.slice(0, 6).map(k => <Chip key={k}>{k}</Chip>)}
+            {c.skills.length > 6 && <span className="text-xs text-slate-500">+{c.skills.length - 6}</span>}
+          </div>
+        )}
+
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+          <ShiftStrip shifts={c.shifts} />
+          <span className="text-sm font-medium text-brand-700">Xem hồ sơ</span>
+        </div>
+      </Link>
     </li>
   )
 }
@@ -108,15 +150,22 @@ export default function CandidatesPage() {
 
   return (
     <>
-      <PageHeader title="Tìm ứng viên" />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900">Tìm ứng viên</h1>
+        {list.data && (
+          <div className="border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600">
+            <ViewQuota viewsLeft={quota.viewsLeft} passUntil={quota.passUntil} onUnlocked={list.reload} />
+          </div>
+        )}
+      </div>
 
-      <div className="card mb-4 flex flex-col gap-2 p-4 sm:flex-row sm:items-center">
+      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
         <label htmlFor="c-job" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-slate-700">
-          <Target className="h-4 w-4 text-brand-600" />Phù hợp với tin của tôi
+          <Target className="h-4 w-4 text-brand-600" />Phù hợp với tin
         </label>
-        <select id="c-job" className="input sm:max-w-md" value={jobId}
+        <select id="c-job" className="input sm:max-w-sm" value={jobId}
           onChange={e => setParams(e.target.value ? { job: e.target.value } : {}, { replace: true })}>
-          <option value="">Không chọn</option>
+          <option value="">Tất cả ứng viên</option>
           {open.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
         </select>
       </div>
@@ -126,14 +175,9 @@ export default function CandidatesPage() {
       ) : list.error ? (
         <ErrorBox message={list.error} onRetry={list.reload} />
       ) : list.data?.length ? (
-        <>
-          <div className="mb-3 text-sm text-slate-500">
-            <ViewQuota viewsLeft={quota.viewsLeft} passUntil={quota.passUntil} onUnlocked={list.reload} />
-          </div>
-          <ul className="space-y-3">
-            {list.data.map(c => <Card key={c.studentId} c={c} jobId={jobId} />)}
-          </ul>
-        </>
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {list.data.map(c => <Card key={c.studentId} c={c} jobId={jobId} />)}
+        </ul>
       ) : (
         <EmptyState title="Chưa có ứng viên nào" />
       )}

@@ -1,0 +1,11 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên mở trang 'Việc làm phù hợp'"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống gọi GET /api/student/recommendations và đọc hồ sơ, ca muốn làm, hành vi 30 ngày, đơn đã nộp, tin đã ẩn"},
+{"id":"3","kind":"decision","lane":1,"text":"3. Có vector Gemini của sinh viên và của tin?","yes":"Có vector: so theo nghĩa (AI)","branch":{"label":"Chưa có vector hoặc Gemini lỗi","texts":["3.1 Hệ thống so ngành học, kỹ năng với bảng từ khóa của ngành nghề"],"then":"return:4"}},
+{"id":"4","kind":"action","lane":1,"text":"4. Hệ thống chấm điểm mỗi tin đang tuyển: hợp ngành 50 + cùng thành phố 30 + đúng ca 20"},
+{"id":"5","kind":"decision","lane":1,"text":"5. Có tin đạt từ 40 điểm?","yes":"Có tin","branch":{"label":"Không có tin","texts":["5.1 Hệ thống hiện 'Chưa có việc làm phù hợp' kèm nút 'Xem tất cả việc làm'"],"then":"end"}},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống sắp điểm cao trước, lấy tối đa 30 tin, ghi nhận đã gợi ý và hiển thị kèm 'Phù hợp n%' và lý do"},
+{"id":"7","kind":"action","lane":0,"text":"7. Sinh viên bấm 'Không quan tâm' ở một tin"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống ghi lựa chọn (POST .../dismiss), ẩn tin ngay và hiện dòng 'Hoàn tác'"},
+{"id":"e","kind":"end","lane":1}]}

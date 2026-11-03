@@ -1,0 +1,218 @@
+{
+ "type": "sequence",
+ "lifelines": [
+  {
+   "id": "U",
+   "label": "Nhà tuyển dụng",
+   "kind": "actor"
+  },
+  {
+   "id": "W",
+   "label": "EmployerJobsPage",
+   "kind": "boundary"
+  },
+  {
+   "id": "G",
+   "label": "API Gateway",
+   "kind": "control"
+  },
+  {
+   "id": "C",
+   "label": "EmployerController",
+   "kind": "control"
+  },
+  {
+   "id": "S",
+   "label": "EmployerService",
+   "kind": "control"
+  },
+  {
+   "id": "JR",
+   "label": "JobRepository",
+   "kind": "entity"
+  },
+  {
+   "id": "PC",
+   "label": "PaymentClient",
+   "kind": "control"
+  }
+ ],
+ "items": [
+  {
+   "msg": {
+    "from": "U",
+    "to": "W",
+    "text": "1: Chọn 'Đóng tin'"
+   }
+  },
+  {
+   "msg": {
+    "from": "W",
+    "to": "W",
+    "text": "2: window.confirm('Đóng tin ...?')"
+   }
+  },
+  {
+   "msg": {
+    "from": "W",
+    "to": "U",
+    "text": "2.1: Hỏi xác nhận",
+    "kind": "return"
+   }
+  },
+  {
+   "msg": {
+    "from": "U",
+    "to": "W",
+    "text": "3: Bấm đồng ý"
+   }
+  },
+  {
+   "msg": {
+    "from": "W",
+    "to": "G",
+    "text": "3.1: POST /api/employer/jobs/{id}/close"
+   }
+  },
+  {
+   "msg": {
+    "from": "G",
+    "to": "C",
+    "text": "3.1.1: chuyển tiếp"
+   }
+  },
+  {
+   "msg": {
+    "from": "C",
+    "to": "S",
+    "text": "4: closeJob(companyId, jobId)"
+   }
+  },
+  {
+   "msg": {
+    "from": "S",
+    "to": "JR",
+    "text": "4.1: findByIdForUpdate(jobId)"
+   }
+  },
+  {
+   "msg": {
+    "from": "JR",
+    "to": "S",
+    "text": "Job (khóa dòng)",
+    "kind": "return"
+   }
+  },
+  {
+   "frame": {
+    "type": "alt",
+    "sections": [
+     {
+      "guard": "Trạng thái không phải approved hoặc awaiting_payment",
+      "items": [
+       {
+        "msg": {
+         "from": "S",
+         "to": "C",
+         "text": "5.1: 400",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "C",
+         "to": "G",
+         "text": "5.1: 400",
+         "kind": "return"
+        }
+       }
+      ]
+     },
+     {
+      "guard": "Hợp lệ",
+      "items": [
+       {
+        "frame": {
+         "type": "alt",
+         "sections": [
+          {
+           "guard": "Tin đang chờ thanh toán",
+           "items": [
+            {
+             "msg": {
+              "from": "S",
+              "to": "PC",
+              "text": "6: closePending(jobId)"
+             }
+            },
+            {
+             "msg": {
+              "from": "PC",
+              "to": "S",
+              "text": "PendingResult(paid, paidAt)",
+              "kind": "return"
+             }
+            }
+           ]
+          },
+          {
+           "guard": "Tin đang tuyển",
+           "items": [
+            {
+             "msg": {
+              "from": "S",
+              "to": "S",
+              "text": "6.1: không có mã thanh toán cần hủy"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "msg": {
+         "from": "S",
+         "to": "S",
+         "text": "7: job.close(), status closed"
+        }
+       },
+       {
+        "msg": {
+         "from": "S",
+         "to": "C",
+         "text": "JobSummary",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "C",
+         "to": "G",
+         "text": "200",
+         "kind": "return"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "msg": {
+    "from": "G",
+    "to": "W",
+    "text": "8: kết quả",
+    "kind": "return"
+   }
+  },
+  {
+   "msg": {
+    "from": "W",
+    "to": "U",
+    "text": "8.1: Thẻ tin chuyển sang 'Đã đóng'",
+    "kind": "return"
+   }
+  }
+ ]
+}

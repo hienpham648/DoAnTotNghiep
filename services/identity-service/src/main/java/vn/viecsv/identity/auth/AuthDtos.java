@@ -1,7 +1,9 @@
 package vn.viecsv.identity.auth;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -35,7 +37,12 @@ public final class AuthDtos {
             @NotBlank(message = "Vui lòng nhập mật khẩu.")
             // BCrypt chỉ dùng tối đa 72 byte đầu của mật khẩu
             @Size(min = 8, max = 72, message = "Mật khẩu cần từ 8 đến 72 ký tự.")
-            String password) {
+            String password,
+
+            // Phải tick ô đồng ý Điều khoản sử dụng và Chính sách bảo mật; thiếu trường này cũng tính là chưa đồng ý
+            @NotNull(message = "Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.")
+            @AssertTrue(message = "Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.")
+            Boolean acceptTerms) {
     }
 
     public record VerifyEmailRequest(

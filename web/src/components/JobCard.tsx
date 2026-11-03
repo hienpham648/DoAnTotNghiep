@@ -1,4 +1,4 @@
-import { Clock, Flame, Heart, MapPin, Navigation, Star, Wallet } from 'lucide-react'
+import { Clock, Heart, MapPin, Navigation, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -43,14 +43,13 @@ export function SaveButton({ jobId }: { jobId: number }) {
 export function TierTag({ tier }: { tier: JobTier }) {
   if (tier === 'standard') return null
   const urgent = tier === 'urgent'
-  const Icon = urgent ? Flame : Star
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 align-middle text-xs font-semibold ring-1 ring-inset ${
+      className={`inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 align-middle text-xs font-semibold ring-1 ring-inset ${
         urgent ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-800 ring-amber-200'
       }`}
     >
-      <Icon className="h-3.5 w-3.5" />{urgent ? 'Tuyển gấp' : 'Nổi bật'}
+      {urgent ? 'Tuyển gấp' : 'Nổi bật'}
     </span>
   )
 }

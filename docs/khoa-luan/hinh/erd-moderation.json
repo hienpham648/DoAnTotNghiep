@@ -1,0 +1,8 @@
+{"type":"erd","title":"ERD schema moderation","tables":[
+{"id":"s","schema":"moderation","name":"students","cols":[{"k":"PK","n":"user_id","t":"bigint"},{"n":"full_name","t":"varchar(100)"},{"n":"email","t":"varchar(255)"},{"n":"updated_at","t":"timestamptz"}],"col":0,"row":0},
+{"id":"c","schema":"moderation","name":"companies","cols":[{"k":"PK","n":"user_id","t":"bigint"},{"n":"company_name","t":"varchar(200)"},{"n":"updated_at","t":"timestamptz"}],"col":1,"row":0},
+{"id":"jr","schema":"moderation","name":"job_reports","cols":[{"k":"PK","n":"id","t":"bigint"},{"k":"UK","n":"job_id","t":"bigint"},{"k":"FK,UK","n":"reporter_id","t":"bigint"},{"n":"reason","t":"varchar(1000)"},{"n":"status","t":"varchar(20)"},{"n":"admin_note","t":"varchar(500)"},{"n":"handled_by","t":"bigint"},{"n":"handled_at","t":"timestamptz"},{"n":"created_at","t":"timestamptz"}],"col":0,"row":1},
+{"id":"f","schema":"moderation","name":"feedbacks","cols":[{"k":"PK","n":"id","t":"bigint"},{"k":"FK","n":"company_id","t":"bigint"},{"n":"kind","t":"varchar(20)"},{"n":"suggested_name","t":"varchar(100)"},{"n":"content","t":"varchar(1000)"},{"n":"status","t":"varchar(20)"},{"n":"admin_note","t":"varchar(500)"},{"n":"handled_by","t":"bigint"},{"n":"handled_at","t":"timestamptz"},{"n":"created_at","t":"timestamptz"}],"col":1,"row":1}],
+"relations":[
+{"from":"jr","to":"s","mFrom":"N","mTo":"1","label":"reporter_id"},
+{"from":"f","to":"c","mFrom":"N","mTo":"1","label":"company_id"}]}

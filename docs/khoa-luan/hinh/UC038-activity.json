@@ -1,0 +1,17 @@
+{"type":"activity","lanes":["Quản trị viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Quản trị viên mở mục 'Báo xấu' trên menu quản trị"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống hiển thị các tin bị báo xấu đang chờ xem xét, gom theo tin, kèm lý do từng lượt báo"},
+{"id":"3","kind":"action","lane":0,"text":"3. Quản trị viên đọc lý do các lượt báo của một tin"},
+{"id":"d1","kind":"decision","lane":0,"text":"Tin có vi phạm?","yes":"Có vi phạm",
+ "branch":{"label":"Chưa thấy vi phạm","texts":["4.1 Quản trị viên nhấn 'Bỏ qua', nhập ghi chú (tùy chọn) và nhấn 'Xác nhận bỏ qua'","4.2 Hệ thống đóng từng báo xấu chờ của tin là đã bỏ qua, tin giữ nguyên, báo kết quả cho sinh viên đã báo"],"then":"return:2"}},
+{"id":"4","kind":"action","lane":0,"text":"4. Quản trị viên nhấn 'Gỡ tin', nhập lý do (tùy chọn) và nhấn 'Xác nhận gỡ tin'"},
+{"id":"5","kind":"decision","lane":1,"text":"5. Báo xấu còn chờ xử lý?","yes":"Còn chờ",
+ "branch":{"label":"Đã xử lý","texts":["5.1 Hệ thống báo 'Báo xấu này đã được xử lý.'"],"then":"return:2"}},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống nhờ recruitment-service gỡ tin: tin chuyển sang 'bị từ chối', lưu lý do"},
+{"id":"d2","kind":"decision","lane":1,"text":"Gỡ tin thành công?","yes":"Thành công",
+ "branch":{"label":"Dịch vụ bận","texts":["6.1 Hệ thống báo 'Hệ thống đang bận, vui lòng thử lại sau ít phút.', báo xấu giữ nguyên"],"then":"return:4"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống đóng mọi báo xấu đang chờ của tin là 'đã gỡ tin'"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống gửi thông báo cho nhà tuyển dụng và từng sinh viên đã báo qua Kafka"},
+{"id":"9","kind":"action","lane":1,"text":"9. Hệ thống làm mới danh sách, tin vừa xử lý chuyển sang tab tương ứng"},
+{"id":"e","kind":"end","lane":1}]}

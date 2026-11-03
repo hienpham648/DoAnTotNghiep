@@ -1,0 +1,11 @@
+{"type":"activity","lanes":["Quản trị viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Quản trị viên mở 'Kiểm duyệt tin tuyển dụng', chọn thẻ 'Chờ duyệt'"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống trả từng trang 10 tin, mới nhất trước; tin đã sửa kèm khối 'đã sửa N mục' so với bản đã xem"},
+{"id":"3","kind":"action","lane":0,"text":"3. Quản trị viên đọc nội dung, đối chiếu các mục đã sửa rồi chọn 'Duyệt tin' hoặc 'Từ chối'"},
+{"id":"4","kind":"decision","lane":1,"text":"Quản trị viên chọn duyệt?","yes":"Duyệt","branch":{"label":"Từ chối","texts":["4.1 Quản trị viên nhập lý do (tối đa 500 ký tự) và xác nhận","4.2 Hệ thống đặt 'rejected', xóa bản chụp cũ, thông báo 'Tin tuyển dụng bị từ chối' kèm lý do"],"then":"end"}},
+{"id":"5","kind":"decision","lane":1,"text":"Tin còn ở trạng thái chờ duyệt?","yes":"Còn chờ duyệt","branch":{"label":"Đã được duyệt","texts":["5.1 Hệ thống trả 400 'Tin này đã được kiểm duyệt.'"],"then":"end"}},
+{"id":"6","kind":"decision","lane":1,"text":"Tin chưa từng tính phí?","yes":"Chưa tính phí","branch":{"label":"Đã tính phí (sửa gửi lại)","texts":["6.1 Hệ thống duyệt, hiển thị ngay, không thu phí lần nữa"],"then":"end"}},
+{"id":"7","kind":"decision","lane":1,"text":"Không phải tin thường đầu tiên của tài khoản?","yes":"Không phải","branch":{"label":"Là tin đầu tiên","texts":["7.1 Hệ thống duyệt miễn phí, tin hiển thị ngay"],"then":"end"}},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống chuyển tin sang 'Chờ thanh toán', thông báo phí cho nhà tuyển dụng"},
+{"id":"e","kind":"end","lane":1}]}

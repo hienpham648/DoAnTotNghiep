@@ -1,0 +1,17 @@
+{"type":"sequence","lifelines":[{"id":"U","label":"Sinh viên","kind":"actor"},{"id":"W","label":"Web (React)","kind":"boundary"},{"id":"G","label":"API Gateway","kind":"control"},{"id":"A","label":"AuthController","kind":"control"},{"id":"S","label":"AuthService","kind":"control"},{"id":"D","label":"users","kind":"database"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Nhập email, mật khẩu, nhấn 'Đăng ký'"}},
+{"msg":{"from":"W","to":"G","text":"1.1: POST /api/auth/register"}},
+{"msg":{"from":"G","to":"A","text":"1.1.1: chuyển tiếp"}},
+{"msg":{"from":"A","to":"S","text":"1.1.2: register(request)"}},
+{"msg":{"from":"S","to":"D","text":"1.1.3: existsByEmail(email)"}},
+{"msg":{"from":"D","to":"S","text":"1.1.4: boolean","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Email chưa tồn tại","items":[
+   {"msg":{"from":"S","to":"S","text":"1.2: sinh OTP, băm bằng BCrypt"}},
+   {"msg":{"from":"S","to":"D","text":"1.3: save(otp)"}},
+   {"msg":{"from":"S","to":"A","text":"1.4: 200 OK","kind":"return"}}]},
+ {"guard":"Email đã tồn tại","items":[
+   {"msg":{"from":"S","to":"A","text":"1.5: 409 EMAIL_EXISTS","kind":"return"}}]}]}},
+{"msg":{"from":"A","to":"W","text":"2: kết quả","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"3: hiển thị bước nhập mã","kind":"return"}}]}

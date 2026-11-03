@@ -37,6 +37,9 @@ import vn.viecsv.identity.user.UserStatus;
 @Service
 public class AuthService {
 
+    /** Phiên bản Điều khoản sử dụng và Chính sách bảo mật hiện hành (trùng ngày ghi trên hai trang ở web). Đổi nội dung thì tăng. */
+    static final String TERMS_VERSION = "2026-11-01";
+
     private final UserRepository users;
     private final StudentProfileRepository students;
     private final CompanyRepository companies;
@@ -95,11 +98,13 @@ public class AuthService {
             }
             // Đăng ký lại khi chưa xác thực (ví dụ bỏ ngang ở bước nhập mã): cập nhật thông tin mới nhất
             user.setPasswordHash(passwordHash);
+            user.acceptTerms(TERMS_VERSION, Instant.now());
             updateProfileNameAndPhone(user, name, phone);
         } else {
             user = new User(email, passwordHash, role);
             // Mỗi tài khoản mới được gán ngẫu nhiên một hình đại diện có sẵn, trong bộ hình của vai trò mình
             user.assignDefaultAvatar(defaultAvatars.pick(role));
+            user.acceptTerms(TERMS_VERSION, Instant.now());
             user = users.save(user);
             if (role == UserRole.student) {
                 students.save(new StudentProfile(user.getId(), name, phone));

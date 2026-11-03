@@ -1,0 +1,6 @@
+{"type":"tree","root":"HỆ THỐNG QUẢN LÝ VIỆC LÀM BÁN THỜI GIAN CHO SINH VIÊN","groups":[
+{"name":"Chức năng chung","items":["Đăng ký, xác thực email bằng OTP","Đăng nhập, đăng xuất","Quên mật khẩu","Đổi mật khẩu","Xem thông báo, email thông báo","Nhắn tin trao đổi","Trợ lý AI","Đánh giá sau khi làm việc"]},
+{"name":"Sinh viên","items":["Quản lý hồ sơ, ảnh đại diện","Đăng tải CV, tạo CV trực tuyến","Tìm kiếm việc làm, việc gần tôi","Xem gợi ý việc làm thông minh","Xem tin, lưu việc, báo xấu tin","Ứng tuyển, theo dõi, rút hồ sơ","Xem nhà tuyển dụng đã xem hồ sơ","Xem lời mời ứng tuyển"]},
+{"name":"Nhà tuyển dụng","items":["Quản lý hồ sơ doanh nghiệp","Đăng, sửa, đóng tin tuyển dụng","Thanh toán phí đăng tin","Duyệt hồ sơ, mời phỏng vấn qua email","Xác nhận hoàn thành công việc","Tìm ứng viên, mời ứng tuyển","Mở khóa xem hồ sơ 24 giờ","Theo dõi tuyển dụng, lịch sử thanh toán","Gửi góp ý cho quản trị viên"]},
+{"name":"Quản trị viên","items":["Quản lý người dùng, khóa mở khóa","Xác minh nhà tuyển dụng","Kiểm duyệt, gỡ tin tuyển dụng","Xử lý tin bị báo xấu","Xử lý đánh giá bị báo cáo","Quản lý ngành nghề, địa điểm","Xử lý góp ý, xem giao dịch","Thống kê, báo cáo, xuất CSV, in PDF"]}
+]}

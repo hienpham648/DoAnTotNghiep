@@ -1,0 +1,4 @@
+{"type":"erd","tables":[
+{"id":"u","schema":"identity","name":"users","cols":[{"k":"PK","n":"id","t":"bigint"},{"k":"UK","n":"email","t":"varchar(100)"},{"n":"password_hash","t":"varchar(100)"},{"n":"role","t":"varchar(20)"}],"col":0,"row":0},
+{"id":"s","schema":"identity","name":"student_profiles","cols":[{"k":"PK,FK","n":"user_id","t":"bigint"},{"n":"school","t":"varchar(150)"}],"col":1,"row":0}],
+"relations":[{"from":"s","to":"u","mFrom":"1","mTo":"1"}]}

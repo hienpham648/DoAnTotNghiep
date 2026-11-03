@@ -16,6 +16,7 @@ export default function RegisterPage() {
   const [role, setRole] = useState<RegisterRole>(params.get('role') === 'employer' ? 'employer' : 'student')
   const [step, setStep] = useState<Step>(verifyEmail ? 'otp' : 'form')
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
+  const [agreed, setAgreed] = useState(false)
   // Email backend đã chuẩn hóa (chữ thường), dùng cho các bước sau
   const [email, setEmail] = useState(verifyEmail ?? '')
   const [otp, setOtp] = useState('')
@@ -48,10 +49,11 @@ export default function RegisterPage() {
     if (!/^[0-9 +().-]{8,20}$/.test(form.phone.trim())) return setError('Số điện thoại không hợp lệ.')
     if (form.password.length < 8) return setError('Mật khẩu cần ít nhất 8 ký tự.')
     if (form.password !== form.confirm) return setError('Mật khẩu nhập lại không khớp.')
+    if (!agreed) return setError('Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.')
     setError('')
     setLoading(true)
     try {
-      const res = await authApi.register({ role, name: form.name, email: form.email, phone: form.phone.trim(), password: form.password })
+      const res = await authApi.register({ role, name: form.name, email: form.email, phone: form.phone.trim(), password: form.password, acceptTerms: agreed })
       setEmail(res.email)
       setCooldown(res.resendAfterSeconds)
       setStep('otp')
@@ -179,8 +181,19 @@ export default function RegisterPage() {
           </div>
         </div>
 
+        <label className="flex items-start gap-2.5 text-sm text-slate-700">
+          <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" />
+          <span>
+            Tôi đã đọc và đồng ý với{' '}
+            <a href="/dieu-khoan-su-dung" target="_blank" rel="noopener" className="font-semibold text-brand-700 hover:underline">Điều khoản sử dụng</a>
+            {' '}và{' '}
+            <a href="/chinh-sach-bao-mat" target="_blank" rel="noopener" className="font-semibold text-brand-700 hover:underline">Chính sách bảo mật</a>
+            {' '}của ViệcSV.
+          </span>
+        </label>
+
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="btn btn-primary w-full" disabled={loading}>{loading ? 'Đang gửi mã…' : 'Tiếp tục'}</button>
+        <button className="btn btn-primary w-full" disabled={loading || !agreed}>{loading ? 'Đang gửi mã…' : 'Tiếp tục'}</button>
       </form>
 
       <p className="mt-5 text-center text-sm text-slate-600">

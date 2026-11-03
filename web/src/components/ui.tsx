@@ -14,7 +14,7 @@ const TONE_CLASS: Record<Tone, string> = {
 
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONE_CLASS[tone]}`}>
+    <span className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONE_CLASS[tone]}`}>
       {children}
     </span>
   )
@@ -77,6 +77,25 @@ export function StatCard({ label, value, hint }: { label: string; value: ReactNo
       <div className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
     </div>
+  )
+}
+
+/**
+ * Dải số liệu liền nhau ở đầu trang (thay cho nhiều ô rời giống hệt nhau): các ô cách nhau 1px trên nền màu viền
+ * nên thành đường kẻ ở mọi bề rộng. 2 cột trên điện thoại, đủ cột từ màn hình lớn.
+ */
+export function StatStrip({ items }: { items: { label: string; value: ReactNode; note?: ReactNode }[] }) {
+  const cols = items.length === 3 ? 'sm:grid-cols-3' : 'lg:grid-cols-4'
+  return (
+    <section className={`card grid grid-cols-2 gap-px overflow-hidden bg-slate-200 ${cols}`}>
+      {items.map((it, i) => (
+        <div key={it.label} className={`bg-white px-5 py-4 ${items.length === 3 && i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
+          <p className="text-sm text-slate-500">{it.label}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{it.value}</p>
+          {it.note && <p className="mt-0.5 text-xs">{it.note}</p>}
+        </div>
+      ))}
+    </section>
   )
 }
 

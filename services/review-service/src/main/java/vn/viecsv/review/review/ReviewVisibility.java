@@ -13,18 +13,14 @@ import vn.viecsv.review.review.Review.ReviewDirection;
 import vn.viecsv.review.work.Work;
 
 /**
- * Đánh giá mù hai chiều (giống Upwork, Airbnb): một đánh giá chỉ được công bố khi cả hai bên đã đánh giá nhau,
- * hoặc khi đã hết hạn đánh giá (14 ngày sau khi làm xong). Nhờ vậy không bên nào đọc đánh giá của bên kia rồi mới
- * viết để trả đũa.
+ * Đánh giá chỉ còn một chiều: nhà tuyển dụng đánh giá sinh viên. Đánh giá được công bố ngay khi gửi
+ * (sinh viên bị đánh giá thấy liền để phản hồi hoặc báo cáo). Đánh giá cũ của sinh viên về nhà tuyển dụng
+ * (to_employer) vẫn nằm trong database nhưng không hiển thị nữa.
  *
- * Ngoài ra đánh giá không được công bố khi: quản trị viên đã gỡ; sinh viên đang phản đối "đã làm xong" (đánh giá
- * của nhà tuyển dụng tạm giữ); quản trị viên xác định sinh viên chưa đi làm.
+ * Đánh giá bị quản trị viên gỡ thì không hiển thị (xét riêng ở visible()).
  */
 @Component
 public class ReviewVisibility {
-
-    /** Đủ chừng này đánh giá mới tính điểm trung bình, để một đánh giá xấu không làm hỏng ngay hồ sơ người mới. */
-    public static final int MIN_FOR_AVERAGE = 3;
 
     private final ReviewRepository reviews;
 
@@ -46,23 +42,13 @@ public class ReviewVisibility {
                 .collect(Collectors.toSet());
     }
 
-    /** Đánh giá nhà tuyển dụng viết đang bị tạm giữ vì sinh viên cho biết chưa đi làm. */
-    public static boolean held(Review r) {
-        Work w = r.getWork();
-        return r.getDirection() == ReviewDirection.to_student && w.isDisputePending();
-    }
-
     /** Đánh giá đã được công bố (người bị đánh giá và người khác xem được). Không xét việc bị gỡ. */
     public static boolean published(Review r, Set<Long> bothSides, Instant now) {
-        Work w = r.getWork();
-        if (w.isNotWorked() || held(r)) {
+        if (r.getDirection() != ReviewDirection.to_student) {
             return false;
         }
-        if (bothSides.contains(w.getId())) {
-            return true;
-        }
-        Instant deadline = w.reviewDeadline();
-        return deadline == null || !now.isBefore(deadline);
+        Work w = r.getWork();
+        return !w.isNotWorked();
     }
 
     /** Các đánh giá đang hiển thị: đã công bố và chưa bị gỡ. */
@@ -71,10 +57,10 @@ public class ReviewVisibility {
         return list.stream().filter(r -> !r.isHidden() && published(r, both, now)).toList();
     }
 
-    /** Điểm trung bình, làm tròn một chữ số thập phân; null khi chưa đủ {@link #MIN_FOR_AVERAGE} đánh giá. */
+    /** Điểm trung bình, làm tròn một chữ số thập phân; null khi chưa có điểm nào. */
     public static Double average(List<Integer> values) {
         List<Integer> present = values.stream().filter(v -> v != null).toList();
-        if (present.size() < MIN_FOR_AVERAGE) {
+        if (present.isEmpty()) {
             return null;
         }
         return Math.round(present.stream().mapToInt(Integer::intValue).average().orElse(0) * 10) / 10.0;

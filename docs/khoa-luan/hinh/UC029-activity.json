@@ -1,0 +1,15 @@
+{"type":"activity","lanes":["Người dùng","Hệ thống","Dịch vụ ngoài: Gemini"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Người dùng bấm nút nổi 'Trợ lý AI' ở góc dưới bên phải"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống kiểm tra trợ lý đã bật (GET /api/assistant/status), hiện lời chào và câu hỏi gợi ý"},
+{"id":"3","kind":"action","lane":0,"text":"3. Người dùng nhập câu hỏi (tối đa 1000 ký tự) hoặc chọn câu gợi ý và gửi"},
+{"id":"d4","kind":"decision","lane":1,"text":"Còn hạn mức 40 câu hôm nay?","yes":"Còn hạn mức",
+ "branch":{"label":"Đã hỏi đủ 40 câu","texts":["4.1 Hệ thống báo 'Bạn đã hỏi đủ 40 câu hôm nay. Mai bạn quay lại hỏi tiếp nhé.' (429)"],"then":"end"}},
+{"id":"4","kind":"action","lane":1,"text":"4. Hệ thống đếm câu hỏi trong Redis, đọc mã cuộc trò chuyện đang dở và dựng chỉ dẫn theo vai trò"},
+{"id":"5","kind":"action","lane":2,"text":"5. Gemini nhận câu hỏi kèm danh sách công cụ; cần dữ liệu thì yêu cầu công cụ"},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống chạy công cụ search_jobs, get_job_detail hoặc get_my_profile qua recruitment-service và gửi kết quả lại cho Gemini"},
+{"id":"d7","kind":"decision","lane":2,"text":"Gemini trả lời được?","yes":"Có câu trả lời",
+ "branch":{"label":"Quá tải hoặc lỗi","texts":["7.1 Hệ thống thử lại và đổi model dự phòng; vẫn lỗi thì báo 'Trợ lý đang có nhiều người hỏi' (503) hoặc 'Trợ lý đang gặp sự cố' (502)"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống lưu mã cuộc trò chuyện vào Redis (nhớ 2 giờ) và trả câu trả lời kèm số câu còn lại"},
+{"id":"8","kind":"action","lane":0,"text":"8. Người dùng đọc câu trả lời, bấm liên kết tới tin hoặc bấm 'Cuộc trò chuyện mới'"},
+{"id":"e","kind":"end","lane":1}]}

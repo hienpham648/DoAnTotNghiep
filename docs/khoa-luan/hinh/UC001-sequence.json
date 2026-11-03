@@ -1,0 +1,29 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Người dùng","kind":"actor"},{"id":"W","label":"RegisterPage","kind":"boundary"},
+{"id":"G","label":"API Gateway","kind":"control"},{"id":"C","label":"AuthController","kind":"control"},
+{"id":"S","label":"AuthService","kind":"control"},{"id":"R","label":"UserRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"},{"id":"N","label":"EventConsumer","kind":"control"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Nhập thông tin, nhấn 'Tiếp tục'"}},
+{"msg":{"from":"W","to":"W","text":"1.1: Kiểm tra số điện thoại, độ dài, khớp mật khẩu, ô đồng ý điều khoản"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Dữ liệu không hợp lệ","items":[{"msg":{"from":"W","to":"U","text":"2: Hiển thị lỗi","kind":"return"}}]},
+ {"guard":"Dữ liệu hợp lệ","items":[
+  {"msg":{"from":"W","to":"G","text":"3: POST /api/auth/register"}},
+  {"msg":{"from":"G","to":"C","text":"3.1: Chuyển tiếp (giới hạn tần suất theo IP)"}},
+  {"msg":{"from":"C","to":"S","text":"3.2: register(req)"}},
+  {"msg":{"from":"S","to":"R","text":"3.3: findByEmail(email)"}},
+  {"msg":{"from":"R","to":"S","text":"3.4: Optional<User>","kind":"return"}},
+  {"frame":{"type":"alt","sections":[
+   {"guard":"Email đã được đăng ký","items":[{"msg":{"from":"S","to":"C","text":"3.5: 409 Email này đã được đăng ký...","kind":"return"}}]},
+   {"guard":"Email chưa dùng","items":[
+    {"msg":{"from":"S","to":"R","text":"3.6: save(User có acceptTerms), save(StudentProfile hoặc Company)"}},
+    {"msg":{"from":"R","to":"S","text":"3.7: User","kind":"return"}},
+    {"msg":{"from":"S","to":"K","text":"3.8: Phát identity.user (accountChanged)","kind":"async"}},
+    {"msg":{"from":"S","to":"S","text":"3.9: issueOtp(user, verify_email) (UC002)"}},
+    {"msg":{"from":"S","to":"K","text":"3.10: Phát email.requested","kind":"async"}},
+    {"msg":{"from":"K","to":"N","text":"3.11: onEmail (gửi mã qua Brevo)","kind":"async"}},
+    {"msg":{"from":"S","to":"C","text":"3.12: 201 OtpSentResponse","kind":"return"}}]}]}},
+  {"msg":{"from":"C","to":"G","text":"3.13: Kết quả","kind":"return"}},
+  {"msg":{"from":"G","to":"W","text":"3.14: Kết quả","kind":"return"}},
+  {"msg":{"from":"W","to":"U","text":"4: Hiển thị bước nhập mã OTP hoặc báo lỗi","kind":"return"}}]}]}}]}

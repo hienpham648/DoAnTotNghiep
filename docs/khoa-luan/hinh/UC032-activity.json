@@ -1,0 +1,14 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Nhấn 'Báo cáo sai sự thật' dưới đánh giá từ 3 sao trở xuống"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống hiện ô tường thuật và nút chọn ảnh minh chứng"},
+{"id":"3","kind":"action","lane":0,"text":"3. Nhập lý do (10-1000 ký tự), chọn tối đa 3 ảnh, nhấn 'Gửi báo cáo'"},
+{"id":"4","kind":"action","lane":1,"text":"4. Hệ thống nhận form POST /api/student/reviews/{id}/report"},
+{"id":"5","kind":"decision","lane":1,"text":"5. Lý do 10-1000 ký tự, tối đa 3 ảnh JPG, PNG, WebP mỗi ảnh tối đa 5 MB?","yes":"Hợp lệ",
+ "branch":{"label":"Không hợp lệ","texts":["5.1 Báo 'Nội dung báo cáo từ 10 đến 1000 ký tự.' hoặc lỗi ảnh (400)"],"then":"return:3"}},
+{"id":"6","kind":"decision","lane":1,"text":"6. Đánh giá về sinh viên, chưa bị gỡ, từ 3 sao trở xuống, chưa báo cáo?","yes":"Hợp lệ",
+ "branch":{"label":"Không hợp lệ","texts":["6.1 404 'Không tìm thấy đánh giá.'","6.2 400 REPORT_NOT_ALLOWED (từ 4 sao)","6.3 409 'Bạn đã báo cáo đánh giá này rồi.'"],"then":"end"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống lưu ảnh vào kho file, ghi lý do và thời điểm báo cáo"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống gửi thông báo 'Có đánh giá bị báo cáo' cho quản trị viên"},
+{"id":"9","kind":"action","lane":1,"text":"9. Hệ thống trả tình trạng báo cáo, trang hiện 'Quản trị viên đang xem xét'"},
+{"id":"e","kind":"end","lane":1}]}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ErrorBox, Loading, PageHeader, StatCard } from '../../components/ui'
+import { ErrorBox, Loading, PageHeader, StatStrip } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { adminApi } from '../../lib/endpoints'
 import { formatDate, formatMoney } from '../../lib/format'
@@ -62,77 +63,113 @@ function VerifyRow({ company, onDone }: { company: Company; onDone: () => void }
   )
 }
 
+/** Khung một khối trên trang: tiêu đề, số đếm, liên kết "xem tất cả" ở góc phải. */
+function Panel({ title, count, link, children }: { title: string; count?: number; link?: { to: string; label: string }; children: ReactNode }) {
+  return (
+    <section className="card">
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
+        <h2 className="font-semibold">
+          {title}{count != null && <span className="ml-1 font-normal text-slate-400">({count})</span>}
+        </h2>
+        {link && (
+          <Link to={link.to} className="inline-flex shrink-0 items-center text-sm font-medium whitespace-nowrap text-brand-700 hover:underline">
+            {link.label}<ChevronRight className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 export default function AdminDashboard() {
   const dash = useApi(() => adminApi.dashboard(), [])
 
   if (dash.loading && !dash.data) return <Loading />
   if (dash.error || !dash.data) return <ErrorBox message={dash.error} onRetry={dash.reload} />
   const d = dash.data
-  const maxCount = Math.max(1, ...d.applicationsByCategory.map(c => c.count))
+  const top = d.applicationsByCategory.slice(0, 6)
+  const maxCount = Math.max(1, ...top.map(c => c.count))
 
   return (
     <>
       <PageHeader title="Tổng quan hệ thống" />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Sinh viên" value={d.students} />
-        <StatCard label="Nhà tuyển dụng" value={d.employers} />
-        <StatCard label="Tin đang tuyển" value={d.openJobs} />
-        <StatCard label="Lượt ứng tuyển" value={d.applications} />
-      </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {/* Hai ô doanh thu lấy từ dịch vụ thanh toán; dịch vụ đó tạm ngừng thì hiện dấu gạch */}
-        <StatCard label="Doanh thu phí đăng tin" value={d.revenue == null ? '—' : `${formatMoney(d.revenue)} đ`} />
-        <StatCard label="Giao dịch đã thanh toán" value={d.paidPayments ?? '—'} />
-        <StatCard label="Tin chờ thanh toán" value={d.awaitingPaymentJobs} hint="Đã duyệt, nhà tuyển dụng chưa trả phí" />
-      </div>
+      <StatStrip items={[
+        { label: 'Sinh viên', value: d.students },
+        { label: 'Nhà tuyển dụng', value: d.employers },
+        { label: 'Tin đang tuyển', value: d.openJobs },
+        { label: 'Lượt ứng tuyển', value: d.applications },
+      ]} />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="card">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-            <h2 className="font-semibold">Tin chờ duyệt <span className="text-slate-400">({d.pendingJobs.length})</span></h2>
-            <Link to="/admin/jobs" className="text-sm font-semibold text-brand-700 hover:underline">Kiểm duyệt</Link>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {d.pendingJobs.map(j => (
-              <li key={j.id} className="px-5 py-3">
-                <p className="font-medium text-slate-900">{j.title}</p>
-                <p className="text-sm text-slate-500">{j.companyName} · đăng {formatDate(j.postedAt)}</p>
-              </li>
-            ))}
-            {d.pendingJobs.length === 0 && <li className="px-5 py-6 text-center text-sm text-slate-500">Không có tin nào chờ duyệt.</li>}
-          </ul>
-        </section>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+          <Panel title="Tin chờ duyệt" count={d.pendingJobs.length} link={{ to: '/admin/jobs', label: 'Kiểm duyệt' }}>
+            {d.pendingJobs.length ? (
+              <ul className="divide-y divide-slate-100">
+                {d.pendingJobs.map(j => (
+                  <li key={j.id}>
+                    <Link to="/admin/jobs" className="block px-5 py-3 hover:bg-slate-50">
+                      <p className="truncate font-medium text-slate-900">{j.title}</p>
+                      <p className="truncate text-sm text-slate-500">{j.companyName} · {formatDate(j.postedAt)}</p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-5 pb-5 text-sm text-slate-500">Không có tin nào chờ duyệt.</p>
+            )}
+          </Panel>
 
-        <section className="card">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="font-semibold">Lượt ứng tuyển theo ngành nghề</h2>
-          </div>
-          <ul className="space-y-3 px-5 py-4">
-            {d.applicationsByCategory.map(c => (
-              <li key={c.name}>
-                <div className="mb-1 flex justify-between text-sm">
-                  <span className="text-slate-700">{c.name}</span>
-                  <span className="font-medium tabular-nums text-slate-900">{c.count}</span>
+          <Panel title="Nhà tuyển dụng chờ xác minh" count={d.companiesToVerify.length}>
+            {d.companiesToVerify.length ? (
+              <ul className="divide-y divide-slate-100">
+                {d.companiesToVerify.map(c => <VerifyRow key={c.id} company={c} onDone={dash.reload} />)}
+              </ul>
+            ) : (
+              <p className="px-5 pb-5 text-sm text-slate-500">Không có nhà tuyển dụng nào chờ xác minh.</p>
+            )}
+          </Panel>
+        </div>
+
+        <div className="space-y-6">
+          {/* Doanh thu lấy từ dịch vụ thanh toán; dịch vụ đó tạm ngừng thì hiện dấu gạch */}
+          <Panel title="Doanh thu phí đăng tin" link={{ to: '/admin/payments', label: 'Giao dịch' }}>
+            <div className="px-5 pb-5">
+              <p className="text-3xl font-bold tabular-nums text-slate-900">{d.revenue == null ? '—' : `${formatMoney(d.revenue)} đ`}</p>
+              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm">
+                <div>
+                  <dt className="text-slate-500">Đã thanh toán</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{d.paidPayments ?? '—'} giao dịch</dd>
                 </div>
-                <div className="h-2 rounded-full bg-slate-100">
-                  <div className="h-2 rounded-full bg-brand-500" style={{ width: `${(c.count / maxCount) * 100}%` }} />
+                <div>
+                  <dt className="text-slate-500">Chờ thanh toán</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{d.awaitingPaymentJobs} tin</dd>
                 </div>
-              </li>
-            ))}
-            {d.applicationsByCategory.length === 0 && <li className="text-center text-sm text-slate-500">Chưa có lượt ứng tuyển.</li>}
-          </ul>
-        </section>
+              </dl>
+            </div>
+          </Panel>
 
-        <section className="card lg:col-span-2">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="font-semibold">Nhà tuyển dụng chờ xác minh <span className="text-slate-400">({d.companiesToVerify.length})</span></h2>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {d.companiesToVerify.map(c => <VerifyRow key={c.id} company={c} onDone={dash.reload} />)}
-            {d.companiesToVerify.length === 0 && <li className="px-5 py-6 text-center text-sm text-slate-500">Không có nhà tuyển dụng nào chờ xác minh.</li>}
-          </ul>
-        </section>
+          <Panel title="Top ngành nghề" link={{ to: '/admin/stats', label: 'Thống kê' }}>
+            {top.length ? (
+              <ul className="space-y-3 px-5 pb-5">
+                {top.map(c => (
+                  <li key={c.name}>
+                    <div className="mb-1 flex justify-between gap-3 text-sm">
+                      <span className="truncate text-slate-700">{c.name}</span>
+                      <span className="font-medium tabular-nums text-slate-900">{c.count}</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100">
+                      <div className="h-1.5 bg-brand-500" style={{ width: `${(c.count / maxCount) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-5 pb-5 text-sm text-slate-500">Chưa có lượt ứng tuyển.</p>
+            )}
+          </Panel>
+        </div>
       </div>
     </>
   )

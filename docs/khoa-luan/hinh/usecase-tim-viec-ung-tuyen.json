@@ -1,0 +1,130 @@
+{
+ "type": "usecase",
+ "systemName": "Phân hệ tìm việc và ứng tuyển",
+ "actors": [
+  {
+   "id": "sv",
+   "label": "Sinh viên",
+   "side": "left"
+  },
+  {
+   "id": "osm",
+   "label": "OpenStreetMap / Photon",
+   "side": "right"
+  },
+  {
+   "id": "gem",
+   "label": "Gemini (AI)",
+   "side": "right"
+  }
+ ],
+ "usecases": [
+  {
+   "id": "u009",
+   "label": "UC009 Tìm kiếm việc làm",
+   "col": 0,
+   "row": 0
+  },
+  {
+   "id": "u012",
+   "label": "UC012 Xem tin tuyển dụng",
+   "col": 0,
+   "row": 3
+  },
+  {
+   "id": "u016",
+   "label": "UC016 Theo dõi hồ sơ ứng tuyển",
+   "col": 0,
+   "row": 6.3
+  },
+  {
+   "id": "u010",
+   "label": "UC010 Tìm việc gần tôi",
+   "col": 1,
+   "row": 0
+  },
+  {
+   "id": "u011",
+   "label": "UC011 Xem gợi ý việc làm thông minh",
+   "col": 1,
+   "row": 1.3
+  },
+  {
+   "id": "u013",
+   "label": "UC013 Lưu việc làm",
+   "col": 1,
+   "row": 2.4
+  },
+  {
+   "id": "u014",
+   "label": "UC014 Báo cáo tin vi phạm",
+   "col": 1,
+   "row": 3.5
+  },
+  {
+   "id": "u015",
+   "label": "UC015 Ứng tuyển việc làm",
+   "col": 1,
+   "row": 4.6
+  },
+  {
+   "id": "u017",
+   "label": "UC017 Hủy ứng tuyển (rút hồ sơ)",
+   "col": 1,
+   "row": 6.3
+  }
+ ],
+ "links": [
+  {
+   "actor": "sv",
+   "uc": "u009"
+  },
+  {
+   "actor": "sv",
+   "uc": "u011"
+  },
+  {
+   "actor": "sv",
+   "uc": "u012"
+  },
+  {
+   "actor": "sv",
+   "uc": "u016"
+  },
+  {
+   "actor": "osm",
+   "uc": "u010"
+  },
+  {
+   "actor": "gem",
+   "uc": "u011"
+  }
+ ],
+ "rel": [
+  {
+   "from": "u010",
+   "to": "u009",
+   "kind": "extend"
+  },
+  {
+   "from": "u013",
+   "to": "u012",
+   "kind": "extend"
+  },
+  {
+   "from": "u014",
+   "to": "u012",
+   "kind": "extend"
+  },
+  {
+   "from": "u015",
+   "to": "u012",
+   "kind": "extend"
+  },
+  {
+   "from": "u017",
+   "to": "u016",
+   "kind": "extend"
+  }
+ ]
+}

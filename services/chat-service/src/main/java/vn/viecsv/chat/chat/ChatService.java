@@ -81,7 +81,7 @@ public class ChatService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn ứng tuyển.");
         }
         if (student && "cancelled".equals(a.status())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Bạn đã hủy đơn này. Hãy ứng tuyển lại để nhắn tin với nhà tuyển dụng.");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Bạn đã rút hồ sơ này. Hãy ứng tuyển lại để nhắn tin với nhà tuyển dụng.");
         }
         Conversation existing = conversations.findByStudent_UserIdAndCompany_UserId(a.studentId(), a.companyId())
                 .orElse(null);

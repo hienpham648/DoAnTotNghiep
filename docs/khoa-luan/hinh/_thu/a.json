@@ -1,0 +1,9 @@
+{"type":"activity","lanes":["Sinh viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Sinh viên nhập email, mật khẩu, số điện thoại và nhấn 'Đăng ký'"},
+{"id":"2","kind":"decision","lane":1,"text":"Email chưa được đăng ký?","yes":"Email chưa dùng","branch":{"label":"Email đã tồn tại","texts":["2.1 Hệ thống báo 'Email đã được sử dụng', không gửi mã OTP"],"then":"return:1"}},
+{"id":"3","kind":"action","lane":1,"text":"3. Hệ thống sinh mã OTP 6 chữ số, lưu hạn 10 phút và gửi email qua Brevo"},
+{"id":"4","kind":"action","lane":0,"text":"4. Sinh viên nhập mã OTP nhận được và nhấn 'Xác nhận'"},
+{"id":"5","kind":"decision","lane":1,"text":"Mã OTP đúng và còn hạn?","yes":"Mã đúng","branch":{"label":"Sai hoặc hết hạn","texts":["5.1 Hệ thống báo mã không hợp lệ; sai quá 5 lần thì hủy mã"],"then":"return:4"}},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống tạo tài khoản và hồ sơ, đăng nhập cho sinh viên"},
+{"id":"e","kind":"end","lane":1}]}

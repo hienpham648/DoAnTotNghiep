@@ -1,0 +1,37 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Quản trị viên","kind":"actor"},
+{"id":"W","label":"AdminStatsPage","kind":"boundary"},
+{"id":"G","label":"API Gateway","kind":"control"},
+{"id":"C","label":"StatsController","kind":"control"},
+{"id":"S","label":"StatsService","kind":"control"},
+{"id":"DB","label":"PostgreSQL (recruitment)","kind":"database"},
+{"id":"P","label":"payment-service","kind":"control"},
+{"id":"J","label":"JobInteractions","kind":"entity"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Mở mục, chọn khoảng thời gian"}},
+{"msg":{"from":"W","to":"G","text":"1.1: GET /api/admin/stats?from=&to="}},
+{"msg":{"from":"G","to":"C","text":"1.2: kiểm tra JWT, vai trò admin"}},
+{"msg":{"from":"C","to":"S","text":"1.3: stats(start, end)"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Khoảng không hợp lệ","items":[
+  {"msg":{"from":"S","to":"W","text":"2: 400 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.'","kind":"return"}}]},
+ {"guard":"Khoảng hợp lệ","items":[
+  {"msg":{"from":"S","to":"DB","text":"3: series(jobs, applications, students, employers)"}},
+  {"msg":{"from":"DB","to":"S","text":"3.1: số liệu theo ngày hoặc tháng","kind":"return"}},
+  {"msg":{"from":"S","to":"P","text":"3.2: GET /internal/payments/stats (kỳ này)"}},
+  {"msg":{"from":"P","to":"S","text":"3.3: giao dịch, doanh thu","kind":"return"}},
+  {"msg":{"from":"S","to":"P","text":"3.4: GET /internal/payments/stats (kỳ trước)"}},
+  {"msg":{"from":"P","to":"S","text":"3.5: giao dịch, doanh thu","kind":"return"}},
+  {"msg":{"from":"S","to":"DB","text":"3.6: byCategory, counts, topCompanies"}},
+  {"msg":{"from":"DB","to":"S","text":"3.7: phân bố, top 10 nhà tuyển dụng","kind":"return"}},
+  {"msg":{"from":"S","to":"W","text":"3.8: Stats (points, totals, previous, ...)","kind":"return"}}]}]}},
+{"msg":{"from":"W","to":"G","text":"4: GET /api/admin/stats/recommendations"}},
+{"msg":{"from":"G","to":"C","text":"4.1: recommendations()"}},
+{"msg":{"from":"C","to":"J","text":"4.2: metrics()"}},
+{"msg":{"from":"J","to":"C","text":"4.3: shown, clicked, applied, students","kind":"return"}},
+{"msg":{"from":"C","to":"W","text":"4.4: Metrics","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"5: Hiển thị số liệu, biểu đồ, bảng","kind":"return"}},
+{"frame":{"type":"opt","sections":[{"guard":"Quản trị viên xuất báo cáo","items":[
+ {"msg":{"from":"U","to":"W","text":"6: Nhấn 'Xuất CSV' hoặc 'In / lưu PDF'"}},
+ {"msg":{"from":"W","to":"W","text":"6.1: downloadCsv(stats) hoặc window.print()"}},
+ {"msg":{"from":"W","to":"U","text":"6.2: file CSV hoặc hộp thoại in","kind":"return"}}]}]}}]}

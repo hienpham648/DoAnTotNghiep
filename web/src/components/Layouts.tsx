@@ -1,6 +1,6 @@
 import { Lock, LogOut, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useUnread } from '../lib/chat'
 import { session } from '../lib/session'
@@ -12,7 +12,10 @@ function Footer() {
     <footer className="mt-16 border-t border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500">
         <span>© 2026 ViệcSV · Đồ án tốt nghiệp</span>
-        <span>Kết nối sinh viên với việc làm bán thời gian</span>
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+          <Link to="/dieu-khoan-su-dung" className="hover:text-slate-700 hover:underline">Điều khoản sử dụng</Link>
+          <Link to="/chinh-sach-bao-mat" className="hover:text-slate-700 hover:underline">Chính sách bảo mật</Link>
+        </span>
       </div>
     </footer>
   )

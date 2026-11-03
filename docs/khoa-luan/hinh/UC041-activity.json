@@ -1,0 +1,15 @@
+{"type":"activity","lanes":["Quản trị viên","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Quản trị viên mở mục 'Thống kê, báo cáo' trên menu quản trị"},
+{"id":"2","kind":"action","lane":0,"text":"2. Quản trị viên chọn khoảng thời gian (7 ngày, 30 ngày, 90 ngày, 12 tháng hoặc từ ngày đến ngày), mặc định 30 ngày"},
+{"id":"3","kind":"decision","lane":1,"text":"3. Khoảng thời gian hợp lệ?","yes":"Hợp lệ",
+ "branch":{"label":"Không hợp lệ","texts":["3.1 Hệ thống báo 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' hoặc 'Khoảng thống kê tối đa 3 năm.'"],"then":"return:2"}},
+{"id":"4","kind":"action","lane":1,"text":"4. Hệ thống gom số tin, lượt ứng tuyển, người dùng mới theo ngày (tối đa 62 ngày) hoặc theo tháng"},
+{"id":"5","kind":"action","lane":1,"text":"5. Hệ thống hỏi payment-service số giao dịch và doanh thu của kỳ này và kỳ liền trước"},
+{"id":"d1","kind":"decision","lane":1,"text":"payment-service phản hồi?","yes":"Phản hồi",
+ "branch":{"label":"Dịch vụ bận","texts":["5.1 Hệ thống báo 'Hệ thống đang bận, vui lòng thử lại sau ít phút.'"],"then":"return:2"}},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống hiển thị số liệu chính kèm mức tăng giảm so với kỳ trước, biểu đồ, phân bố và 10 nhà tuyển dụng nổi bật"},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống hiển thị thống kê chất lượng gợi ý việc làm (lượt gợi ý, tỉ lệ bấm, tỉ lệ ứng tuyển)"},
+{"id":"d2","kind":"decision","lane":0,"text":"Xuất báo cáo?","yes":"Chỉ xem",
+ "branch":{"label":"Xuất báo cáo","texts":["8.1 Nhấn 'Xuất CSV': trình duyệt tạo file thong-ke-<từ>-den-<đến>.csv","8.2 Nhấn 'In / lưu PDF': trình duyệt mở hộp thoại in, ẩn menu và bộ lọc"],"then":"end"}},
+{"id":"e","kind":"end","lane":0}]}

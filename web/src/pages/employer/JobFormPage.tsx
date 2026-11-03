@@ -138,7 +138,7 @@ function JobForm({ initial }: { initial?: JobEdit }) {
       {old?.status === 'approved' && (
         <div className="mb-4">
           <Notice tone="amber">
-            Tin này đang hiển thị. Khi bạn lưu, tin sẽ <b>tạm ẩn</b> cho tới khi quản trị viên duyệt lại nội dung mới; duyệt lại không mất thêm phí.
+            Tin này đang hiển thị. Khi bạn lưu, tin sẽ <b>tạm ẩn</b> cho tới khi quản trị viên duyệt lại nội dung mới. Duyệt lại không mất thêm phí.
             Hồ sơ ứng viên đã nộp vẫn giữ nguyên.
           </Notice>
         </div>
@@ -225,7 +225,7 @@ function JobForm({ initial }: { initial?: JobEdit }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setShifts(on ? shifts.filter(x => x !== s) : [...shifts, s])}
-                  className={`rounded-full border px-4 py-1.5 text-sm ${on ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                  className={`border px-4 py-1.5 text-sm ${on ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
                 >
                   {SHIFT_LABEL[s]}
                 </button>
@@ -290,7 +290,7 @@ function JobForm({ initial }: { initial?: JobEdit }) {
                 })}
               </div>
               <p className="mt-2 text-sm text-slate-500">
-                Phí chỉ thu sau khi quản trị viên duyệt tin, thanh toán bằng chuyển khoản qua mã QR; tin bị từ chối không mất phí.
+                Phí chỉ thu sau khi quản trị viên duyệt tin, thanh toán bằng chuyển khoản qua mã QR. Tin bị từ chối không mất phí.
                 {pricing.data.freePostAvailable && ' Mỗi tài khoản được đăng miễn phí một tin thường.'}
               </p>
             </>

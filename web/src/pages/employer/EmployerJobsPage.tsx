@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarDays, MapPin, MoreHorizontal, Pencil, Plus, Users, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { TierTag } from '../../components/JobCard'
 import PaymentDialog from '../../components/PaymentDialog'
@@ -10,10 +10,157 @@ import { daysLeft, formatDate, formatMoney, formatSalary } from '../../lib/forma
 import { JOB_STATUS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import { usePaged } from '../../lib/usePaged'
+import type { Job, MyJob } from '../../types'
+
+/** Trạng thái hiển thị: tin đã duyệt nhưng quá hạn nộp thì tính là hết hạn (trong database vẫn là approved). */
+type View = Job['status'] | 'expired'
+
+function viewOf(job: Job): View {
+  return job.status === 'approved' && daysLeft(job.deadline) < 0 ? 'expired' : job.status
+}
+
+const TABS: { value: View | 'all'; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'approved', label: 'Đang tuyển' },
+  { value: 'pending', label: 'Chờ duyệt' },
+  { value: 'awaiting_payment', label: 'Chờ thanh toán' },
+  { value: 'expired', label: 'Hết hạn' },
+  { value: 'closed', label: 'Đã đóng' },
+  { value: 'rejected', label: 'Bị từ chối' },
+]
+
+/** Hạn nộp kèm số ngày còn lại; còn từ 3 ngày thì tô đỏ. */
+function Deadline({ job, view }: { job: Job; view: View }) {
+  const left = daysLeft(job.deadline)
+  const urgent = view === 'approved' && left <= 3
+  return (
+    <span className={`inline-flex items-center gap-1 ${urgent ? 'font-medium text-red-600' : ''}`}>
+      <CalendarDays className="h-3.5 w-3.5" />
+      {formatDate(job.deadline)}
+      {view === 'approved' && <span>· {left === 0 ? 'hết hạn hôm nay' : `còn ${left} ngày`}</span>}
+    </span>
+  )
+}
+
+/** Menu ⋯ của một tin: sửa, đóng tin (hỏi lại trước khi đóng). Bấm ra ngoài hoặc nhấn Esc thì đóng menu. */
+function RowMenu({ job, onClose }: { job: Job; onClose: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const canEdit = job.status !== 'closed'
+  const canClose = job.status === 'approved' || job.status === 'awaiting_payment'
+  // Không có thao tác nào: giữ chỗ bằng nút ⋯ để nút "Ứng viên" thẳng hàng với các dòng khác
+  if (!canEdit && !canClose) return <span className="hidden w-[34px] sm:block" aria-hidden="true" />
+
+  const closeLabel = job.status === 'awaiting_payment' ? 'Hủy tin' : 'Đóng tin'
+
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" className="btn btn-outline btn-sm px-2" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <MoreHorizontal className="h-4 w-4" />
+        <span className="sr-only">Thao tác khác</span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-20 mt-1 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+          {canEdit && (
+            <Link role="menuitem" to={`/employer/jobs/${job.id}/edit`} className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+              <Pencil className="h-4 w-4" />Sửa tin
+            </Link>
+          )}
+          {canClose && (
+            <button
+              role="menuitem"
+              type="button"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+              onClick={() => {
+                setOpen(false)
+                if (window.confirm(`${closeLabel} “${job.title}”? Tin sẽ không còn nhận hồ sơ.`)) onClose()
+              }}
+            >
+              <XCircle className="h-4 w-4" />{closeLabel}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onClose: () => void }) {
+  const { job, applicants, accepted } = item
+  const view = viewOf(job)
+  const s = view === 'expired' ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
+  const isPublic = job.status === 'approved' || job.status === 'closed'
+  const pct = Math.min(100, Math.round((accepted / Math.max(1, job.slots)) * 100))
+  const dim = view === 'expired' || view === 'closed'
+
+  return (
+    <li className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:px-5 ${dim ? 'opacity-75' : ''}`}>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {isPublic
+            ? <Link to={`/jobs/${job.id}`} className="font-semibold text-slate-900 hover:text-brand-700">{job.title}</Link>
+            : <span className="font-semibold text-slate-900">{job.title}</span>}
+          {job.tier !== 'standard' && <TierTag tier={job.tier} />}
+          <Badge tone={s.tone}>{s.label}</Badge>
+        </div>
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
+          <span className="font-medium text-slate-700">{formatSalary(job)}</span>
+          <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.city}</span>
+          <Deadline job={job} view={view} />
+          {job.freePost && <span>Tin miễn phí</span>}
+        </p>
+        {job.status === 'rejected' && job.rejectReason && (
+          <p className="mt-1.5 text-xs text-red-600">Lý do: {job.rejectReason}</p>
+        )}
+        {job.status === 'awaiting_payment' && (
+          <p className="mt-1.5 text-xs text-brand-700">Đã được duyệt. Thanh toán {formatMoney(job.price)} đ để tin hiển thị.</p>
+        )}
+      </div>
+
+      {/* Tiến độ tuyển: đã nhận / cần tuyển */}
+      <div className="w-full sm:w-36">
+        <div className="flex items-baseline justify-between text-xs text-slate-500">
+          <span>Đã nhận</span>
+          <span className="tabular-nums"><b className="text-slate-800">{accepted}</b>/{job.slots}</span>
+        </div>
+        <div className="mt-1 h-1.5 overflow-hidden bg-slate-100">
+          <div className="h-full bg-brand-600" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 sm:w-44 sm:justify-end">
+        {job.status === 'awaiting_payment' ? (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onPay}>Thanh toán</button>
+        ) : (
+          <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-outline btn-sm whitespace-nowrap">
+            <Users className="h-4 w-4" />Ứng viên
+            <span className="bg-slate-100 px-1.5 text-xs tabular-nums text-slate-600">{applicants}</span>
+          </Link>
+        )}
+        <RowMenu job={job} onClose={onClose} />
+      </div>
+    </li>
+  )
+}
 
 export default function EmployerJobsPage() {
   const jobs = useApi(() => employerApi.jobs(), [])
-  const paged = usePaged(jobs.data)
+  const [tab, setTab] = useState<View | 'all'>('all')
+  const list = jobs.data ?? []
+  const shown = tab === 'all' ? list : list.filter(m => viewOf(m.job) === tab)
+  const paged = usePaged(shown, 10, tab)
   const location = useLocation()
   const justCreated = (location.state as { created?: boolean } | null)?.created
   const justUpdated = (location.state as { updated?: boolean } | null)?.updated
@@ -28,7 +175,7 @@ export default function EmployerJobsPage() {
     setActionError('')
     try {
       const updated = await employerApi.closeJob(id)
-      jobs.setData(list => list?.map(m => (m.job.id === id ? { ...m, job: updated } : m)))
+      jobs.setData(all => all?.map(m => (m.job.id === id ? { ...m, job: updated } : m)))
     } catch (err) {
       setActionError(errorMessage(err))
     }
@@ -43,7 +190,6 @@ export default function EmployerJobsPage() {
     <>
       <PageHeader
         title="Tin tuyển dụng"
-        description="Tin mới đăng được quản trị viên duyệt, sau đó bạn thanh toán phí đăng tin để tin hiển thị công khai."
         action={<Link to="/employer/jobs/new" className="btn btn-primary"><Plus className="h-4 w-4" />Đăng tin mới</Link>}
       />
       {justCreated && (
@@ -60,74 +206,38 @@ export default function EmployerJobsPage() {
         <Loading />
       ) : jobs.error ? (
         <ErrorBox message={jobs.error} onRetry={jobs.reload} />
-      ) : !jobs.data?.length ? (
+      ) : !list.length ? (
         <EmptyState title="Bạn chưa đăng tin nào" action={<Link to="/employer/jobs/new" className="btn btn-primary">Đăng tin đầu tiên</Link>} />
       ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500 uppercase">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Vị trí</th>
-                <th className="px-4 py-3 font-semibold">Trạng thái</th>
-                <th className="px-4 py-3 text-right font-semibold">Ứng viên</th>
-                <th className="px-4 py-3 font-semibold">Hạn nộp</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {paged.shown.map(({ job, applicants, accepted }) => {
-                // Tin đã duyệt nhưng quá hạn nộp thì không còn hiển thị cho sinh viên: ghi rõ là hết hạn
-                const expired = job.status === 'approved' && daysLeft(job.deadline) < 0
-                const s = expired ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
-                const isPublic = job.status === 'approved' || job.status === 'closed'
-                const awaiting = job.status === 'awaiting_payment'
-                return (
-                  <tr key={job.id} className="align-top">
-                    <td className="px-4 py-3">
-                      {isPublic
-                        ? <Link to={`/jobs/${job.id}`} className="font-medium text-slate-900 hover:text-brand-700">{job.title}</Link>
-                        : <span className="font-medium text-slate-900">{job.title}</span>}
-                      {job.tier !== 'standard' && <span className="ml-2"><TierTag tier={job.tier} /></span>}
-                      <div className="text-xs text-slate-500">{formatSalary(job)}</div>
-                      {job.status === 'rejected' && job.rejectReason && (
-                        <div className="mt-1 text-xs text-red-600">Lý do: {job.rejectReason}</div>
-                      )}
-                      {awaiting && (
-                        <div className="mt-1 text-xs text-brand-700">Đã được duyệt. Thanh toán {formatMoney(job.price)} đ để tin hiển thị.</div>
-                      )}
-                      {job.freePost && <div className="mt-1 text-xs text-slate-500">Tin miễn phí của tài khoản</div>}
-                    </td>
-                    <td className="px-4 py-3"><Badge tone={s.tone}>{s.label}</Badge></td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {applicants}
-                      <div className="text-xs text-slate-500">đã nhận {accepted}/{job.slots}</div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(job.deadline)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap justify-end gap-2 *:whitespace-nowrap">
-                        {awaiting ? (
-                          <>
-                            <button type="button" className="btn btn-primary btn-sm" onClick={() => setPayingJobId(job.id)}>Thanh toán</button>
-                            <Link to={`/employer/jobs/${job.id}/edit`} className="btn btn-outline btn-sm">Sửa</Link>
-                            <button type="button" className="btn btn-outline btn-sm" onClick={() => void close(job.id)}>Hủy tin</button>
-                          </>
-                        ) : (
-                          <>
-                            <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-outline btn-sm">Ứng viên</Link>
-                            {job.status !== 'closed' && <Link to={`/employer/jobs/${job.id}/edit`} className="btn btn-outline btn-sm">Sửa</Link>}
-                            {job.status === 'approved' && (
-                              <button type="button" className="btn btn-danger btn-sm" onClick={() => void close(job.id)}>Đóng tin</button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+            {TABS.map(t => {
+              const count = t.value === 'all' ? list.length : list.filter(m => viewOf(m.job) === t.value).length
+              if (t.value !== 'all' && count === 0) return null
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setTab(t.value)}
+                  className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${
+                    tab === t.value ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {t.label} <span className="tabular-nums text-slate-400">({count})</span>
+                </button>
+              )
+            })}
+          </div>
+          {shown.length === 0 ? (
+            <EmptyState title="Không có tin nào" />
+          ) : (
+            <ul className="card divide-y divide-slate-100">
+              {paged.shown.map(item => (
+                <JobRow key={item.job.id} item={item} onPay={() => setPayingJobId(item.job.id)} onClose={() => void close(item.job.id)} />
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       {(payingJobId != null || returnedPaymentId != null) && (

@@ -1,0 +1,19 @@
+{"type":"class","title":"Sơ đồ lớp moderation-service","classes":[
+{"id":"RCt","name":"ReportController","stereotype":"controller","attrs":["service: ReportService"],"methods":["report(jwt, jobId, req): ReportState","state(jwt, jobId): ReportState","list(status)","removeJob(jwt, id, req)","removeDirectly(jwt, jobId, req)","dismiss(jwt, id, req)"],"col":0,"row":0},
+{"id":"RS","name":"ReportService","stereotype":"service","attrs":["reports: JobReportRepository","students: StudentRepository","recruitment: RecruitmentClient","notifications: Notifications"],"methods":["report(studentId, jobId, reason)","state(studentId, jobId)","list(status): List<ReportView>","removeJob(adminId, reportId, note)","removeJobDirectly(adminId, jobId, reason)","dismiss(adminId, reportId, note)"],"col":1,"row":0},
+{"id":"RC","name":"RecruitmentClient","stereotype":"client","attrs":["recruitment: InternalClient"],"methods":["job(id) / jobs(ids): JobRef","remove(jobId, adminId, reason, direct)","inCatalog(kind, name): boolean","addToCatalog(kind, name): String"],"col":2,"row":0},
+{"id":"FC","name":"FeedbackController","stereotype":"controller","attrs":["service: FeedbackService"],"methods":["submit(jwt, req): FeedbackView","mine(jwt)","list(status)","accept(jwt, id, req)","decline(jwt, id, req)"],"col":0,"row":1},
+{"id":"FS","name":"FeedbackService","stereotype":"service","attrs":["feedbacks: FeedbackRepository","companies: CompanyRepository","recruitment: RecruitmentClient","notifications: Notifications"],"methods":["submit(companyId, req)","mine(companyId)","list(status)","accept(adminId, id, req)","decline(adminId, id, req)"],"col":1,"row":1},
+{"id":"NT","name":"Notifications","stereotype":"component","attrs":["publisher: EventPublisher"],"methods":["notify(userId, type, title, body, link)","notifyAdmins(type, title, body, link)"],"col":2,"row":1},
+{"id":"EC","name":"EventConsumer","stereotype":"listener","attrs":["students, companies"],"methods":["onStudent(payload)","onCompany(payload)"],"col":0,"row":2},
+{"id":"JR","name":"JobReport","stereotype":"entity","attrs":["id: Long","jobId: Long","reason: String","status: ReportStatus","adminNote: String","handledBy: Long","handledAt, createdAt: Instant"],"methods":["handle(result, adminId, note, now)"],"col":1,"row":2},
+{"id":"F","name":"Feedback","stereotype":"entity","attrs":["id: Long","kind: FeedbackKind","suggestedName: String","content: String","status: FeedbackStatus","adminNote: String","handledBy: Long","handledAt, createdAt: Instant"],"methods":["handle(result, adminId, note, now)"],"col":2,"row":2},
+{"id":"S","name":"Student","stereotype":"entity","attrs":["userId: Long","fullName, email: String","updatedAt: Instant"],"methods":["sync(fullName, email, now)"],"col":1,"row":3},
+{"id":"C","name":"Company","stereotype":"entity","attrs":["userId: Long","companyName: String","updatedAt: Instant"],"methods":["rename(companyName, now)"],"col":2,"row":3}],
+"relations":[
+{"from":"RCt","to":"RS","kind":"assoc-dir"},
+{"from":"RS","to":"RC","kind":"assoc-dir"},
+{"from":"FC","to":"FS","kind":"assoc-dir"},
+{"from":"FS","to":"NT","kind":"assoc-dir"},
+{"from":"JR","to":"S","kind":"assoc","mFrom":"*","mTo":"1","label":"người báo"},
+{"from":"F","to":"C","kind":"assoc","mFrom":"*","mTo":"1","label":"người gửi"}]}

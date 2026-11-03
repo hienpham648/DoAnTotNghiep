@@ -50,7 +50,7 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone
   pending: { label: 'Đang chờ duyệt', tone: 'amber' },
   accepted: { label: 'Được nhận', tone: 'green' },
   rejected: { label: 'Không phù hợp', tone: 'red' },
-  cancelled: { label: 'Đã hủy', tone: 'slate' },
+  cancelled: { label: 'Đã rút hồ sơ', tone: 'slate' },
 }
 
 
@@ -64,7 +64,7 @@ export function applicationLabel(
 ): { label: string; tone: Tone } {
   if (app.status === 'accepted') return { label: viewer === 'student' ? 'Được nhận' : 'Đã tuyển dụng', tone: 'green' }
   if (app.status === 'rejected') return { label: viewer === 'student' ? 'Chưa phù hợp' : 'Đã từ chối', tone: 'red' }
-  if (app.status === 'cancelled') return { label: 'Đã hủy', tone: 'slate' }
+  if (app.status === 'cancelled') return { label: 'Đã rút hồ sơ', tone: 'slate' }
   if (app.stage === 'interviewed') return { label: 'Đã phỏng vấn', tone: 'blue' }
   if (app.stage === 'reviewed') return { label: viewer === 'student' ? 'Đã được xem xét' : 'Đã xem xét', tone: 'blue' }
   if (viewer === 'student') return app.viewedAt ? { label: 'Nhà tuyển dụng đã xem', tone: 'blue' } : { label: 'Đã ứng tuyển', tone: 'amber' }

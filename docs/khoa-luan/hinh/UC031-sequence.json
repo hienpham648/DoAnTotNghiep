@@ -1,0 +1,25 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Nhà tuyển dụng","kind":"actor"},{"id":"W","label":"ReviewsPage","kind":"boundary"},
+{"id":"C","label":"ReviewController","kind":"control"},{"id":"S","label":"ReviewService","kind":"control"},
+{"id":"WK","label":"Work","kind":"entity"},{"id":"RR","label":"ReviewRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Chấm sao, nhận xét, nhấn 'Gửi đánh giá'"}},
+{"msg":{"from":"W","to":"C","text":"1.1: POST /api/employer/reviews (qua API Gateway)"}},
+{"msg":{"from":"C","to":"S","text":"1.1.1: review(userId, true, req, images)"}},
+{"frame":{"type":"opt","sections":[{"guard":"Chấm 1-2 sao mà không có ảnh","items":[
+ {"msg":{"from":"S","to":"C","text":"2: 400 EVIDENCE_REQUIRED","kind":"return"}}]}]}},
+{"msg":{"from":"S","to":"S","text":"3: imageType(ảnh) kiểm tra byte đầu"}},
+{"msg":{"from":"S","to":"S","text":"4: work(userId, true, WorkRef)"}},
+{"msg":{"from":"S","to":"RR","text":"5: existsByDirectionAndWork_Id(to_student, workId)"}},
+{"msg":{"from":"RR","to":"S","text":"5.1: false","kind":"return"}},
+{"msg":{"from":"S","to":"WK","text":"6: isDone(now), isReviewOpen(now)"}},
+{"msg":{"from":"WK","to":"S","text":"6.1: true","kind":"return"}},
+{"frame":{"type":"opt","sections":[{"guard":"Chấm 1-2 sao và nhận xét dưới 30 ký tự","items":[
+ {"msg":{"from":"S","to":"C","text":"7: 400 COMMENT_REQUIRED","kind":"return"}}]}]}},
+{"msg":{"from":"S","to":"RR","text":"8: save(new Review(...)), attachEvidence(keys)"}},
+{"msg":{"from":"RR","to":"S","text":"8.1: Review","kind":"return"}},
+{"msg":{"from":"S","to":"K","text":"9: notification.requested (review_received, gửi sinh viên)","kind":"async"}},
+{"msg":{"from":"S","to":"C","text":"10: ReviewView","kind":"return"}},
+{"msg":{"from":"C","to":"W","text":"10.1: 201 ReviewView","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"11: Tải lại, hiện ở 'Bạn đã đánh giá'","kind":"return"}}]}

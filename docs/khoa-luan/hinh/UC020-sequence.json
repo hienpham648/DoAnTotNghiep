@@ -1,0 +1,359 @@
+{
+ "type": "sequence",
+ "lifelines": [
+  {
+   "id": "U",
+   "label": "Nhà tuyển dụng",
+   "kind": "actor"
+  },
+  {
+   "id": "W",
+   "label": "PaymentDialog",
+   "kind": "boundary"
+  },
+  {
+   "id": "PC",
+   "label": "PaymentController",
+   "kind": "control"
+  },
+  {
+   "id": "PS",
+   "label": "PaymentService",
+   "kind": "control"
+  },
+  {
+   "id": "PG",
+   "label": "PayOsGateway",
+   "kind": "control"
+  },
+  {
+   "id": "X",
+   "label": "payOS",
+   "kind": "external"
+  },
+  {
+   "id": "K",
+   "label": "Kafka",
+   "kind": "external"
+  },
+  {
+   "id": "PE",
+   "label": "PaymentEventConsumer",
+   "kind": "control"
+  }
+ ],
+ "items": [
+  {
+   "msg": {
+    "from": "U",
+    "to": "W",
+    "text": "1: Bấm 'Thanh toán'"
+   }
+  },
+  {
+   "msg": {
+    "from": "W",
+    "to": "PC",
+    "text": "1.1: POST /api/employer/jobs/{jobId}/payment"
+   }
+  },
+  {
+   "msg": {
+    "from": "PC",
+    "to": "PS",
+    "text": "1.2: start(companyId, jobId)"
+   }
+  },
+  {
+   "msg": {
+    "from": "PS",
+    "to": "PS",
+    "text": "2: lockJob, recruitment.job(jobId) qua GET /internal/billing/jobs/{id}"
+   }
+  },
+  {
+   "frame": {
+    "type": "alt",
+    "sections": [
+     {
+      "guard": "Tin không hợp lệ",
+      "items": [
+       {
+        "msg": {
+         "from": "PS",
+         "to": "PC",
+         "text": "2.1: 404 hoặc 400",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "PC",
+         "to": "W",
+         "text": "2.1: lỗi",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "W",
+         "to": "U",
+         "text": "2.2: Báo lỗi",
+         "kind": "return"
+        }
+       }
+      ]
+     },
+     {
+      "guard": "Tin chờ thanh toán, chưa quá hạn",
+      "items": [
+       {
+        "msg": {
+         "from": "PS",
+         "to": "PS",
+         "text": "3: lưu Payment (pending, hạn 15 phút)"
+        }
+       },
+       {
+        "msg": {
+         "from": "PS",
+         "to": "PG",
+         "text": "3.1: createLink(orderCode, amount, 'VSV'+jobId, ...)"
+        }
+       },
+       {
+        "msg": {
+         "from": "PG",
+         "to": "X",
+         "text": "4: POST /v2/payment-requests"
+        }
+       },
+       {
+        "msg": {
+         "from": "X",
+         "to": "PG",
+         "text": "checkoutUrl, qrCode",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "PG",
+         "to": "PS",
+         "text": "Link",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "PS",
+         "to": "PC",
+         "text": "PaymentInfo",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "PC",
+         "to": "W",
+         "text": "200 PaymentInfo",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "W",
+         "to": "U",
+         "text": "5: Hiển thị mã QR, số tiền, nội dung, đếm ngược",
+         "kind": "return"
+        }
+       },
+       {
+        "msg": {
+         "from": "U",
+         "to": "X",
+         "text": "6: Quét mã QR, chuyển khoản",
+         "kind": "async"
+        }
+       },
+       {
+        "frame": {
+         "type": "alt",
+         "sections": [
+          {
+           "guard": "payOS gọi webhook",
+           "items": [
+            {
+             "msg": {
+              "from": "X",
+              "to": "PC",
+              "text": "7: POST /api/payments/payos/webhook"
+             }
+            },
+            {
+             "msg": {
+              "from": "PC",
+              "to": "PS",
+              "text": "7.1: webhook(body)"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "PG",
+              "text": "7.2: verifyWebhook(body)"
+             }
+            },
+            {
+             "msg": {
+              "from": "PG",
+              "to": "PS",
+              "text": "orderCode (chữ ký đúng)",
+              "kind": "return"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "PG",
+              "text": "8: status(orderCode)"
+             }
+            },
+            {
+             "msg": {
+              "from": "PG",
+              "to": "X",
+              "text": "8.1: GET /v2/payment-requests/{orderCode}"
+             }
+            },
+            {
+             "msg": {
+              "from": "X",
+              "to": "PG",
+              "text": "PAID",
+              "kind": "return"
+             }
+            },
+            {
+             "msg": {
+              "from": "PG",
+              "to": "PS",
+              "text": "PAID",
+              "kind": "return"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "PS",
+              "text": "9: confirm(payment): markPaid"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "K",
+              "text": "9.1: payment.paid, notification.requested",
+              "kind": "async"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "PC",
+              "text": "void",
+              "kind": "return"
+             }
+            },
+            {
+             "msg": {
+              "from": "PC",
+              "to": "X",
+              "text": "200 {success: true}",
+              "kind": "return"
+             }
+            }
+           ]
+          },
+          {
+           "guard": "Web hỏi định kỳ mỗi 4 giây",
+           "items": [
+            {
+             "msg": {
+              "from": "W",
+              "to": "PC",
+              "text": "7.3: GET /api/employer/payments/{id}"
+             }
+            },
+            {
+             "msg": {
+              "from": "PC",
+              "to": "PS",
+              "text": "7.4: check(companyId, paymentId)"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "PS",
+              "text": "8.2: sync(payment) hỏi payOS, PAID thì confirm"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "K",
+              "text": "9.2: payment.paid, notification.requested",
+              "kind": "async"
+             }
+            },
+            {
+             "msg": {
+              "from": "PS",
+              "to": "PC",
+              "text": "PaymentInfo",
+              "kind": "return"
+             }
+            },
+            {
+             "msg": {
+              "from": "PC",
+              "to": "W",
+              "text": "200 status paid",
+              "kind": "return"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "msg": {
+         "from": "K",
+         "to": "PE",
+         "text": "10: payment.paid",
+         "kind": "async"
+        }
+       },
+       {
+        "msg": {
+         "from": "PE",
+         "to": "PE",
+         "text": "10.1: markPaid, tin approved"
+        }
+       },
+       {
+        "msg": {
+         "from": "W",
+         "to": "W",
+         "text": "11: hiển thị 'Thanh toán thành công', tải lại danh sách"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

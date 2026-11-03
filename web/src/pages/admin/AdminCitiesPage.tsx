@@ -11,7 +11,7 @@ export default function AdminCitiesPage() {
   return (
     <CatalogManager<CityRow>
       title="Địa điểm"
-      description="Danh mục thành phố dùng trong tin tuyển dụng và hồ sơ. Đổi tên thì tin và hồ sơ đang chọn địa điểm đó đổi theo; địa điểm đang được sử dụng thì không xóa được."
+      description="Danh mục thành phố dùng trong tin tuyển dụng và hồ sơ. Đổi tên thì tin và hồ sơ đang chọn địa điểm đó đổi theo. Địa điểm đang được sử dụng thì không xóa được."
       noun="địa điểm"
       placeholder="Ví dụ: Cần Thơ"
       load={adminApi.cityRows}

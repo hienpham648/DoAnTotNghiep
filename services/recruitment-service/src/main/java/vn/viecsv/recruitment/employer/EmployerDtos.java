@@ -23,8 +23,9 @@ public final class EmployerDtos {
                             List<RecentApplication> recent, String verificationStatus, String rejectReason) {
     }
 
-    public record RecentApplication(Long id, String studentName, Long jobId, String jobTitle, Instant appliedAt,
-                                    String status) {
+    /** Hồ sơ mới nhận ở trang Tổng quan: kèm mã, trường, ngành của sinh viên để hiện ảnh đại diện và một dòng giới thiệu. */
+    public record RecentApplication(Long id, Long studentId, String studentName, String school, String major, Long jobId,
+                                    String jobTitle, Instant appliedAt, String status, String stage, Instant viewedAt) {
     }
 
     /** Bảng giá đăng tin và tài khoản còn lượt đăng tin thường miễn phí hay không. */

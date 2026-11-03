@@ -1,0 +1,5 @@
+{"type":"erd","title":"ERD schema notification","tables":[
+{"id":"n","schema":"notification","name":"notifications","cols":[{"k":"PK","n":"id","t":"bigint"},{"n":"user_id","t":"bigint"},{"n":"type","t":"varchar(40)"},{"n":"title","t":"varchar(200)"},{"n":"body","t":"varchar(500)"},{"n":"link","t":"varchar(255)"},{"n":"read_at","t":"timestamptz"},{"n":"created_at","t":"timestamptz"}],"col":0,"row":0},
+{"id":"es","schema":"notification","name":"email_settings","cols":[{"k":"PK,FK","n":"user_id","t":"bigint"},{"n":"enabled","t":"boolean"},{"n":"updated_at","t":"timestamptz"}],"col":1,"row":0},
+{"id":"u","schema":"notification","name":"users (bản sao)","cols":[{"k":"PK","n":"id","t":"bigint"},{"n":"email","t":"varchar(255)"},{"n":"role","t":"varchar(20)"},{"n":"updated_at","t":"timestamptz"}],"col":2,"row":0}],
+"relations":[{"from":"es","to":"u","mFrom":"0..1","mTo":"1","label":"user_id"}]}

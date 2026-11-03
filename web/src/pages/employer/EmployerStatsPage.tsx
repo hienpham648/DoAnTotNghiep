@@ -1,74 +1,87 @@
 import { Link } from 'react-router-dom'
 import ColumnChart from '../../components/ColumnChart'
 import { TierTag } from '../../components/JobCard'
-import { Badge, EmptyState, ErrorBox, Loading, PageHeader, StatCard } from '../../components/ui'
+import { Badge, EmptyState, ErrorBox, Loading, StatStrip } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
-import { daysLeft, deadlineText, formatDate } from '../../lib/format'
+import { daysLeft, formatDate } from '../../lib/format'
 import { JOB_STATUS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import type { EmployerStats } from '../../types'
 
 type JobRow = EmployerStats['jobs'][number]
 
-/** Thanh tiến độ "đã nhận / cần tuyển": đầy khi tuyển đủ người. */
-function Filled({ accepted, slots }: { accepted: number; slots: number }) {
-  const done = accepted >= slots
+const isOpen = (j: JobRow) => j.status === 'approved' && daysLeft(j.deadline) >= 0
+
+function Status({ job }: { job: JobRow }) {
+  const expired = job.status === 'approved' && daysLeft(job.deadline) < 0
+  const s = expired ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
   return (
-    <div className="min-w-24">
-      <div className="flex justify-between gap-2 tabular-nums">
-        <span className="font-medium text-slate-900">{accepted}/{slots}</span>
-        {done && <span className="text-xs text-emerald-700">Đủ người</span>}
-      </div>
-      <div className="mt-1 h-1.5 rounded-full bg-slate-100">
-        {accepted > 0 && <div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, (accepted / slots) * 100)}%`, background: 'var(--viz-1)' }} />}
+    <span className="flex flex-wrap items-center gap-1.5">
+      <Badge tone={s.tone}>{s.label}</Badge>
+      {job.tier !== 'standard' && <TierTag tier={job.tier} />}
+    </span>
+  )
+}
+
+/** Đã nhận / cần tuyển, kèm thanh tiến độ. */
+function Filled({ job }: { job: JobRow }) {
+  const pct = Math.min(100, (job.accepted / Math.max(1, job.slots)) * 100)
+  return (
+    <div className="w-24">
+      <span className="tabular-nums"><b className="text-slate-900">{job.accepted}</b><span className="text-slate-500">/{job.slots}</span></span>
+      <div className="mt-1 h-1.5 bg-slate-100">
+        <div className="h-1.5 bg-brand-600" style={{ width: `${pct}%` }} />
       </div>
     </div>
   )
 }
 
-/** Hạn nộp hồ sơ của một tin: còn mấy ngày (cảnh báo khi còn từ 3 ngày trở xuống), hoặc đã hết hạn. */
+/** Hạn nộp; tin đang tuyển thì ghi thêm còn mấy ngày (tô đỏ khi còn từ 3 ngày). */
 function Deadline({ job }: { job: JobRow }) {
-  const open = job.status === 'approved'
   const left = daysLeft(job.deadline)
   return (
     <div className="whitespace-nowrap">
-      <div className={open && left >= 0 && left <= 3 ? 'font-medium text-amber-700' : 'text-slate-900'}>
-        {open ? deadlineText(job.deadline) : '—'}
-      </div>
-      <div className="text-xs text-slate-500">{formatDate(job.deadline)}</div>
+      <div className="text-slate-700">{formatDate(job.deadline)}</div>
+      {isOpen(job) && (
+        <div className={`text-xs ${left <= 3 ? 'font-medium text-red-600' : 'text-slate-500'}`}>
+          {left === 0 ? 'Hết hạn hôm nay' : `Còn ${left} ngày`}
+        </div>
+      )}
     </div>
   )
 }
 
-/**
- * Theo dõi quá trình tuyển dụng: tổng lượt xem, hồ sơ, số người đã nhận; hồ sơ nhận được theo ngày;
- * và tiến độ của từng tin (lượt xem → hồ sơ → đã nhận trên số cần tuyển, còn hạn mấy ngày).
- */
+function Applications({ job }: { job: JobRow }) {
+  return (
+    <>
+      <span className="font-medium text-slate-900 tabular-nums">{job.applications}</span>
+      {job.pending > 0 && <span className="ml-1.5 text-xs text-amber-700">({job.pending} chờ)</span>}
+    </>
+  )
+}
+
 export default function EmployerStatsPage() {
   const stats = useApi(() => employerApi.stats(), [])
   if (stats.loading && !stats.data) return <Loading />
   if (stats.error || !stats.data) return <ErrorBox message={stats.error} onRetry={stats.reload} />
   const { totals, days, daily, jobs } = stats.data
-  // Trong 100 người xem tin thì bao nhiêu người nộp hồ sơ
-  const rate = totals.views > 0 ? Math.round((totals.applications / totals.views) * 100) : null
+  const openJobs = jobs.filter(isOpen)
+  const shown = openJobs
 
   return (
     <>
-      <PageHeader
-        title="Theo dõi tuyển dụng"
-        description="Mỗi tin thu hút bao nhiêu lượt xem, nhận bao nhiêu hồ sơ, đã tuyển được mấy người và còn hạn tới khi nào."
-      />
+      <h1 className="mb-5 text-2xl font-bold text-slate-900">Theo dõi tuyển dụng</h1>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Tin đang tuyển" value={totals.openJobs} />
-        <StatCard label="Lượt xem tin" value={totals.views.toLocaleString('vi-VN')} hint="Một người xem lại trong 30 phút chỉ tính một lượt" />
-        <StatCard
-          label="Hồ sơ nhận được"
-          value={totals.applications}
-          hint={rate == null ? undefined : `Cứ 100 lượt xem có ${rate} hồ sơ`}
-        />
-        <StatCard label="Hồ sơ chờ xử lý" value={totals.pending} hint={`Đã nhận ${totals.accepted} người`} />
-      </div>
+      <StatStrip items={[
+        { label: 'Tin đang tuyển', value: totals.openJobs },
+        { label: 'Lượt xem tin', value: totals.views.toLocaleString('vi-VN') },
+        {
+          label: 'Hồ sơ nhận được',
+          value: totals.applications,
+          note: totals.pending > 0 && <span className="text-amber-700">{totals.pending} hồ sơ chờ xử lý</span>,
+        },
+        { label: 'Đã nhận', value: totals.accepted },
+      ]} />
 
       <section className="card mt-6 min-w-0 p-5">
         <h2 className="mb-4 font-semibold">Hồ sơ nhận được trong {days} ngày gần nhất</h2>
@@ -77,63 +90,73 @@ export default function EmployerStatsPage() {
             const [y, m, day] = d.date.split('-')
             return { label: `${day}/${m}`, title: `${day}/${m}/${y}`, values: [d.applications] }
           })}
-          series={[{ name: 'Hồ sơ', color: '--viz-1' }]}
+          series={[{ name: 'Hồ sơ', color: '--color-brand-500' }]}
           empty={`Chưa nhận được hồ sơ nào trong ${days} ngày gần nhất.`}
         />
       </section>
 
-      <section className="card mt-6 overflow-x-auto">
-        <h2 className="border-b border-slate-200 px-5 py-4 font-semibold">Tiến độ từng tin <span className="text-slate-400">({jobs.length})</span></h2>
-        {jobs.length ? (
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs text-slate-500 uppercase">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Tin tuyển dụng</th>
-                <th className="px-4 py-3 text-right font-semibold">Lượt xem</th>
-                <th className="px-4 py-3 text-right font-semibold">Hồ sơ</th>
-                <th className="px-4 py-3 font-semibold">Đã nhận</th>
-                <th className="px-4 py-3 font-semibold">Hạn nộp</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {jobs.map(job => {
-                // Tin đã duyệt nhưng quá hạn nộp thì không còn hiển thị cho sinh viên: ghi rõ là hết hạn
-                const expired = job.status === 'approved' && daysLeft(job.deadline) < 0
-                const s = expired ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
-                const isPublic = job.status === 'approved' || job.status === 'closed'
-                return (
-                  <tr key={job.id} className="align-top">
-                    <td className="px-5 py-3">
-                      {isPublic
-                        ? <Link to={`/jobs/${job.id}`} className="font-medium text-slate-900 hover:text-brand-700">{job.title}</Link>
-                        : <span className="font-medium text-slate-900">{job.title}</span>}
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <Badge tone={s.tone}>{s.label}</Badge>
-                        <TierTag tier={job.tier} />
-                        <span className="text-xs text-slate-500">Đăng {formatDate(job.postedAt)}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{job.views.toLocaleString('vi-VN')}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      <span className="font-medium text-slate-900">{job.applications}</span>
-                      {job.pending > 0 && <div className="text-xs whitespace-nowrap text-amber-700">{job.pending} chờ xử lý</div>}
-                      {job.rejected > 0 && <div className="text-xs whitespace-nowrap text-slate-500">{job.rejected} không phù hợp</div>}
-                    </td>
-                    <td className="px-4 py-3"><Filled accepted={job.accepted} slots={job.slots} /></td>
-                    <td className="px-4 py-3"><Deadline job={job} /></td>
-                    <td className="px-4 py-3 text-right">
-                      <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-outline btn-sm">Ứng viên</Link>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        ) : (
+      <section className="card mt-6">
+        <h2 className="px-5 py-4 font-semibold">
+          Tin đang tuyển <span className="font-normal text-slate-400">({openJobs.length})</span>
+        </h2>
+
+        {!jobs.length ? (
           <div className="p-5">
             <EmptyState title="Bạn chưa đăng tin nào" action={<Link to="/employer/jobs/new" className="btn btn-primary">Đăng tin đầu tiên</Link>} />
           </div>
+        ) : !shown.length ? (
+          <p className="border-t border-slate-200 px-5 py-8 text-center text-sm text-slate-500">Không có tin nào đang tuyển.</p>
+        ) : (
+          <>
+            {/* Màn hình rộng: bảng */}
+            <table className="hidden w-full table-fixed text-sm xl:table">
+              <thead className="border-y border-slate-200 bg-slate-50 text-left text-slate-500">
+                <tr>
+                  <th className="px-5 py-2.5 font-medium">Tin tuyển dụng</th>
+                  <th className="w-24 px-3 py-2.5 text-right font-medium">Lượt xem</th>
+                  <th className="w-28 px-3 py-2.5 text-right font-medium">Hồ sơ</th>
+                  <th className="w-32 px-3 py-2.5 font-medium">Đã nhận</th>
+                  <th className="w-32 px-3 py-2.5 font-medium">Hạn nộp</th>
+                  <th className="w-32 px-5 py-2.5" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {shown.map(job => (
+                  <tr key={job.id} className="hover:bg-slate-50">
+                    <td className="px-5 py-3">
+                      <p className="truncate font-medium text-slate-900">{job.title}</p>
+                      <div className="mt-1"><Status job={job} /></div>
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">{job.views.toLocaleString('vi-VN')}</td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap"><Applications job={job} /></td>
+                    <td className="px-4 py-3"><Filled job={job} /></td>
+                    <td className="px-4 py-3"><Deadline job={job} /></td>
+                    <td className="px-5 py-3 text-right">
+                      <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-outline btn-sm whitespace-nowrap">Ứng viên</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Màn hình hẹp hơn: mỗi tin một thẻ, số nào cũng có chữ đi kèm */}
+            <ul className="divide-y divide-slate-100 border-t border-slate-200 xl:hidden">
+              {shown.map(job => (
+                <li key={job.id}>
+                  <Link to={`/employer/jobs/${job.id}/applicants`} className="block px-5 py-4">
+                    <p className="font-medium text-slate-900">{job.title}</p>
+                    <div className="mt-1"><Status job={job} /></div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+                      <div><dt className="text-xs text-slate-500">Lượt xem</dt><dd className="tabular-nums text-slate-700">{job.views.toLocaleString('vi-VN')}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Hồ sơ</dt><dd><Applications job={job} /></dd></div>
+                      <div><dt className="text-xs text-slate-500">Đã nhận</dt><dd><Filled job={job} /></dd></div>
+                      <div><dt className="text-xs text-slate-500">Hạn nộp</dt><dd><Deadline job={job} /></dd></div>
+                    </dl>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </>

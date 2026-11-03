@@ -1,0 +1,6 @@
+{"type":"class","classes":[
+{"id":"U","name":"User","attrs":["id: Long","email: String","passwordHash: String","role: Role","status: Status"],"methods":["lock()","unlock()"],"col":0,"row":0},
+{"id":"S","name":"StudentProfile","attrs":["userId: Long","school: String","major: String"],"col":1,"row":0},
+{"id":"C","name":"Company","attrs":["userId: Long","name: String","taxCode: String"],"col":1,"row":1},
+{"id":"R","name":"Role","stereotype":"enumeration","attrs":["STUDENT","EMPLOYER","ADMIN"],"col":0,"row":1}],
+"relations":[{"from":"U","to":"S","kind":"comp","mFrom":"1","mTo":"0..1"},{"from":"U","to":"C","kind":"comp","mFrom":"1","mTo":"0..1"},{"from":"U","to":"R","kind":"dep"}]}

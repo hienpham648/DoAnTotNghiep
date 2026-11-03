@@ -1,0 +1,20 @@
+{"type":"sequence","lifelines":[{"id":"U","label":"Quản trị viên","kind":"actor"},{"id":"W","label":"AdminJobsPage","kind":"boundary"},{"id":"G","label":"API Gateway","kind":"control"},{"id":"R","label":"ReportService","kind":"control"},{"id":"RC","label":"RecruitmentClient","kind":"control"},{"id":"M","label":"ModerationDataController","kind":"control"},{"id":"DB","label":"PostgreSQL","kind":"database"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Bấm 'Gỡ tin', nhập lý do, bấm 'Xác nhận gỡ tin'"}},
+{"msg":{"from":"W","to":"G","text":"1.1: POST /api/admin/jobs/{jobId}/remove {reason}"}},
+{"msg":{"from":"G","to":"R","text":"1.2: ReportController.removeDirectly → removeJobDirectly(adminId, jobId, reason)"}},
+{"msg":{"from":"R","to":"RC","text":"1.3: remove(jobId, adminId, why, direct = true)"}},
+{"msg":{"from":"RC","to":"M","text":"1.4: POST /internal/moderation/jobs/{id}/remove"}},
+{"msg":{"from":"M","to":"DB","text":"1.5: findByIdForUpdate(id)"}},
+{"msg":{"from":"DB","to":"M","text":"1.6: Job","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"status != approved","items":[
+   {"msg":{"from":"M","to":"W","text":"1.7: 400 'Chỉ gỡ được tin đang hiển thị.'","kind":"return"}}]},
+ {"guard":"status = approved","items":[
+   {"msg":{"from":"M","to":"DB","text":"1.8: job.reject(adminId, reason, now)"}},
+   {"msg":{"from":"M","to":"M","text":"1.9: notify(job_removed) cho nhà tuyển dụng"}},
+   {"msg":{"from":"M","to":"RC","text":"1.10: JobRef","kind":"return"}},
+   {"msg":{"from":"R","to":"DB","text":"1.11: findByJobIdAndStatus(jobId, pending)"}},
+   {"msg":{"from":"R","to":"R","text":"1.12: closeReports(): r.handle(resolved), notify report_resolved"}},
+   {"msg":{"from":"R","to":"W","text":"1.13: 200 JobRef","kind":"return"}}]}]}},
+{"msg":{"from":"W","to":"U","text":"2: tải lại danh sách, tin biến khỏi 'Đang tuyển'","kind":"return"}}]}

@@ -1,0 +1,109 @@
+{
+ "type": "usecase",
+ "systemName": "Phân hệ quản trị hệ thống",
+ "actors": [
+  {
+   "id": "qt",
+   "label": "Quản trị viên",
+   "side": "left"
+  }
+ ],
+ "usecases": [
+  {
+   "id": "u033",
+   "label": "UC033 Quản lý người dùng",
+   "col": 0,
+   "row": 0
+  },
+  {
+   "id": "u035",
+   "label": "UC035 Xác minh nhà tuyển dụng",
+   "col": 0,
+   "row": 1.5
+  },
+  {
+   "id": "u036",
+   "label": "UC036 Kiểm duyệt tin tuyển dụng",
+   "col": 0,
+   "row": 2.8
+  },
+  {
+   "id": "u038",
+   "label": "UC038 Xử lý tin bị báo cáo",
+   "col": 0,
+   "row": 4.6
+  },
+  {
+   "id": "u039",
+   "label": "UC039 Xử lý khiếu nại về đánh giá",
+   "col": 0,
+   "row": 5.9
+  },
+  {
+   "id": "u040",
+   "label": "UC040 Quản lý ngành nghề, địa điểm",
+   "col": 0,
+   "row": 7.2
+  },
+  {
+   "id": "u041",
+   "label": "UC041 Xem thống kê, báo cáo",
+   "col": 0,
+   "row": 8.5
+  },
+  {
+   "id": "u034",
+   "label": "UC034 Khóa, mở khóa tài khoản",
+   "col": 1,
+   "row": 0
+  },
+  {
+   "id": "u037",
+   "label": "UC037 Gỡ tin vi phạm",
+   "col": 1,
+   "row": 2.8
+  }
+ ],
+ "links": [
+  {
+   "actor": "qt",
+   "uc": "u033"
+  },
+  {
+   "actor": "qt",
+   "uc": "u035"
+  },
+  {
+   "actor": "qt",
+   "uc": "u036"
+  },
+  {
+   "actor": "qt",
+   "uc": "u038"
+  },
+  {
+   "actor": "qt",
+   "uc": "u039"
+  },
+  {
+   "actor": "qt",
+   "uc": "u040"
+  },
+  {
+   "actor": "qt",
+   "uc": "u041"
+  }
+ ],
+ "rel": [
+  {
+   "from": "u034",
+   "to": "u033",
+   "kind": "extend"
+  },
+  {
+   "from": "u037",
+   "to": "u036",
+   "kind": "extend"
+  }
+ ]
+}

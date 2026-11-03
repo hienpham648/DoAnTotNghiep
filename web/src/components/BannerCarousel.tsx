@@ -98,7 +98,7 @@ export default function BannerCarousel({ banners }: { banners: Banner[] }) {
             {banners.map((b, i) => (
               <button key={b.src} type="button" aria-label={`Hình ${i + 1}`} aria-current={i === index}
                 onClick={() => go(i)}
-                className={`h-2.5 rounded-full shadow transition-all ${i === index ? 'w-7 bg-[#fff]' : 'w-2.5 bg-[#fff]/50 hover:bg-[#fff]/80'}`} />
+                className={`h-2.5 shadow transition-all ${i === index ? 'w-7 bg-[#fff]' : 'w-2.5 bg-[#fff]/50 hover:bg-[#fff]/80'}`} />
             ))}
           </div>
         </>

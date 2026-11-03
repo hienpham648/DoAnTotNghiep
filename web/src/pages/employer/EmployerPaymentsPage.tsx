@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import PaymentDialog from '../../components/PaymentDialog'
 import PaymentTable from '../../components/PaymentTable'
-import { EmptyState, ErrorBox, Loading, PageHeader, StatCard } from '../../components/ui'
+import { EmptyState, ErrorBox, Loading, PageHeader, StatStrip } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
 import { formatMoney } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
@@ -22,12 +22,12 @@ export default function EmployerPaymentsPage() {
 
   return (
     <>
-      <PageHeader title="Lịch sử thanh toán" description="Các khoản phí đăng tin bạn đã trả và các giao dịch chưa hoàn tất." />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Tổng đã thanh toán" value={`${formatMoney(paid.reduce((sum, p) => sum + p.amount, 0))} đ`} />
-        <StatCard label="Giao dịch thành công" value={paid.length} />
-        <StatCard label="Giao dịch đang chờ" value={list.data.filter(p => p.status === 'pending').length} hint="Mã thanh toán có hiệu lực 15 phút" />
-      </div>
+      <PageHeader title="Lịch sử thanh toán" />
+      <StatStrip items={[
+        { label: 'Tổng đã thanh toán', value: `${formatMoney(paid.reduce((sum, p) => sum + p.amount, 0))} đ` },
+        { label: 'Giao dịch thành công', value: paid.length },
+        { label: 'Đang chờ thanh toán', value: list.data.filter(p => p.status === 'pending').length },
+      ]} />
 
       <div className="mt-6">
         {list.data.length ? (

@@ -16,14 +16,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.viecsv.common.JwtConstants;
 import vn.viecsv.review.review.ReviewService.Board;
-import vn.viecsv.review.review.ReviewService.Dispute;
-import vn.viecsv.review.review.ReviewService.DisputeRequest;
 import vn.viecsv.review.review.ReviewService.ReplyRequest;
-import vn.viecsv.review.review.ReviewService.ResolveRequest;
 import vn.viecsv.review.review.ReviewService.Engagement;
 import vn.viecsv.review.review.ReviewService.HideRequest;
 import vn.viecsv.review.review.ReviewService.ReportRequest;
@@ -33,8 +31,9 @@ import vn.viecsv.review.review.ReviewService.Summary;
 import vn.viecsv.review.review.ReviewService.WorkRef;
 
 /**
- * Đánh giá sau khi làm việc. Phân quyền theo đường dẫn (xem SecurityConfig):
- * /api/employer/**, /api/student/**: trang đánh giá của từng vai trò, báo cáo đánh giá về mình;
+ * Đánh giá sau khi làm việc, chỉ nhà tuyển dụng đánh giá sinh viên. Phân quyền theo đường dẫn (xem SecurityConfig):
+ * /api/employer/**: chờ đánh giá, viết đánh giá, xác nhận làm xong;
+ * /api/student/**: xem đánh giá về mình, phản hồi, báo cáo đánh giá từ 3 sao trở xuống;
  * /api/admin/**: quản trị viên xử lý đánh giá bị báo cáo;
  * /api/companies/{id}/reviews: công khai; /api/reviews/students/{id}: phải đăng nhập.
  */
@@ -58,10 +57,18 @@ public class ReviewController {
         return service.board(me(jwt), true);
     }
 
-    @PostMapping("/api/employer/reviews")
+    @PostMapping(path = "/api/employer/reviews", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewView reviewStudent(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReviewRequest req) {
-        return service.review(me(jwt), true, req);
+        return service.review(me(jwt), true, req, List.of());
+    }
+
+    /** Đánh giá kèm ảnh minh chứng (bắt buộc khi chấm từ 2 sao trở xuống): phần "review" là JSON, "images" là các ảnh. */
+    @PostMapping(path = "/api/employer/reviews", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReviewView reviewStudentWithEvidence(@AuthenticationPrincipal Jwt jwt, @Valid @RequestPart("review") ReviewRequest req,
+                                                @RequestPart(value = "images", required = false) List<MultipartFile> images) {
+        return service.review(me(jwt), true, req, images);
     }
 
     /** Nhà tuyển dụng xác nhận sinh viên đã làm xong; từ lúc đó hai bên đánh giá nhau được. */
@@ -70,50 +77,11 @@ public class ReviewController {
         return service.confirm(me(jwt), ref);
     }
 
-    /** Phản hồi công khai dưới một đánh giá về doanh nghiệp, viết một lần. */
-    @PostMapping("/api/employer/reviews/{id}/reply")
-    public ReviewView employerReply(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody ReplyRequest req) {
-        return service.reply(me(jwt), id, req.content());
-    }
-
-    /** Báo cáo chỉ có nội dung (JSON). */
-    @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ReviewView employerReport(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
-                                     @Valid @RequestBody ReportRequest req) {
-        return service.report(me(jwt), id, req.reason(), List.of());
-    }
-
-    /** Báo cáo kèm ảnh minh chứng (form nhiều phần): trường reason và tối đa 3 file ở trường images. */
-    @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ReviewView employerReportWithImages(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
-                                               @RequestParam("reason") String reason,
-                                               @RequestParam(value = "images", required = false) List<MultipartFile> images) {
-        return service.report(me(jwt), id, reason, images);
-    }
-
     // ---------------------------------------------------------------- sinh viên
 
     @GetMapping("/api/student/reviews")
     public Board studentBoard(@AuthenticationPrincipal Jwt jwt) {
         return service.board(me(jwt), false);
-    }
-
-    @PostMapping("/api/student/reviews")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ReviewView reviewEmployer(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReviewRequest req) {
-        return service.review(me(jwt), false, req);
-    }
-
-    /** Sinh viên tự xác nhận đã làm xong khi nhà tuyển dụng chưa xác nhận sau 14 ngày kể từ lúc nhận. */
-    @PostMapping("/api/student/reviews/confirm")
-    public Engagement studentConfirm(@AuthenticationPrincipal Jwt jwt, @RequestBody WorkRef ref) {
-        return service.confirmByStudent(me(jwt), ref);
-    }
-
-    /** Sinh viên cho biết chưa đi làm dù nhà tuyển dụng đã xác nhận làm xong; quản trị viên xem xét. */
-    @PostMapping("/api/student/reviews/dispute")
-    public Engagement studentDispute(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DisputeRequest req) {
-        return service.dispute(me(jwt), req);
     }
 
     @PostMapping("/api/student/reviews/{id}/reply")
@@ -132,6 +100,16 @@ public class ReviewController {
                                               @RequestParam("reason") String reason,
                                               @RequestParam(value = "images", required = false) List<MultipartFile> images) {
         return service.report(me(jwt), id, reason, images);
+    }
+
+    /** Ảnh minh chứng kèm đánh giá thấp: quản trị viên, người viết và người bị đánh giá xem được. index tính từ 0. */
+    @GetMapping("/api/reviews/{id}/evidence-images/{index}")
+    public ResponseEntity<Resource> reviewEvidence(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @PathVariable int index) {
+        Evidence e = service.reviewEvidence(me(jwt), jwt.getClaimAsString(JwtConstants.ROLE), id, index);
+        return ResponseEntity.ok()
+                .contentType(e.type())
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
+                .body(e.content());
     }
 
     /** Ảnh minh chứng của một báo cáo: quản trị viên và chính người báo cáo xem được. index tính từ 0. */
@@ -162,17 +140,6 @@ public class ReviewController {
     @GetMapping("/api/admin/reviews")
     public List<ReviewView> reported(@RequestParam(defaultValue = "pending") String state) {
         return service.reported(state);
-    }
-
-    /** Tranh chấp "đã làm xong". state: pending (chờ xem xét) hoặc resolved (đã kết luận). */
-    @GetMapping("/api/admin/reviews/disputes")
-    public List<Dispute> disputes(@RequestParam(defaultValue = "pending") String state) {
-        return service.disputes(state);
-    }
-
-    @PostMapping("/api/admin/reviews/disputes/{workId}/resolve")
-    public Dispute resolve(@AuthenticationPrincipal Jwt jwt, @PathVariable Long workId, @Valid @RequestBody ResolveRequest req) {
-        return service.resolve(me(jwt), workId, req);
     }
 
     @PostMapping("/api/admin/reviews/{id}/keep")

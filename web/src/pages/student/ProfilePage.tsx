@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { UserCheck, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
@@ -35,7 +35,7 @@ function SearchableToggle({ value, complete, onChange }: { value: boolean; compl
         <div className="min-w-0">
           <h2 className="font-semibold" id="searchable-label">Cho phép nhà tuyển dụng tìm thấy hồ sơ</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Nhà tuyển dụng xem được hồ sơ, CV và mời bạn ứng tuyển.
+            Nhà tuyển dụng đã xác minh xem được hồ sơ, CV, số điện thoại, email và mời bạn ứng tuyển.
             {value && !complete && ' Cần điền đủ các ô bắt buộc.'}
           </p>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
@@ -56,6 +56,51 @@ function SearchableToggle({ value, complete, onChange }: { value: boolean; compl
   )
 }
 
+/**
+ * Báo ngay khi hồ sơ lần đầu đủ thông tin (và đang bật cho nhà tuyển dụng tìm thấy): hồ sơ sẽ hiện ở mục Tìm ứng viên,
+ * kèm nút tắt luôn tại chỗ. Bấm nút nào cũng đi tiếp tới trang sau khi lưu.
+ */
+function DiscoverableDialog({ onKeep, onTurnOff }: { onKeep: () => void; onTurnOff: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function turnOff() {
+    setError('')
+    setBusy(true)
+    try {
+      await onTurnOff()
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="discover-title" className="card w-full max-w-lg space-y-4 p-6 shadow-xl">
+        <h2 id="discover-title" className="flex items-center gap-2 text-lg font-semibold">
+          <UserCheck className="h-5 w-5 text-brand-600" />Hồ sơ của bạn sẽ hiện cho nhà tuyển dụng
+        </h2>
+        <p className="text-sm text-slate-700">
+          Hồ sơ đã đủ thông tin nên các nhà tuyển dụng đã xác minh tìm thấy được bạn ở mục <b>Tìm ứng viên</b>:
+          họ xem được hồ sơ, CV, <b>số điện thoại, email</b> và có thể mời bạn ứng tuyển.
+        </p>
+        <p className="text-sm text-slate-700">
+          Không muốn thì tắt ngay bên dưới, hoặc tắt lúc nào cũng được ở ô <b>Cho phép nhà tuyển dụng tìm thấy hồ sơ</b> đầu trang Hồ sơ.
+        </p>
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">ViệcSV không bao giờ yêu cầu bạn đóng phí để được nhận việc.</p>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          <button type="button" className="btn btn-primary sm:flex-1" disabled={busy} onClick={onKeep}>Đồng ý hiển thị</button>
+          <button type="button" className="btn btn-outline sm:flex-1" disabled={busy} onClick={() => void turnOff()}>
+            {busy ? 'Đang tắt…' : 'Tắt hiển thị hồ sơ'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 type Form = Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable'>
 
 export default function ProfilePage() {
@@ -67,6 +112,8 @@ export default function ProfilePage() {
   const [skillInput, setSkillInput] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // Hồ sơ vừa đủ thông tin lần đầu: hỏi trước khi chuyển trang
+  const [discoverable, setDiscoverable] = useState(false)
 
   // Nạp form một lần khi tải xong hồ sơ; về sau dữ liệu đổi (ví dụ tải CV) thì không ghi đè phần đang sửa dở
   useEffect(() => {
@@ -94,18 +141,24 @@ export default function ProfilePage() {
     setSkillInput('')
   }
 
+  // Lưu xong thì chuyển trang: quay lại tin đang xem nếu vào từ trang ứng tuyển, ngược lại sang Tìm việc
+  // (quay lại tin thì thay trang hồ sơ trong lịch sử, để nút "Quay lại" của trình duyệt không mở lại form)
+  function leave() {
+    if (from) navigate(from, { replace: true, state: { notice: 'Đã lưu hồ sơ. Bạn có thể ứng tuyển ngay.' } })
+    else navigate('/jobs', { state: { notice: 'Đã lưu hồ sơ.' } })
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
     setSaving(true)
+    const wasComplete = loaded.data ? missingProfileFields(loaded.data).length === 0 : true
     try {
       const updated = await studentApi.updateProfile(form!)
       loaded.setData(() => updated)
       session.updateUser({ name: updated.fullName }) // tên trên thanh đầu trang đổi theo
-      // Lưu xong thì chuyển trang: quay lại tin đang xem nếu vào từ trang ứng tuyển, ngược lại sang Tìm việc
-      // (quay lại tin thì thay trang hồ sơ trong lịch sử, để nút "Quay lại" của trình duyệt không mở lại form)
-      if (from) navigate(from, { replace: true, state: { notice: 'Đã lưu hồ sơ. Bạn có thể ứng tuyển ngay.' } })
-      else navigate('/jobs', { state: { notice: 'Đã lưu hồ sơ.' } })
+      if (!wasComplete && missingProfileFields(updated).length === 0 && updated.searchable) setDiscoverable(true)
+      else leave()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -124,6 +177,15 @@ export default function ProfilePage() {
         </div>
       )}
 
+      {discoverable && (
+        <DiscoverableDialog
+          onKeep={leave}
+          onTurnOff={async () => {
+            await studentApi.setSearchable(false)
+            leave()
+          }}
+        />
+      )}
       <AvatarUploader />
       {loaded.data && (
         <SearchableToggle
@@ -185,9 +247,9 @@ export default function ProfilePage() {
           <h2 className="mb-4 font-semibold">Kỹ năng</h2>
           <div className="flex flex-wrap gap-2">
             {form.skills.map(s => (
-              <span key={s} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pr-1.5 pl-3 text-sm text-brand-800">
+              <span key={s} className="inline-flex items-center gap-1 bg-brand-50 py-1 pr-1.5 pl-3 text-sm text-brand-800">
                 {s}
-                <button type="button" onClick={() => set('skills', form.skills.filter(x => x !== s))} className="rounded-full p-0.5 hover:bg-brand-100" title={`Xóa ${s}`}>
+                <button type="button" onClick={() => set('skills', form.skills.filter(x => x !== s))} className="p-0.5 hover:bg-brand-100" title={`Xóa ${s}`}>
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>

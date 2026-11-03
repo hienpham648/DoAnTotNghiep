@@ -24,7 +24,7 @@ public class RatingClient {
     };
 
     /**
-     * @param average điểm trung bình, làm tròn một chữ số thập phân; null khi chưa đủ 3 đánh giá
+     * @param average điểm trung bình, làm tròn một chữ số thập phân; null khi chưa có đánh giá
      * @param count   số lượt đánh giá còn hiển thị
      */
     public record Stat(Double average, long count) {

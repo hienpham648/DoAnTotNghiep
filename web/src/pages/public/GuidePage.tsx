@@ -1,6 +1,10 @@
 import {
-  Bell, BriefcaseBusiness, Building2, CreditCard, FileText, Flag, GraduationCap, LifeBuoy, LineChart, MapPinned, MessageCircle, Search, Send, Sparkles, Star, UserPlus, UserRound, UserSearch, Users, type LucideIcon,
+  Bell, BriefcaseBusiness, Building2, CreditCard, FileText, Flag, GraduationCap, LifeBuoy, LineChart, MapPinned, MessageCircle, Search, Send, Star, UserPlus, UserRound, UserSearch, Users, type LucideIcon,
 } from 'lucide-react'
+import logo from '../../assets/logo.png'
+
+/** Logo ViệcSV dùng như một icon (bước Trợ lý AI): đúng hình nút trợ lý ở góc màn hình. */
+const LogoIcon = (({ className }: { className?: string }) => <img src={logo} alt="" className={className} />) as unknown as LucideIcon
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -21,7 +25,7 @@ const STUDENT: Step[] = [
     id: 'dang-ky', icon: UserPlus, title: 'Đăng ký tài khoản',
     points: [
       <>Bấm <B>Đăng ký</B>, chọn vai trò <B>Sinh viên</B>, nhập họ tên, email, số điện thoại và mật khẩu.</>,
-      <>ViệcSV gửi một mã xác thực (OTP) tới email của bạn. Nhập mã để kích hoạt tài khoản; chưa thấy thư thì xem mục Thư rác hoặc bấm gửi lại sau 60 giây.</>,
+      <>ViệcSV gửi một mã xác thực (OTP) tới email của bạn. Nhập mã để kích hoạt tài khoản. Chưa thấy thư thì xem mục Thư rác hoặc bấm gửi lại sau 60 giây.</>,
       <>Quên mật khẩu: ở trang đăng nhập bấm <B>Quên mật khẩu?</B>, nhập email, nhập mã nhận được rồi đặt mật khẩu mới.</>,
     ],
     links: [{ to: '/register', label: 'Đăng ký' }, { to: '/login', label: 'Đăng nhập' }],
@@ -33,7 +37,7 @@ const STUDENT: Step[] = [
       <>Giới thiệu bản thân, kỹ năng, ngày sinh không bắt buộc nhưng giúp nhà tuyển dụng hiểu bạn hơn.</>,
       <>Tải <B>CV dạng PDF</B> (tối đa 5 MB). Tin nào ghi "Yêu cầu CV" thì phải có CV trong hồ sơ mới ứng tuyển được.</>,
       <>Chưa có CV? Vào mục <B>Tạo CV</B>: nội dung được điền sẵn từ hồ sơ, bạn bổ sung mục tiêu, kinh nghiệm, hoạt động, chứng chỉ, chọn một trong 3 mẫu (cổ điển, hiện đại, có ảnh), xem trước ngay bên cạnh, rồi bấm <B>Dùng làm CV của tôi</B> để ứng tuyển bằng CV này hoặc tải file PDF về máy.</>,
-      <>Hồ sơ đủ năm mục bắt buộc thì nhà tuyển dụng đã xác minh <B>tìm thấy hồ sơ của bạn</B> ở mục Tìm ứng viên (xem được số điện thoại, email, CV) và có thể <B>mời bạn ứng tuyển</B>; bạn nhận thông báo, email và xem lời mời ở mục <B>Lượt xem hồ sơ</B>. Không muốn thì tắt ô <B>Cho phép nhà tuyển dụng tìm thấy hồ sơ</B> ở đầu trang Hồ sơ.</>,
+      <>Hồ sơ đủ năm mục bắt buộc thì nhà tuyển dụng đã xác minh <B>tìm thấy hồ sơ của bạn</B> ở mục Tìm ứng viên (xem được số điện thoại, email, CV) và có thể <B>mời bạn ứng tuyển</B>. Bạn nhận thông báo, email và xem lời mời ở mục <B>Lượt xem hồ sơ</B>. Không muốn thì tắt ô <B>Cho phép nhà tuyển dụng tìm thấy hồ sơ</B> ở đầu trang Hồ sơ.</>,
       <>Khi đăng ký, bạn được gán ngẫu nhiên một hình đại diện có sẵn. Muốn dùng ảnh của riêng mình thì tải lên ở đây (JPG, PNG hoặc WebP).</>,
     ],
     links: [{ to: '/student/profile', label: 'Mở hồ sơ của tôi' }],
@@ -45,7 +49,7 @@ const STUDENT: Step[] = [
       <>Lọc theo <B>khu vực, ngành nghề, hình thức</B> (bán thời gian hoặc thời vụ), <B>yêu cầu CV</B>, loại tin và mức lương theo giờ.</>,
       <>Tin <B>Tuyển gấp</B> và <B>Nổi bật</B> được xếp trước tin thường.</>,
       <>Bấm biểu tượng trái tim để lưu tin, xem lại ở <B>Việc làm đã lưu</B>.</>,
-      <>Mục <B>Việc làm phù hợp</B> gợi ý việc hợp với ngành học, kỹ năng, thành phố của bạn và ca bạn chọn ở <B>Tùy chỉnh gợi ý</B>. Việc ở thành phố khác không được gợi ý. Mỗi tin có % phù hợp và lý do; tin không hợp thì bấm <B>Không quan tâm</B>. Trang chi tiết tin cũng ghi bạn phù hợp bao nhiêu và còn thiếu gì.</>,
+      <>Mục <B>Việc làm phù hợp</B> gợi ý việc hợp với ngành học, kỹ năng, thành phố của bạn và ca bạn chọn ở <B>Tùy chỉnh gợi ý</B>. Việc ở thành phố khác không được gợi ý. Mỗi tin có % phù hợp và lý do. Tin không hợp thì bấm <B>Không quan tâm</B>. Trang chi tiết tin cũng ghi bạn phù hợp bao nhiêu và còn thiếu gì.</>,
     ],
     links: [{ to: '/student/recommended', label: 'Việc làm phù hợp' }, { to: '/jobs', label: 'Tìm việc làm' }, { to: '/jobs?cv=none', label: 'Việc không cần CV' }],
   },
@@ -53,7 +57,7 @@ const STUDENT: Step[] = [
     id: 'viec-gan-toi', icon: MapPinned, title: 'Tìm việc gần chỗ bạn',
     points: [
       <>Bấm <B>Việc gần tôi</B>, cho phép trình duyệt dùng vị trí hiện tại hoặc tự chọn một điểm trên bản đồ (ví dụ cổng trường).</>,
-      <>Chọn bán kính từ 1 đến 20 km. Kết quả xếp từ gần đến xa; nhiều việc ở cùng một địa điểm được gom thành một ghim có ghi số việc.</>,
+      <>Chọn bán kính từ 1 đến 20 km. Kết quả xếp từ gần đến xa. Nhiều việc ở cùng một địa điểm được gom thành một ghim có ghi số việc.</>,
       <>Trong trang chi tiết tin có bản đồ và nút <B>Chỉ đường</B> mở Google Maps.</>,
     ],
     links: [{ to: '/jobs', label: 'Mở trang tìm việc' }],
@@ -70,6 +74,7 @@ const STUDENT: Step[] = [
     id: 'theo-doi', icon: Bell, title: 'Theo dõi hồ sơ và phỏng vấn',
     points: [
       <>Vào <B>Việc đã ứng tuyển</B> để xem trạng thái từng hồ sơ: <B>đã ứng tuyển</B>, <B>nhà tuyển dụng đã xem</B>, <B>đã được xem xét</B>, <B>đã phỏng vấn</B>, rồi <B>được nhận</B> hoặc <B>chưa phù hợp</B>, kèm phản hồi của nhà tuyển dụng nếu có. Mỗi lần trạng thái đổi, bạn nhận thông báo ở cái chuông.</>,
+      <>Đổi ý khi hồ sơ chưa có kết quả thì bấm <B>Rút hồ sơ</B> và chọn lý do. Nhà tuyển dụng được báo kèm lý do. Rút rồi vẫn ứng tuyển lại tin đó được một lần, nhưng hồ sơ nộp lại thì không rút được nữa.</>,
       <>Mục <B>Nhà tuyển dụng xem hồ sơ</B> cho biết công ty nào đã mở hồ sơ của bạn và xem lúc nào.</>,
       <>Lời mời phỏng vấn được nhà tuyển dụng gửi tới <B>email</B> của bạn (ghi thời gian, địa điểm), kèm số điện thoại và email của công ty. Hãy kiểm tra hộp thư, cả mục Thư rác, và trả lời trực tiếp nhà tuyển dụng.</>,
       <>Được nhận thì hãy chú ý <B>email</B>, <B>điện thoại</B> và <B>tin nhắn trên ViệcSV</B>: nhà tuyển dụng sẽ liên hệ trao đổi lịch làm việc. Thông tin liên hệ của nhà tuyển dụng hiện ngay trong hồ sơ được nhận.</>,
@@ -81,18 +86,15 @@ const STUDENT: Step[] = [
     id: 'nhan-tin', icon: MessageCircle, title: 'Nhắn tin với nhà tuyển dụng',
     points: [
       <>Sau khi nộp hồ sơ vào một tin, bạn nhắn được cho nhà tuyển dụng của tin đó để hỏi thêm về công việc.</>,
-      <>Mọi cuộc trò chuyện nằm ở mục <B>Tin nhắn</B>; có tin mới thì biểu tượng tin nhắn trên thanh đầu trang hiện số chưa đọc.</>,
+      <>Mọi cuộc trò chuyện nằm ở mục <B>Tin nhắn</B>. Có tin mới thì biểu tượng tin nhắn trên thanh đầu trang hiện số chưa đọc.</>,
     ],
     links: [{ to: '/student/messages', label: 'Mở tin nhắn' }],
   },
   {
     id: 'danh-gia', icon: Star, title: 'Đánh giá sau khi làm việc',
     points: [
-      <>Khi nhà tuyển dụng xác nhận bạn đã làm xong, mục <B>Đánh giá</B> hỏi bạn có đi làm việc đó không. Có thì bấm <B>Có, đánh giá nhà tuyển dụng</B>. Nếu bạn chưa đi làm buổi nào, bấm <B>Tôi chưa đi làm</B> và giải thích: đánh giá của nhà tuyển dụng tạm chưa hiển thị, quản trị viên xem xét, đúng là bạn chưa đi làm thì đánh giá đó bị gỡ.</>,
-      <>Nhà tuyển dụng không xác nhận sau 14 ngày kể từ lúc nhận bạn thì bạn tự bấm <B>Tôi đã làm xong</B> để đánh giá được.</>,
-      <>Đánh giá gồm số sao chung, hai tiêu chí (trả lương đúng hẹn, công việc đúng mô tả) và nhận xét; chấm 1–2 sao phải nêu lý do tối thiểu 30 ký tự. Hạn đánh giá là 14 ngày sau khi làm xong, gửi rồi không sửa được.</>,
-      <>Đánh giá của hai bên chỉ hiện khi cả hai cùng đánh giá xong, hoặc khi hết hạn 14 ngày, nên không ai đọc được đánh giá của bên kia rồi mới viết. Đánh giá của bạn hiện trên trang công ty và không ghi tên bạn; điểm trung bình chỉ tính khi có từ 3 đánh giá.</>,
-      <>Dưới mỗi đánh giá về mình, bạn viết được một <B>phản hồi công khai</B>. Đánh giá bịa đặt hoặc lăng mạ thì bấm <B>Báo cáo đánh giá này</B>, tường thuật lại sự việc và gửi kèm tối đa 3 ảnh minh chứng (ảnh chụp tin nhắn, bảng chấm công). Ảnh chỉ quản trị viên xem được.</>,
+      <>Sau khi bạn làm xong, nhà tuyển dụng đánh giá bạn bằng số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Đánh giá hiện ngay ở mục <B>Đánh giá về bạn</B>, các nhà tuyển dụng khác cũng xem được khi bạn ứng tuyển.</>,
+      <>Dưới mỗi đánh giá, bạn viết được một <B>phản hồi</B>. Đánh giá từ 3 sao trở xuống mà không đúng sự thật thì bấm <B>Báo cáo sai sự thật</B>, tường thuật lại sự việc và gửi kèm tối đa 3 ảnh minh chứng (ảnh chụp tin nhắn, bảng chấm công). Quản trị viên xem xét rồi gỡ hoặc giữ lại đánh giá. Ảnh chỉ quản trị viên xem được.</>,
     ],
     links: [{ to: '/student/reviews', label: 'Mục Đánh giá' }],
   },
@@ -100,14 +102,14 @@ const STUDENT: Step[] = [
     id: 'an-toan', icon: Flag, title: 'Giữ an toàn khi tìm việc',
     points: [
       <><B>Không đóng bất kỳ khoản tiền nào</B> để được nhận việc (phí giữ chỗ, đồng phục, đặt cọc), và không giao giấy tờ gốc cho nơi tuyển dụng.</>,
-      <>Ưu tiên công ty có nhãn <B>Đã xác minh</B>, và xem điểm đánh giá của công ty ở trang chi tiết tin.</>,
-      <>Thấy tin có dấu hiệu lừa đảo, bấm <B>Báo xấu</B> ở cuối trang tin và nêu lý do; đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.</>,
+      <>Ưu tiên công ty có nhãn <B>Đã xác minh</B>.</>,
+      <>Thấy tin có dấu hiệu lừa đảo, bấm <B>Báo xấu</B> ở cuối trang tin và nêu lý do. Đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.</>,
     ],
   },
   {
-    id: 'ho-tro', icon: Sparkles, title: 'Trợ lý AI',
+    id: 'ho-tro', icon: LogoIcon, title: 'Trợ lý AI',
     points: [
-      <>Bấm hình tròn có logo ở <B>góc dưới bên phải</B> để hỏi trợ lý AI, ví dụ "tìm việc phục vụ buổi tối" hay "hồ sơ của tôi còn thiếu gì". Mỗi ngày hỏi được 40 câu; AI có thể trả lời sai nên hãy kiểm tra lại thông tin quan trọng.</>,
+      <>Bấm hình tròn có logo ở <B>góc dưới bên phải</B> để hỏi trợ lý AI, ví dụ "tìm việc phục vụ buổi tối" hay "hồ sơ của tôi còn thiếu gì". Mỗi ngày hỏi được 40 câu. AI có thể trả lời sai nên hãy kiểm tra lại thông tin quan trọng.</>,
     ],
   },
 ]
@@ -126,7 +128,7 @@ const EMPLOYER: Step[] = [
     points: [
       <>Vào <B>Hồ sơ doanh nghiệp</B>, điền các mục bắt buộc: <B>thành phố, địa chỉ, người phụ trách, số điện thoại</B> và <B>mã số thuế</B>.</>,
       <>Mã số thuế nhận ba dạng: 10 số của công ty, 10 số kèm 3 số chi nhánh (ví dụ 0312345678-001), hoặc số CCCD 12 số của chủ cửa hàng.</>,
-      <>Điền đủ thì hồ sơ được gửi cho quản trị viên <B>xác minh</B>. Trong lúc chờ, các mục Tin tuyển dụng, Ứng viên đã chốt và Tin nhắn tạm khóa; dải thông báo đầu trang cho biết hồ sơ đang ở bước nào hoặc bị từ chối vì sao.</>,
+      <>Điền đủ thì hồ sơ được gửi cho quản trị viên <B>xác minh</B>. Trong lúc chờ, các mục Tin tuyển dụng, Ứng viên đã chốt và Tin nhắn tạm khóa. Dải thông báo đầu trang cho biết hồ sơ đang ở bước nào hoặc bị từ chối vì sao.</>,
       <>Đã xác minh mà đổi tên doanh nghiệp hoặc mã số thuế thì phải chờ xác minh lại.</>,
     ],
     links: [{ to: '/employer/profile', label: 'Mở hồ sơ doanh nghiệp' }],
@@ -144,17 +146,17 @@ const EMPLOYER: Step[] = [
   {
     id: 'phi', icon: CreditCard, title: 'Loại tin, phí và thanh toán',
     points: [
-      <>Ba loại tin: <B>tin thường 10.000 đ</B>, <B>tin nổi bật 15.000 đ</B>, <B>tin tuyển gấp 20.000 đ</B>. Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường; hai loại trả phí cao còn có mục riêng trên trang chủ.</>,
+      <>Ba loại tin: <B>tin thường 10.000 đ</B>, <B>tin nổi bật 15.000 đ</B>, <B>tin tuyển gấp 20.000 đ</B>. Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.</>,
       <>Mỗi tài khoản được <B>miễn phí tin thường đầu tiên</B>.</>,
       <>Quy trình: đăng tin → quản trị viên duyệt nội dung → tin chuyển sang <B>Chờ thanh toán</B> → bạn quét mã QR chuyển khoản → tin hiển thị. Duyệt trước, thu sau, nên tin bị từ chối thì bạn chưa mất tiền.</>,
-      <>Xem lại mọi giao dịch ở <B>Lịch sử thanh toán</B>; giao dịch đang chờ thì bấm "Thanh toán tiếp" để mở lại mã QR.</>,
+      <>Xem lại mọi giao dịch ở <B>Lịch sử thanh toán</B>. Giao dịch đang chờ thì bấm "Thanh toán tiếp" để mở lại mã QR.</>,
     ],
     links: [{ to: '/employer/payments', label: 'Lịch sử thanh toán' }],
   },
   {
     id: 'quan-ly-tin', icon: FileText, title: 'Sửa và đóng tin',
     points: [
-      <>Bấm <B>Sửa</B> ở trang Tin tuyển dụng để chỉnh nội dung. Sửa xong tin quay về chờ duyệt; tin đang hiển thị sẽ tạm ẩn tới khi được duyệt lại, các hồ sơ đã nộp vẫn giữ nguyên.</>,
+      <>Bấm <B>Sửa</B> ở trang Tin tuyển dụng để chỉnh nội dung. Sửa xong tin quay về chờ duyệt. Tin đang hiển thị sẽ tạm ẩn tới khi được duyệt lại, các hồ sơ đã nộp vẫn giữ nguyên.</>,
       <>Tin đã tính phí thì không đổi được loại tin và hạn nộp, và khi duyệt lại không phải trả thêm.</>,
       <>Tuyển đủ hoặc không cần nữa thì bấm <B>Đóng tin</B>. Tin quá hạn nộp hiện nhãn "Hết hạn" và không còn hiển thị cho sinh viên.</>,
     ],
@@ -165,9 +167,9 @@ const EMPLOYER: Step[] = [
     points: [
       <>Có hồ sơ mới thì bạn nhận thông báo ở cái chuông và email. Bấm <B>Ứng viên</B> ở tin tương ứng để xem danh sách.</>,
       <>Mỗi hồ sơ có thông tin học vấn, giới thiệu, kỹ năng, lời nhắn, CV (nếu có) và điểm đánh giá từ các nhà tuyển dụng trước. Bạn mở danh sách là ứng viên được báo "nhà tuyển dụng đã xem hồ sơ".</>,
-      <>Gắn trạng thái cho từng hồ sơ: <B>Đã xem xét</B>, <B>Đã phỏng vấn</B>, rồi <B>Tuyển dụng</B> hoặc <B>Từ chối</B> (có thể kèm phản hồi). Danh sách lọc được theo trạng thái; ứng viên được báo mỗi lần trạng thái đổi.</>,
+      <>Gắn trạng thái cho từng hồ sơ: <B>Đã xem xét</B>, <B>Đã phỏng vấn</B>, rồi <B>Tuyển dụng</B> hoặc <B>Từ chối</B> (có thể kèm phản hồi). Danh sách lọc được theo trạng thái. Ứng viên được báo mỗi lần trạng thái đổi.</>,
       <>Muốn phỏng vấn thì bấm <B>Gửi email mời phỏng vấn</B>: ViệcSV điền sẵn một mẫu thư, bạn ghi thời gian, địa điểm rồi gửi. Thư tới email của ứng viên kèm thông tin liên hệ của doanh nghiệp để ứng viên trả lời bạn.</>,
-      <>Hệ thống không cho tuyển quá số lượng cần tuyển; tuyển đủ thì tin tự ngừng nhận hồ sơ.</>,
+      <>Hệ thống không cho tuyển quá số lượng cần tuyển. Tuyển đủ thì tin tự ngừng nhận hồ sơ.</>,
     ],
   },
   {
@@ -175,7 +177,7 @@ const EMPLOYER: Step[] = [
     points: [
       <>Mục <B>Tìm ứng viên</B> (miễn phí, cần doanh nghiệp đã xác minh) liệt kê sinh viên đã điền đủ hồ sơ và cho phép nhà tuyển dụng tìm thấy.</>,
       <>Chọn một tin ở ô <B>Phù hợp với tin của tôi</B> để xếp ứng viên theo mức phù hợp: hợp ngành học, kỹ năng (AI so theo nghĩa), cùng thành phố, muốn làm ca của tin.</>,
-      <>Bấm <B>Xem hồ sơ</B> để thấy số điện thoại, email, CV. Mỗi ngày xem được tối đa 10 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm <B>Mở khóa 24 giờ</B> và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn; hết 24 giờ thì quay về 10 hồ sơ mỗi ngày.</>,
+      <>Bấm <B>Xem hồ sơ</B> để thấy số điện thoại, email, CV. Mỗi ngày xem được tối đa 10 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm <B>Mở khóa 24 giờ</B> và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn. Hết 24 giờ thì quay về 10 hồ sơ mỗi ngày.</>,
       <>Ở hồ sơ, chọn một tin đang tuyển và bấm <B>Gửi lời mời</B>: ứng viên nhận thông báo và email có liên kết tới tin. Ứng viên ứng tuyển thì hồ sơ hiện ở trang Ứng viên của tin như bình thường.</>,
     ],
     links: [{ to: '/employer/candidates', label: 'Tìm ứng viên' }],
@@ -183,7 +185,7 @@ const EMPLOYER: Step[] = [
   {
     id: 'nhan-tin', icon: MessageCircle, title: 'Nhắn tin với ứng viên',
     points: [
-      <>Sinh viên đã nộp hồ sơ vào tin của bạn có thể nhắn tin cho bạn; bạn trả lời ở mục <B>Tin nhắn</B>.</>,
+      <>Sinh viên đã nộp hồ sơ vào tin của bạn có thể nhắn tin cho bạn. Bạn trả lời ở mục <B>Tin nhắn</B>.</>,
       <>Bấm <B>Nhận</B> một hồ sơ thì bạn cũng chủ động nhắn được cho sinh viên đó để hẹn lịch, trao đổi công việc.</>,
       <>Số tin chưa đọc hiện trên thanh đầu trang và trong menu.</>,
     ],
@@ -200,18 +202,17 @@ const EMPLOYER: Step[] = [
   {
     id: 'danh-gia', icon: Star, title: 'Xác nhận làm xong và đánh giá',
     points: [
-      <>Khi sinh viên đã làm xong, vào mục <B>Đánh giá</B> và bấm <B>Xác nhận đã làm xong</B>; xác nhận rồi không rút lại. Bạn không xác nhận sau 14 ngày kể từ lúc nhận thì sinh viên tự xác nhận được.</>,
-      <>Sinh viên được hỏi có đúng là đã đi làm không. Nếu sinh viên báo chưa đi làm, đánh giá của bạn tạm chưa hiển thị và quản trị viên xem xét; đúng là sinh viên chưa đi làm thì đánh giá đó bị gỡ.</>,
-      <>Đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét; chấm 1–2 sao phải nêu lý do tối thiểu 30 ký tự. Hạn đánh giá là 14 ngày sau khi làm xong. Đánh giá của hai bên chỉ hiện khi cả hai cùng đánh giá xong, hoặc khi hết hạn.</>,
-      <>Đánh giá của sinh viên về doanh nghiệp hiện công khai trên trang công ty và trang chi tiết tin; điểm trung bình chỉ tính khi có từ 3 đánh giá. Bạn viết được một <B>phản hồi công khai</B> dưới mỗi đánh giá; đánh giá bịa đặt hoặc lăng mạ thì bấm <B>Báo cáo đánh giá này</B> kèm tối đa 3 ảnh minh chứng.</>,
+      <>Khi sinh viên đã làm xong, vào mục <B>Đánh giá</B> và bấm <B>Xác nhận đã làm xong</B>. Xác nhận rồi không rút lại. Bạn không xác nhận thì 14 ngày sau khi nhận tự coi là làm xong.</>,
+      <>Đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Chấm 1-2 sao phải nêu lý do tối thiểu 30 ký tự và gửi kèm ảnh minh chứng (tối đa 3 ảnh, chỉ sinh viên đó và quản trị viên xem được). Hạn đánh giá là 14 ngày sau khi làm xong, gửi rồi không sửa được, đánh giá hiện ngay cho sinh viên.</>,
+      <>Sinh viên được đánh giá từ 3 sao trở xuống có thể báo cáo cho quản trị viên nếu thấy sai sự thật. Quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại đánh giá.</>,
     ],
     links: [{ to: '/employer/reviews', label: 'Mục Đánh giá' }],
   },
   {
     id: 'ho-tro', icon: LifeBuoy, title: 'Góp ý và trợ lý AI',
     points: [
-      <>Chưa có ngành nghề hoặc địa điểm bạn cần, hoặc muốn nhắn điều gì cho quản trị viên? Vào <B>Góp ý</B>; quản trị viên duyệt thì mục mới vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.</>,
-      <>Bấm hình tròn có logo ở <B>góc dưới bên phải</B> để nhờ trợ lý AI viết tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu; hãy đọc lại nội dung AI viết trước khi đăng.</>,
+      <>Chưa có ngành nghề hoặc địa điểm bạn cần, hoặc muốn nhắn điều gì cho quản trị viên? Vào <B>Góp ý</B>. Quản trị viên duyệt thì mục mới vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.</>,
+      <>Bấm hình tròn có logo ở <B>góc dưới bên phải</B> để nhờ trợ lý AI viết tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu. Hãy đọc lại nội dung AI viết trước khi đăng.</>,
     ],
     links: [{ to: '/employer/feedback', label: 'Góp ý' }],
   },
@@ -221,7 +222,7 @@ const GUIDES = {
   student: {
     icon: GraduationCap,
     title: 'Hướng dẫn cho sinh viên',
-    intro: 'Từ lúc tạo tài khoản tới khi nhận việc và đánh giá nơi làm, theo đúng thứ tự bạn sẽ dùng trên ViệcSV.',
+    intro: 'Từ lúc tạo tài khoản tới khi nhận việc và xem đánh giá về mình, theo đúng thứ tự bạn sẽ dùng trên ViệcSV.',
     steps: STUDENT,
   },
   employer: {
@@ -237,7 +238,7 @@ export default function GuidePage({ audience }: { audience: keyof typeof GUIDES 
   const guide = GUIDES[audience]
   const Icon = guide.icon
   const tab = (active: boolean) =>
-    `rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap ${active ? 'bg-brand-600 text-white' : 'border border-slate-200 text-slate-700 hover:bg-slate-100'}`
+    `px-4 py-2 text-sm font-semibold whitespace-nowrap ${active ? 'bg-brand-600 text-white' : 'border border-slate-200 text-slate-700 hover:bg-slate-100'}`
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">

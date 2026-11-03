@@ -75,7 +75,7 @@ export default function FeedbackPage() {
                 type="button"
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-full border px-4 py-1.5 text-sm ${kind === k ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                className={`border px-4 py-1.5 text-sm ${kind === k ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
               >
                 {FEEDBACK_KIND_LABEL[k]}
               </button>

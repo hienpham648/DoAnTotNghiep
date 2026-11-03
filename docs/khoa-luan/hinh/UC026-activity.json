@@ -1,0 +1,11 @@
+{"type":"activity","lanes":["Nhà tuyển dụng","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Nhà tuyển dụng chọn mục 'Theo dõi tuyển dụng'"},
+{"id":"2","kind":"action","lane":1,"text":"2. Hệ thống đếm lượt xem, hồ sơ chờ, đã nhận, từ chối của từng tin"},
+{"id":"3","kind":"action","lane":1,"text":"3. Hệ thống đếm hồ sơ nhận được mỗi ngày trong 30 ngày và tính số tổng"},
+{"id":"4","kind":"decision","lane":1,"text":"Nhà tuyển dụng đã có tin nào chưa?","yes":"Đã có tin","branch":{"label":"Chưa có tin","texts":["4.1 Giao diện hiện 'Bạn chưa đăng tin nào' kèm nút 'Đăng tin đầu tiên'"],"then":"end"}},
+{"id":"5","kind":"action","lane":1,"text":"5. Giao diện hiển thị dải số tổng, biểu đồ hồ sơ 30 ngày và bảng tiến độ tin đang tuyển"},
+{"id":"6","kind":"decision","lane":1,"text":"Có tin đang tuyển?","yes":"Có tin đang tuyển","branch":{"label":"Không có","texts":["6.1 Giao diện hiện 'Không có tin nào đang tuyển.'"],"then":"end"}},
+{"id":"7","kind":"action","lane":0,"text":"7. Nhà tuyển dụng xem tiến độ và nhấn 'Ứng viên' ở một tin"},
+{"id":"8","kind":"action","lane":1,"text":"8. Hệ thống mở trang danh sách ứng viên của tin (UC024)"},
+{"id":"e","kind":"end","lane":1}]}

@@ -9,6 +9,9 @@ import { ROLE_LABEL, USER_STATUS } from '../../lib/labels'
 import { usePagedApi } from '../../lib/usePaged'
 import type { Role, UserRow } from '../../types'
 
+// Lý do khóa tài khoản là bắt buộc (khớp với identity-service), người bị khóa thấy lý do này
+const MIN_LOCK_REASON = 5
+
 /** Nút khóa / mở khóa tài khoản (dùng ở trang Người dùng và hộp thư hỗ trợ). */
 export function LockCell({ user, onDone }: { user: Pick<UserRow, 'id' | 'role' | 'status'>; onDone: () => void }) {
   const [locking, setLocking] = useState(false)
@@ -46,9 +49,18 @@ export function LockCell({ user, onDone }: { user: Pick<UserRow, 'id' | 'role' |
             maxLength={500}
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder="Lý do (không bắt buộc)"
+            placeholder="Lý do khóa"
+            autoFocus
           />
-          <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => void run(() => adminApi.lockUser(user.id, reason.trim() || undefined))}>Xác nhận khóa</button>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            disabled={busy || reason.trim().length < MIN_LOCK_REASON}
+            title={reason.trim().length < MIN_LOCK_REASON ? `Nhập lý do, tối thiểu ${MIN_LOCK_REASON} ký tự` : undefined}
+            onClick={() => void run(() => adminApi.lockUser(user.id, reason.trim()))}
+          >
+            Xác nhận khóa
+          </button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setLocking(false)}>Hủy</button>
         </div>
       ) : (

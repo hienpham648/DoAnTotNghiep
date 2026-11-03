@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import PaymentTable from '../../components/PaymentTable'
-import { EmptyState, ErrorBox, Loading, PageHeader, StatCard } from '../../components/ui'
+import { EmptyState, ErrorBox, Loading, PageHeader, StatStrip } from '../../components/ui'
 import { adminApi } from '../../lib/endpoints'
 import { formatMoney } from '../../lib/format'
 import { PAYMENT_STATUS } from '../../lib/labels'
@@ -21,12 +21,14 @@ export default function AdminPaymentsPage() {
 
   return (
     <>
-      <PageHeader title="Giao dịch" description="Từng khoản thanh toán phí đăng tin qua payOS. Tiền về thẳng tài khoản ngân hàng đã liên kết." />
+      <PageHeader title="Giao dịch" />
       {data.data && (
-        <div className="mb-6 grid gap-4 sm:grid-cols-3">
-          <StatCard label="Doanh thu phí đăng tin" value={`${formatMoney(data.data.revenue)} đ`} />
-          <StatCard label="Giao dịch đã thanh toán" value={data.data.paidCount} />
-          <StatCard label="Tổng số giao dịch đã tạo" value={data.data.totalCount} hint="Gồm cả giao dịch chưa trả, đã hủy, hết hạn" />
+        <div className="mb-6">
+          <StatStrip items={[
+            { label: 'Doanh thu phí đăng tin', value: `${formatMoney(data.data.revenue)} đ` },
+            { label: 'Giao dịch đã thanh toán', value: data.data.paidCount },
+            { label: 'Tổng số giao dịch', value: data.data.totalCount },
+          ]} />
         </div>
       )}
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">

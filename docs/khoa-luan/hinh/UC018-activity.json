@@ -1,0 +1,83 @@
+{
+ "type": "activity",
+ "lanes": [
+  "Nhà tuyển dụng",
+  "Hệ thống"
+ ],
+ "nodes": [
+  {
+   "id": "s",
+   "kind": "start",
+   "lane": 0
+  },
+  {
+   "id": "1",
+   "kind": "action",
+   "lane": 0,
+   "text": "1. Nhà tuyển dụng chọn mục 'Hồ sơ doanh nghiệp'"
+  },
+  {
+   "id": "2",
+   "kind": "action",
+   "lane": 1,
+   "text": "2. Hệ thống hiển thị form hồ sơ và dải trạng thái xác minh (chờ duyệt, đã xác minh, bị từ chối)"
+  },
+  {
+   "id": "3",
+   "kind": "action",
+   "lane": 0,
+   "text": "3. Nhà tuyển dụng nhập hoặc sửa thông tin, nhấn 'Lưu'"
+  },
+  {
+   "id": "4",
+   "kind": "decision",
+   "lane": 1,
+   "text": "Dữ liệu đúng định dạng và đủ trường bắt buộc?",
+   "yes": "Hợp lệ",
+   "branch": {
+    "label": "Dữ liệu sai",
+    "texts": [
+     "4.1 Hệ thống báo lỗi từng trường (mã số thuế, số điện thoại, email, website...)"
+    ],
+    "then": "return:3"
+   }
+  },
+  {
+   "id": "5",
+   "kind": "decision",
+   "lane": 1,
+   "text": "Mã số thuế chưa doanh nghiệp khác dùng?",
+   "yes": "Chưa trùng",
+   "branch": {
+    "label": "Mã số thuế trùng",
+    "texts": [
+     "5.1 Hệ thống báo 'Mã số thuế này đã được doanh nghiệp khác sử dụng.'"
+    ],
+    "then": "return:3"
+   }
+  },
+  {
+   "id": "6",
+   "kind": "action",
+   "lane": 1,
+   "text": "6. Hệ thống cập nhật hồ sơ, đã xác minh mà đổi tên hoặc mã số thuế, hoặc đang bị từ chối thì chuyển về 'chờ xác minh'"
+  },
+  {
+   "id": "7",
+   "kind": "action",
+   "lane": 1,
+   "text": "7. Hệ thống phát sự kiện identity.company lên Kafka để recruitment-service cập nhật bản sao"
+  },
+  {
+   "id": "8",
+   "kind": "action",
+   "lane": 1,
+   "text": "8. Hệ thống trả hồ sơ mới, giao diện báo đã lưu và làm mới dải thông báo, menu"
+  },
+  {
+   "id": "e",
+   "kind": "end",
+   "lane": 1
+  }
+ ]
+}

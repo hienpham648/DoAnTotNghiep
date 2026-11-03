@@ -21,6 +21,7 @@ const ICONS: Record<string, { icon: LucideIcon; cls: string }> = {
   post_rejected: { icon: XCircle, cls: 'text-red-500' },
   company_rejected: { icon: XCircle, cls: 'text-red-500' },
   new_application: { icon: UserPlus, cls: 'text-brand-600' },
+  application_withdrawn: { icon: UserX, cls: 'text-slate-500' },
   application_viewed: { icon: Eye, cls: 'text-sky-600' },
   application_stage: { icon: Info, cls: 'text-sky-600' },
   interview_invited: { icon: Mail, cls: 'text-brand-600' },

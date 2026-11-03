@@ -1,0 +1,24 @@
+{"type":"sequence","lifelines":[{"id":"U","label":"Quản trị viên","kind":"actor"},{"id":"W","label":"AdminDashboard","kind":"boundary"},{"id":"G","label":"API Gateway","kind":"control"},{"id":"C","label":"AdminUserController","kind":"control"},{"id":"S","label":"AdminUserService","kind":"control"},{"id":"M","label":"Company","kind":"entity"},{"id":"K","label":"Kafka","kind":"external"},{"id":"DB","label":"PostgreSQL","kind":"database"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Chọn 'Xác minh' ở một doanh nghiệp"}},
+{"msg":{"from":"W","to":"G","text":"1.1: POST /api/admin/companies/{id}/verify"}},
+{"msg":{"from":"G","to":"C","text":"1.1.1: verifyCompany(jwt, id)"}},
+{"msg":{"from":"C","to":"S","text":"1.1.2: verifyCompany(adminId, companyId)"}},
+{"msg":{"from":"S","to":"DB","text":"1.1.3: findById(companyId)"}},
+{"msg":{"from":"DB","to":"S","text":"1.1.4: Company","kind":"return"}},
+{"msg":{"from":"S","to":"M","text":"1.1.5: missingForVerification()"}},
+{"msg":{"from":"M","to":"S","text":"1.1.6: danh sách mục còn thiếu","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Còn thiếu thông tin","items":[
+   {"msg":{"from":"S","to":"W","text":"1.2: 400 'Hồ sơ doanh nghiệp chưa đủ thông tin...'","kind":"return"}}]},
+ {"guard":"Đủ thông tin","items":[
+   {"msg":{"from":"S","to":"M","text":"1.3: verify(adminId, now)"}},
+   {"msg":{"from":"M","to":"DB","text":"1.4: UPDATE companies (verified)"}},
+   {"msg":{"from":"S","to":"K","text":"1.5: notify company_verified; accountChanged (identity.company)","kind":"async"}},
+   {"msg":{"from":"S","to":"W","text":"1.6: 200 CompanyInfo","kind":"return"}}]}]}},
+{"msg":{"from":"U","to":"W","text":"2: Chọn 'Từ chối', nhập lý do"}},
+{"msg":{"from":"W","to":"G","text":"2.1: POST /api/admin/companies/{id}/reject {reason}"}},
+{"msg":{"from":"G","to":"S","text":"2.2: rejectCompany(adminId, id, reason) → rejectVerification"}},
+{"msg":{"from":"S","to":"K","text":"2.3: notify company_rejected; accountChanged","kind":"async"}},
+{"msg":{"from":"S","to":"W","text":"2.4: 200 CompanyInfo","kind":"return"}},
+{"msg":{"from":"W","to":"U","text":"3: cập nhật danh sách chờ xác minh","kind":"return"}}]}

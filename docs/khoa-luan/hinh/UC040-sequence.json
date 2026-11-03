@@ -1,0 +1,26 @@
+{"type":"sequence","lifelines":[
+{"id":"U","label":"Quản trị viên","kind":"actor"},
+{"id":"W","label":"CatalogManager","kind":"boundary"},
+{"id":"G","label":"API Gateway","kind":"control"},
+{"id":"C","label":"CityController","kind":"control"},
+{"id":"S","label":"CityService","kind":"control"},
+{"id":"R","label":"CityRepository","kind":"entity"},
+{"id":"K","label":"Kafka","kind":"external"},
+{"id":"I","label":"identity-service (CityConsumer)","kind":"control"}],
+"items":[
+{"msg":{"from":"U","to":"W","text":"1: Nhập tên địa điểm, nhấn 'Thêm'"}},
+{"msg":{"from":"W","to":"G","text":"1.1: POST /api/admin/cities"}},
+{"msg":{"from":"G","to":"C","text":"1.2: kiểm tra JWT, vai trò admin"}},
+{"msg":{"from":"C","to":"S","text":"1.3: create(name)"}},
+{"msg":{"from":"S","to":"R","text":"1.4: existsByNameIgnoreCase(clean)"}},
+{"msg":{"from":"R","to":"S","text":"1.5: kết quả","kind":"return"}},
+{"frame":{"type":"alt","sections":[
+ {"guard":"Tên đã có trong danh mục","items":[
+  {"msg":{"from":"S","to":"W","text":"2: 409 'Địa điểm ... đã có trong danh mục.'","kind":"return"}}]},
+ {"guard":"Tên chưa có","items":[
+  {"msg":{"from":"S","to":"R","text":"3: save(new City(clean, maxSortOrder + 1))"}},
+  {"msg":{"from":"R","to":"S","text":"3.1: City đã lưu","kind":"return"}},
+  {"msg":{"from":"S","to":"K","text":"3.2: recruitment.city (CityEvent SAVED)","kind":"async"}},
+  {"msg":{"from":"S","to":"W","text":"3.3: CityRow (201 Created)","kind":"return"}},
+  {"msg":{"from":"K","to":"I","text":"4: onCity(payload), lưu vào bản sao","kind":"async"}}]}]}},
+{"msg":{"from":"W","to":"U","text":"5: Hiển thị mục mới trong danh sách","kind":"return"}}]}

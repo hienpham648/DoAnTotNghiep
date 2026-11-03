@@ -19,9 +19,9 @@ import vn.viecsv.review.user.Student;
  * hoặc lần chốt ứng viên (kind = pick, chức năng đã bỏ, chỉ còn dữ liệu cũ).
  * Lần làm việc mới do recruitment-service báo qua sự kiện recruitment.work khi nhà tuyển dụng nhận một hồ sơ.
  *
- * Làm xong: nhà tuyển dụng xác nhận, hoặc sinh viên tự xác nhận khi đã quá {@link #SELF_CONFIRM_AFTER} kể từ lúc
- * được nhận mà nhà tuyển dụng chưa xác nhận. Từ lúc làm xong, hai bên có {@link #REVIEW_WINDOW} để đánh giá nhau.
- * Nhà tuyển dụng xác nhận mà sinh viên cho biết chưa đi làm thì thành tranh chấp, quản trị viên xem xét.
+ * Làm xong: lúc nhà tuyển dụng xác nhận, chậm nhất là {@link #AUTO_DONE_AFTER} sau khi nhận (nhà tuyển dụng không
+ * xác nhận thì tự coi là làm xong, để không ai chặn được bên kia đánh giá). Từ lúc làm xong, hai bên có
+ * {@link #REVIEW_WINDOW} để đánh giá nhau.
  */
 @Entity
 @Table(name = "works")
@@ -30,13 +30,12 @@ public class Work {
     public static final String APPLICATION = "application";
     public static final String PICK = "pick";
 
-    /** Nhà tuyển dụng không xác nhận sau chừng này kể từ lúc nhận thì sinh viên tự xác nhận được. */
-    public static final Duration SELF_CONFIRM_AFTER = Duration.ofDays(14);
-    /** Hạn đánh giá tính từ lúc làm xong (hoặc lúc quản trị viên giải quyết tranh chấp). */
+    /** Nhà tuyển dụng không xác nhận sau chừng này kể từ lúc nhận thì tự coi là đã làm xong. */
+    public static final Duration AUTO_DONE_AFTER = Duration.ofDays(14);
+    /** Hạn đánh giá tính từ lúc làm xong. */
     public static final Duration REVIEW_WINDOW = Duration.ofDays(14);
 
-    public static final String WORKED = "worked";
-    public static final String NOT_WORKED = "not_worked";
+    private static final String NOT_WORKED = "not_worked";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,29 +67,13 @@ public class Work {
     @Column(name = "employer_done_at")
     private Instant employerDoneAt;
 
-    /** Sinh viên tự xác nhận đã làm xong (nhà tuyển dụng không xác nhận sau 14 ngày) */
-    @Column(name = "student_done_at")
+    /** Dữ liệu cũ: sinh viên tự xác nhận làm xong (chức năng đã bỏ ngày 30/10/2026) */
+    @Column(name = "student_done_at", updatable = false)
     private Instant studentDoneAt;
 
-    /** Sinh viên cho biết chưa đi làm dù nhà tuyển dụng đã xác nhận làm xong */
-    @Column(name = "disputed_at")
-    private Instant disputedAt;
-
-    @Column(name = "dispute_note")
-    private String disputeNote;
-
-    @Column(name = "dispute_resolved_at")
-    private Instant disputeResolvedAt;
-
-    @Column(name = "dispute_resolved_by")
-    private Long disputeResolvedBy;
-
-    /** worked / not_worked, null khi chưa giải quyết */
-    @Column(name = "dispute_result")
+    /** Dữ liệu cũ: kết luận tranh chấp "đã làm xong" (chức năng đã bỏ); not_worked thì không được đánh giá */
+    @Column(name = "dispute_result", updatable = false)
     private String disputeResult;
-
-    @Column(name = "dispute_admin_note")
-    private String disputeAdminNote;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -113,72 +96,38 @@ public class Work {
         employerDoneAt = now;
     }
 
-    public void confirmDoneByStudent(Instant now) {
-        studentDoneAt = now;
+    /** Lúc tự coi là làm xong nếu nhà tuyển dụng không xác nhận. */
+    public Instant autoDoneAt() {
+        return since.plus(AUTO_DONE_AFTER);
     }
 
-    public void dispute(String note, Instant now) {
-        disputedAt = now;
-        disputeNote = note;
-    }
-
-    public void resolveDispute(Long adminId, boolean worked, String note, Instant now) {
-        disputeResolvedAt = now;
-        disputeResolvedBy = adminId;
-        disputeResult = worked ? WORKED : NOT_WORKED;
-        disputeAdminNote = note;
-    }
-
-    public boolean isDone() {
-        return employerDoneAt != null || studentDoneAt != null;
-    }
-
-    /** Lúc làm xong: lần xác nhận sớm nhất của hai bên; null khi chưa làm xong. */
+    /** Lúc làm xong: nhà tuyển dụng xác nhận (hoặc sinh viên tự xác nhận ở dữ liệu cũ), chậm nhất là autoDoneAt. */
     public Instant doneAt() {
-        if (employerDoneAt == null) {
-            return studentDoneAt;
+        Instant done = autoDoneAt();
+        for (Instant t : new Instant[] {employerDoneAt, studentDoneAt}) {
+            if (t != null && t.isBefore(done)) {
+                done = t;
+            }
         }
-        return studentDoneAt == null || employerDoneAt.isBefore(studentDoneAt) ? employerDoneAt : studentDoneAt;
+        return done;
     }
 
-    /** Sinh viên phản đối và quản trị viên chưa xem xét. */
-    public boolean isDisputePending() {
-        return disputedAt != null && disputeResolvedAt == null;
+    public boolean isDone(Instant now) {
+        return !now.isBefore(doneAt());
     }
 
-    /** Quản trị viên xác định sinh viên chưa đi làm: lần làm việc không còn được đánh giá. */
+    /** Dữ liệu cũ: quản trị viên đã xác định sinh viên chưa đi làm, lần làm việc không được đánh giá. */
     public boolean isNotWorked() {
         return NOT_WORKED.equals(disputeResult);
     }
 
-    /**
-     * Hạn cuối để đánh giá: 14 ngày sau khi làm xong, hoặc sau khi quản trị viên giải quyết tranh chấp
-     * (để hai bên còn thời gian đánh giá). Null khi chưa làm xong.
-     */
+    /** Hạn cuối để đánh giá: 14 ngày sau khi làm xong. */
     public Instant reviewDeadline() {
-        Instant start = doneAt();
-        if (start == null) {
-            return null;
-        }
-        if (disputeResolvedAt != null && disputeResolvedAt.isAfter(start)) {
-            start = disputeResolvedAt;
-        }
-        return start.plus(REVIEW_WINDOW);
+        return doneAt().plus(REVIEW_WINDOW);
     }
 
-    /** Đang trong hạn đánh giá và không vướng tranh chấp. */
     public boolean isReviewOpen(Instant now) {
-        return isDone() && !isDisputePending() && !isNotWorked() && now.isBefore(reviewDeadline());
-    }
-
-    /** Lúc sinh viên được tự xác nhận làm xong (nếu nhà tuyển dụng chưa xác nhận). */
-    public Instant selfConfirmFrom() {
-        return since.plus(SELF_CONFIRM_AFTER);
-    }
-
-    /** Sinh viên phản đối được khi nhà tuyển dụng đã xác nhận, sinh viên chưa phản đối lần nào và còn hạn đánh giá. */
-    public boolean canDispute(Instant now) {
-        return employerDoneAt != null && studentDoneAt == null && disputedAt == null && now.isBefore(reviewDeadline());
+        return isDone(now) && !isNotWorked() && now.isBefore(reviewDeadline());
     }
 
     public Long getId() { return id; }
@@ -189,10 +138,4 @@ public class Work {
     public String getContext() { return context; }
     public Instant getSince() { return since; }
     public Instant getEmployerDoneAt() { return employerDoneAt; }
-    public Instant getStudentDoneAt() { return studentDoneAt; }
-    public Instant getDisputedAt() { return disputedAt; }
-    public String getDisputeNote() { return disputeNote; }
-    public Instant getDisputeResolvedAt() { return disputeResolvedAt; }
-    public String getDisputeResult() { return disputeResult; }
-    public String getDisputeAdminNote() { return disputeAdminNote; }
 }

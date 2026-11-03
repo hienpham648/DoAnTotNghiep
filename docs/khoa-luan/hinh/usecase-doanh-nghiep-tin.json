@@ -1,0 +1,129 @@
+{
+ "type": "usecase",
+ "systemName": "Phân hệ doanh nghiệp và tin tuyển dụng",
+ "actors": [
+  {
+   "id": "nt",
+   "label": "Nhà tuyển dụng",
+   "side": "left"
+  },
+  {
+   "id": "pay",
+   "label": "payOS (thanh toán)",
+   "side": "right"
+  },
+  {
+   "id": "brevo",
+   "label": "Brevo (dịch vụ email)",
+   "side": "right"
+  }
+ ],
+ "usecases": [
+  {
+   "id": "u018",
+   "label": "UC018 Quản lý hồ sơ doanh nghiệp",
+   "col": 0,
+   "row": 0
+  },
+  {
+   "id": "u019",
+   "label": "UC019 Đăng tin tuyển dụng",
+   "col": 0,
+   "row": 1.5
+  },
+  {
+   "id": "u021",
+   "label": "UC021 Quản lý tin tuyển dụng",
+   "col": 0,
+   "row": 3.6
+  },
+  {
+   "id": "u024",
+   "label": "UC024 Duyệt hồ sơ ứng tuyển",
+   "col": 0,
+   "row": 6
+  },
+  {
+   "id": "u026",
+   "label": "UC026 Theo dõi quá trình tuyển dụng",
+   "col": 0,
+   "row": 8
+  },
+  {
+   "id": "u020",
+   "label": "UC020 Thanh toán phí đăng tin",
+   "col": 1,
+   "row": 1.5
+  },
+  {
+   "id": "u022",
+   "label": "UC022 Sửa tin tuyển dụng",
+   "col": 1,
+   "row": 3
+  },
+  {
+   "id": "u023",
+   "label": "UC023 Đóng tin tuyển dụng",
+   "col": 1,
+   "row": 4.2
+  },
+  {
+   "id": "u025",
+   "label": "UC025 Mời phỏng vấn qua email",
+   "col": 1,
+   "row": 6
+  }
+ ],
+ "links": [
+  {
+   "actor": "nt",
+   "uc": "u018"
+  },
+  {
+   "actor": "nt",
+   "uc": "u019"
+  },
+  {
+   "actor": "nt",
+   "uc": "u021"
+  },
+  {
+   "actor": "nt",
+   "uc": "u024"
+  },
+  {
+   "actor": "nt",
+   "uc": "u026"
+  },
+  {
+   "actor": "pay",
+   "uc": "u020"
+  },
+  {
+   "actor": "brevo",
+   "uc": "u025"
+  }
+ ],
+ "rel": [
+  {
+   "from": "u020",
+   "to": "u019",
+   "kind": "extend"
+  },
+  {
+   "from": "u022",
+   "to": "u021",
+   "kind": "extend"
+  },
+  {
+   "from": "u023",
+   "to": "u021",
+   "kind": "extend"
+  },
+  {
+   "from": "u025",
+   "to": "u024",
+   "kind": "extend"
+  }
+ ]
+}

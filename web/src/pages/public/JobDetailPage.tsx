@@ -14,7 +14,6 @@ import { daysLeft, deadlineText, formatDate, formatSalary } from '../../lib/form
 import { APPLICATION_STATUS, EMPLOYMENT_TYPE_LABEL, SALARY_UNIT_LABEL, SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { MatchBox } from '../../components/Match'
-import { CompanyRating } from '../../components/Stars'
 import { missingProfileFields } from '../../lib/profile'
 import { useApi } from '../../lib/useApi'
 import type { Job } from '../../types'
@@ -268,7 +267,7 @@ export default function JobDetailPage() {
     <>
       {/* Thanh tóm tắt dính dưới thanh đầu trang khi đã cuộn qua nút ứng tuyển */}
       {scrolledPast && (
-        <div className="fixed inset-x-0 top-16 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="fixed inset-x-0 top-16 z-10 border-b border-slate-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
             <Avatar role="employer" userId={company.id} name={company.name} />
             <div className="min-w-0 flex-1">
@@ -420,7 +419,6 @@ export default function JobDetailPage() {
               <Avatar role="employer" userId={company.id} name={company.name} size="lg" />
               <h2 className="mt-3 text-lg font-semibold">{company.name}</h2>
               {company.verified && <div className="mt-1"><Badge tone="green">Đã xác minh</Badge></div>}
-              <CompanyRating companyId={company.id} />
               <dl className="mt-4 w-full space-y-3 text-left text-sm text-slate-700">
                 {(company.address || company.city) && (
                   <div className="flex gap-2">

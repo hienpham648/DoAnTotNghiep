@@ -1,5 +1,6 @@
 package vn.viecsv.recruitment.student;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -18,23 +19,32 @@ public final class StudentDtos {
             @Size(max = 1000, message = "Lời nhắn tối đa 1000 ký tự.") String message) {
     }
 
-    /** UC14: đơn ứng tuyển của sinh viên, kèm thông tin tin tuyển dụng. */
+    /** Lý do sinh viên rút hồ sơ, gửi kèm cho nhà tuyển dụng. */
+    public record CancelRequest(
+            @NotBlank(message = "Hãy chọn lý do rút hồ sơ.")
+            @Size(max = 200, message = "Lý do tối đa 200 ký tự.") String reason) {
+    }
+
     /**
-     * Một đơn đã nộp của sinh viên.
+     * Một đơn đã nộp của sinh viên (UC14).
      *
      * @param viewedAt           lúc nhà tuyển dụng xem hồ sơ lần đầu (null là chưa xem)
      * @param stage              trạng thái nhà tuyển dụng gắn khi hồ sơ còn chờ: reviewed, interviewed (null là chưa gắn)
      * @param interviewInvitedAt lần gần nhất nhà tuyển dụng gửi email mời phỏng vấn
      * @param contact            cách liên hệ nhà tuyển dụng, chỉ có khi đã được nhận
+     * @param withdrawable       còn rút được: đơn đang chờ và chưa từng rút hồ sơ khỏi tin này
      */
     public record MyApplication(Long id, String status, String message, String feedback, Instant appliedAt,
                                 String cvFileName, JobSummary job, Instant viewedAt, String stage,
-                                Instant interviewInvitedAt, EmployerContact contact) {
-        public static MyApplication from(Application a) {
+                                Instant interviewInvitedAt, EmployerContact contact, Instant cancelledAt,
+                                String cancelReason, boolean withdrawable) {
+        public static MyApplication from(Application a, boolean withdrawnBefore) {
             return new MyApplication(a.getId(), a.getStatus().name(), a.getMessage(), a.getFeedback(),
                     a.getCreatedAt(), a.getCvFileName(), JobSummary.from(a.getJob()), a.getViewedAt(),
                     a.getStage(), a.getInterviewInvitedAt(),
-                    a.getStatus() == ApplicationStatus.accepted ? EmployerContact.of(a.getJob().getCompany()) : null);
+                    a.getStatus() == ApplicationStatus.accepted ? EmployerContact.of(a.getJob().getCompany()) : null,
+                    a.getCancelledAt(), a.getCancelReason(),
+                    a.getStatus() == ApplicationStatus.pending && !withdrawnBefore);
         }
     }
 

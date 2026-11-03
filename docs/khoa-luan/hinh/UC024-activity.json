@@ -1,0 +1,14 @@
+{"type":"activity","lanes":["Nhà tuyển dụng","Hệ thống"],"nodes":[
+{"id":"s","kind":"start","lane":0},
+{"id":"1","kind":"action","lane":0,"text":"1. Nhà tuyển dụng nhấn 'Ứng viên' ở một tin tuyển dụng"},
+{"id":"2","kind":"decision","lane":1,"text":"Tin thuộc công ty của nhà tuyển dụng?","yes":"Tin hợp lệ","branch":{"label":"Không tìm thấy tin","texts":["2.1 Hệ thống báo 'Không tìm thấy tin tuyển dụng.' (404)"],"then":"end"}},
+{"id":"3","kind":"action","lane":1,"text":"3. Hệ thống ghi nhận đã xem hồ sơ chờ, báo sinh viên, lấy điểm đánh giá và trả danh sách ứng viên"},
+{"id":"4","kind":"action","lane":0,"text":"4. Nhà tuyển dụng xem hồ sơ đầy đủ và nhấn 'Xem CV' nếu ứng viên có CV"},
+{"id":"5","kind":"action","lane":0,"text":"5. Nhà tuyển dụng nhấn 'Đã xem xét' hoặc 'Đã phỏng vấn'"},
+{"id":"6","kind":"decision","lane":1,"text":"Hồ sơ còn đang chờ xử lý?","yes":"Còn chờ","branch":{"label":"Đã có kết quả","texts":["6.1 Hệ thống báo 'Hồ sơ này đã có kết quả.' (400)"],"then":"return:4"}},
+{"id":"7","kind":"action","lane":1,"text":"7. Hệ thống lưu trạng thái hồ sơ và thông báo cho sinh viên"},
+{"id":"8","kind":"action","lane":0,"text":"8. Nhà tuyển dụng nhập phản hồi (nếu có) và nhấn 'Tuyển dụng' hoặc 'Từ chối'"},
+{"id":"9","kind":"decision","lane":1,"text":"Hồ sơ còn chờ và còn chỗ để nhận?","yes":"Hợp lệ","branch":{"label":"Không hợp lệ","texts":["9.1 Hệ thống báo 'Tin đã nhận đủ ... người' (409) hoặc hồ sơ đã xử lý (400)"],"then":"return:8"}},
+{"id":"10","kind":"action","lane":1,"text":"10. Hệ thống khóa dòng tin, lưu kết quả, báo sinh viên; nếu tuyển dụng thì ghi lần làm việc qua Kafka"},
+{"id":"11","kind":"action","lane":1,"text":"11. Giao diện tải lại danh sách và hiển thị trạng thái mới của hồ sơ"},
+{"id":"e","kind":"end","lane":1}]}

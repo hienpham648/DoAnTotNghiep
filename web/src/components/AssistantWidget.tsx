@@ -136,7 +136,7 @@ export default function AssistantWidget() {
             </p>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS[role].map(s => (
-                <button key={s} type="button" onClick={() => void ask(s)} className="rounded-full border border-slate-200 px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100">
+                <button key={s} type="button" onClick={() => void ask(s)} className="border border-slate-200 px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100">
                   {s}
                 </button>
               ))}
