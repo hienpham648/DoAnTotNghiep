@@ -15,4 +15,4 @@ Ràng buộc và chỉ mục quan trọng:
 - payments: UNIQUE order_code, CHECK amount lớn hơn 0, CHECK kind thuộc job_fee hoặc candidate_pass, CHECK tier thuộc standard, featured, urgent, CHECK status thuộc pending, paid, cancelled, expired, CHECK chk_payments_job_fee (job_fee bắt buộc có job_id và tier).
 - Chỉ mục: idx_payments_job (job_id), idx_payments_company (company_id, created_at DESC), idx_payments_company_kind (company_id, kind, status).
 
-<!-- NGUON: database/microservice/05_thanh_toan.sql, 22_tach_thanh_toan.sql, 31_mo_khoa_xem_ho_so.sql; entity trong services/payment-service -->
+<!-- NGUON: backend/init-scripts/microservice/05_thanh_toan.sql, 22_tach_thanh_toan.sql, 31_mo_khoa_xem_ho_so.sql; entity trong backend/payment-service -->

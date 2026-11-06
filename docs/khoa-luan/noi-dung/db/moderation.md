@@ -19,4 +19,4 @@ Ràng buộc và chỉ mục quan trọng:
 - feedbacks: CHECK kind thuộc category, city, other, CHECK status thuộc pending, accepted, declined, CHECK chk_feedbacks_suggested_name, chỉ mục idx_feedbacks_status, idx_feedbacks_company.
 - Khóa ngoại: job_reports.reporter_id tới students, feedbacks.company_id tới companies, đều ON DELETE CASCADE.
 
-<!-- NGUON: database/microservice/04_bao_xau.sql, 06_gop_y.sql, 24_tach_kiem_duyet.sql; entity trong services/moderation-service -->
+<!-- NGUON: backend/init-scripts/microservice/04_bao_xau.sql, 06_gop_y.sql, 24_tach_kiem_duyet.sql; entity trong backend/moderation-service -->

@@ -27,4 +27,4 @@ Ràng buộc và chỉ mục quan trọng:
 - support_messages: chỉ mục idx_support_messages_thread (thread_id, id). CHECK nội dung không rỗng.
 - Khóa ngoại nội bộ: messages.conversation_id, conversations.student_id, conversations.company_id, support_messages.thread_id, support_threads.user_id, đều ON DELETE CASCADE.
 
-<!-- NGUON: database/11_chat.sql; 12_support.sql; database/microservice/02_chia_schema.sql, 20_tach_thong_bao_chat.sql; entity trong services/chat-service -->
+<!-- NGUON: backend/init-scripts/microservice/schema.sql, 20_tach_thong_bao_chat.sql; entity trong backend/chat-service -->

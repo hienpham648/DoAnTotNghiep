@@ -26,7 +26,7 @@ Bảng: Đặc tả thực thể JobReport
 
 Ghi chú: UNIQUE (job_id, reporter_id) (uq_job_reports_job_reporter), mỗi sinh viên báo một tin một lần. Chỉ mục idx_job_reports_status (status, created_at). resolved là đã gỡ tin, dismissed là bỏ qua.
 
-<!-- NGUON: services/moderation-service/.../report/JobReport.java, ReportService.java; database/microservice/04_bao_xau.sql, 24_tach_kiem_duyet.sql -->
+<!-- NGUON: backend/moderation-service/.../report/JobReport.java, ReportService.java; backend/init-scripts/microservice/04_bao_xau.sql, 24_tach_kiem_duyet.sql -->
 
 ##### Thực thể Feedback (bảng feedbacks)
 
@@ -47,7 +47,7 @@ Bảng: Đặc tả thực thể Feedback
 
 Ghi chú: CHECK chk_feedbacks_suggested_name (kind là other hoặc suggested_name khác NULL). Chỉ mục idx_feedbacks_status (status, created_at), idx_feedbacks_company (company_id, created_at DESC).
 
-<!-- NGUON: services/moderation-service/.../feedback/Feedback.java, FeedbackService.java; database/microservice/06_gop_y.sql, 07_dia_diem.sql, 24_tach_kiem_duyet.sql -->
+<!-- NGUON: backend/moderation-service/.../feedback/Feedback.java, FeedbackService.java; backend/init-scripts/microservice/06_gop_y.sql, 07_dia_diem.sql, 24_tach_kiem_duyet.sql -->
 
 ##### Bản sao Student (bảng students)
 
@@ -60,7 +60,7 @@ Ghi chú: CHECK chk_feedbacks_suggested_name (kind là other hoặc suggested_na
 
 Bảng: Đặc tả thực thể Student (bản sao)
 
-<!-- NGUON: services/moderation-service/.../user/Student.java; database/microservice/24_tach_kiem_duyet.sql -->
+<!-- NGUON: backend/moderation-service/.../user/Student.java; backend/init-scripts/microservice/24_tach_kiem_duyet.sql -->
 
 ##### Bản sao Company (bảng companies)
 
@@ -72,4 +72,4 @@ Bảng: Đặc tả thực thể Student (bản sao)
 
 Bảng: Đặc tả thực thể Company (bản sao)
 
-<!-- NGUON: services/moderation-service/.../user/Company.java; database/microservice/24_tach_kiem_duyet.sql -->
+<!-- NGUON: backend/moderation-service/.../user/Company.java; backend/init-scripts/microservice/24_tach_kiem_duyet.sql -->

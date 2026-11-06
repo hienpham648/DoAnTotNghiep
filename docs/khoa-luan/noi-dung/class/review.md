@@ -28,7 +28,7 @@ Bảng: Đặc tả thực thể Work
 
 Ghi chú: UNIQUE (kind, source_id) (uq_works_source). Nhà tuyển dụng không xác nhận thì sau 14 ngày kể từ lúc nhận (`since`) hệ thống tự coi là làm xong, từ lúc làm xong có 14 ngày để đánh giá. Bảng còn các cột tranh chấp cũ (disputed_at, dispute_note, dispute_resolved_at, dispute_resolved_by, dispute_admin_note) mà lớp Java không ánh xạ.
 
-<!-- NGUON: services/review-service/.../work/Work.java; database/microservice/23_tach_danh_gia.sql, 26_danh_gia_cong_bang.sql -->
+<!-- NGUON: backend/review-service/.../work/Work.java; backend/init-scripts/microservice/23_tach_danh_gia.sql, 26_danh_gia_cong_bang.sql -->
 
 ##### Thực thể Review (bảng reviews)
 
@@ -63,7 +63,7 @@ Bảng: Đặc tả thực thể Review
 
 Ghi chú: UNIQUE (direction, work_id) (uq_reviews_work), mỗi lần làm việc một đánh giá cho mỗi chiều. CHECK chk_reviews_one_source: đúng một trong hai cột application_id, pick_id khác NULL. Chỉ mục idx_reviews_student (student_id, direction), idx_reviews_company (company_id, direction), idx_reviews_reported (reported_at) có điều kiện reported_at khác NULL. Chỉ đánh giá từ 3 sao trở xuống mới báo cáo được (mã lỗi REPORT_NOT_ALLOWED).
 
-<!-- NGUON: services/review-service/.../review/Review.java, ReviewService.java; database/microservice/10_danh_gia.sql, 11_bao_cao_danh_gia.sql, 16_minh_chung_bao_cao.sql, 23_tach_danh_gia.sql, 26_danh_gia_cong_bang.sql, 33_minh_chung_danh_gia_thap.sql -->
+<!-- NGUON: backend/review-service/.../review/Review.java, ReviewService.java; backend/init-scripts/microservice/10_danh_gia.sql, 11_bao_cao_danh_gia.sql, 16_minh_chung_bao_cao.sql, 23_tach_danh_gia.sql, 26_danh_gia_cong_bang.sql, 33_minh_chung_danh_gia_thap.sql -->
 
 ##### Bản sao Student (bảng students)
 
@@ -75,7 +75,7 @@ Ghi chú: UNIQUE (direction, work_id) (uq_reviews_work), mỗi lần làm việc
 
 Bảng: Đặc tả thực thể Student (bản sao)
 
-<!-- NGUON: services/review-service/.../user/Student.java; database/microservice/23_tach_danh_gia.sql -->
+<!-- NGUON: backend/review-service/.../user/Student.java; backend/init-scripts/microservice/23_tach_danh_gia.sql -->
 
 ##### Bản sao Company (bảng companies)
 
@@ -87,4 +87,4 @@ Bảng: Đặc tả thực thể Student (bản sao)
 
 Bảng: Đặc tả thực thể Company (bản sao)
 
-<!-- NGUON: services/review-service/.../user/Company.java; database/microservice/23_tach_danh_gia.sql -->
+<!-- NGUON: backend/review-service/.../user/Company.java; backend/init-scripts/microservice/23_tach_danh_gia.sql -->

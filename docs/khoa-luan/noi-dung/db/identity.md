@@ -37,4 +37,4 @@ Ràng buộc và chỉ mục quan trọng:
 - cv_drafts: khóa chính student_id. CHECK template thuộc classic, modern, photo.
 - cities: UNIQUE name (uq_cities_name).
 
-<!-- NGUON: database/01_schema.sql; 03_auth.sql; 04_refresh_tokens.sql; 07_company_contact.sql; 09_cv_files.sql; 14_cities.sql; 15_chat_lock.sql; database/microservice/02_chia_schema.sql, 09_anh_dai_dien.sql, 18_avatar_ngau_nhien.sql, 29_tao_cv.sql, 30_tim_ung_vien.sql; entity trong services/identity-service -->
+<!-- NGUON: backend/init-scripts/microservice/schema.sql, 09_anh_dai_dien.sql, 18_avatar_ngau_nhien.sql, 29_tao_cv.sql, 30_tim_ung_vien.sql; entity trong backend/identity-service -->

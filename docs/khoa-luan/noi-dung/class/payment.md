@@ -36,4 +36,4 @@ Bảng: Đặc tả thực thể Payment
 
 Ghi chú: CHECK chk_payments_job_fee, giao dịch job_fee bắt buộc có job_id và tier. Chỉ mục idx_payments_job (job_id), idx_payments_company (company_id, created_at DESC), idx_payments_company_kind (company_id, kind, status).
 
-<!-- NGUON: services/payment-service/.../payment/Payment.java, PaymentService.java, PaymentGateway.java; database/microservice/05_thanh_toan.sql, 22_tach_thanh_toan.sql, 31_mo_khoa_xem_ho_so.sql -->
+<!-- NGUON: backend/payment-service/.../payment/Payment.java, PaymentService.java, PaymentGateway.java; backend/init-scripts/microservice/05_thanh_toan.sql, 22_tach_thanh_toan.sql, 31_mo_khoa_xem_ho_so.sql -->

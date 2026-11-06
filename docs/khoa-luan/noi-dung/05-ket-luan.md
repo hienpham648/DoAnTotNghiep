@@ -26,7 +26,7 @@ Bảng: Đối chiếu kết quả với chuẩn đầu ra của đề tài
 
 Ngoài các yêu cầu trên, hệ thống còn có nhắn tin giữa sinh viên và nhà tuyển dụng, đánh giá của nhà tuyển dụng về sinh viên sau khi làm việc (một chiều) kèm các cơ chế hạn chế đánh giá sai sự thật (đánh giá thấp phải có ảnh minh chứng, sinh viên phản hồi và báo cáo đánh giá), báo xấu tin tuyển dụng, góp ý của nhà tuyển dụng và email thông báo.
 
-Về kiểm thử, nhóm đã viết các script Python gọi API qua Gateway (thư mục `services/kiem-thu/`) cho từng nhóm chức năng và đã chạy trong quá trình phát triển. Kết quả chi tiết được trình bày ở phần kiểm thử của báo cáo.
+Về kiểm thử, nhóm đã viết các script Python gọi API qua Gateway (thư mục `backend/tests/`) cho từng nhóm chức năng và đã chạy trong quá trình phát triển. Kết quả chi tiết được trình bày ở phần kiểm thử của báo cáo.
 
 ## Hạn chế
 
@@ -82,4 +82,4 @@ Các nguồn dưới đây là tài liệu chính thức của công nghệ đư
 20. Caddy. (n.d.). *Caddy documentation*. https://caddyserver.com/docs/
 21. Jones, M., Bradley, J., & Sakimura, N. (2015). *JSON Web Token (JWT)*, RFC 7519. Internet Engineering Task Force. https://www.rfc-editor.org/rfc/rfc7519
 
-<!-- NGUON: docs/00-tong-quan.md (chuẩn đầu ra, mục "Hệ thống chốt cho báo cáo"); docs/04-microservice.md mục 11 (hạn chế đã biết); docs/07-trien-khai.md (hạn chế); web/src/lib/chat.ts (chu kỳ hỏi định kỳ); services/identity-service/src/main/resources/application.yml; services/kiem-thu/ ; không có thư mục src/test trong services -->
+<!-- NGUON: docs/00-tong-quan.md (chuẩn đầu ra, mục "Hệ thống chốt cho báo cáo"); docs/04-microservice.md mục 11 (hạn chế đã biết); docs/07-trien-khai.md (hạn chế); frontend/src/lib/chat.ts (chu kỳ hỏi định kỳ); backend/identity-service/src/main/resources/application.yml; backend/tests/ ; không có thư mục src/test trong services -->

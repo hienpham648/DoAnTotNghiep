@@ -19,4 +19,4 @@ Ràng buộc và chỉ mục quan trọng:
 - reviews: UNIQUE (direction, work_id) (uq_reviews_work), CHECK rating từ 1 đến 5, CHECK hai tiêu chí từ 1 đến 5 (chk_reviews_criteria), CHECK đúng một trong application_id, pick_id khác NULL, CHECK direction thuộc to_student hoặc to_employer.
 - Khóa ngoại: works.company_id, works.student_id, reviews.company_id, reviews.student_id, reviews.work_id, đều ON DELETE CASCADE.
 
-<!-- NGUON: database/microservice/23_tach_danh_gia.sql, 26_danh_gia_cong_bang.sql, 33_minh_chung_danh_gia_thap.sql; entity trong services/review-service -->
+<!-- NGUON: backend/init-scripts/microservice/23_tach_danh_gia.sql, 26_danh_gia_cong_bang.sql, 33_minh_chung_danh_gia_thap.sql; entity trong backend/review-service -->

@@ -32,7 +32,7 @@ Ràng buộc và chỉ mục quan trọng:
 - saved_jobs: khóa chính (student_id, job_id), cả hai khóa ngoại đều ON DELETE CASCADE.
 - companies: UNIQUE (tax_code), chỉ mục idx_companies_verification, idx_companies_city. Bản sao đã bỏ hai ràng buộc kiểm tra chéo cột (chk_company_verified, chk_company_rejected), bản gốc ở identity-service vẫn giữ.
 
-<!-- NGUON: database/05_jobs.sql, 08_job_location.sql, 14_cities.sql, 01_schema.sql; database/microservice/02_chia_schema.sql, 03_hinh_thuc_lam_viec.sql, 05_thanh_toan.sql, 08_yeu_cau_cv.sql, 13_luot_xem.sql, 14_sua_tin.sql; entity trong services/recruitment-service/.../job, user -->
+<!-- NGUON: backend/init-scripts/microservice/schema.sql, 08_job_location.sql, 14_cities.sql, 01_schema.sql; backend/init-scripts/microservice/schema.sql, 03_hinh_thuc_lam_viec.sql, 05_thanh_toan.sql, 08_yeu_cau_cv.sql, 13_luot_xem.sql, 14_sua_tin.sql; entity trong backend/recruitment-service/.../job, user -->
 
 #### Ứng tuyển và hồ sơ sinh viên
 
@@ -58,7 +58,7 @@ Ràng buộc và chỉ mục quan trọng:
 - student_profiles: CHECK study_year từ 1 đến 7 (chk_student_year), khóa ngoại city tới cities(name) ON UPDATE CASCADE, cột searchable do identity-service tính sẵn qua sự kiện.
 - student_skills: khóa chính (student_id, skill_id), cả hai khóa ngoại ON DELETE CASCADE, chỉ mục idx_student_skills_skill. skills: chỉ mục duy nhất uq_skills_name trên lower(name).
 
-<!-- NGUON: database/05_jobs.sql, 01_schema.sql, 09_cv_files.sql; database/microservice/25_phong_van.sql, 32_rut_ho_so.sql, 30_tim_ung_vien.sql; entity Application, StudentProfile, Skill trong services/recruitment-service -->
+<!-- NGUON: backend/init-scripts/microservice/schema.sql, 01_schema.sql, 09_cv_files.sql; backend/init-scripts/microservice/25_phong_van.sql, 32_rut_ho_so.sql, 30_tim_ung_vien.sql; entity Application, StudentProfile, Skill trong backend/recruitment-service -->
 
 #### Gợi ý việc làm và tìm ứng viên
 
@@ -87,4 +87,4 @@ Ràng buộc và chỉ mục quan trọng:
 - candidate_invites: UNIQUE (job_id, student_id), mỗi sinh viên được mời vào một tin một lần, ba khóa ngoại ON DELETE CASCADE, chỉ mục idx_candidate_invites_student (student_id, created_at DESC).
 - candidate_passes: UNIQUE (payment_id) để nhận trùng sự kiện thanh toán không tạo hai gói, chỉ mục idx_candidate_passes_company (company_id, expires_at DESC), expires_at bằng starts_at cộng 24 giờ.
 
-<!-- NGUON: database/microservice/27_goi_y_viec_lam.sql, 28_goi_y_ai.sql, 30_tim_ung_vien.sql, 31_mo_khoa_xem_ho_so.sql; services/recruitment-service/.../student/JobPreferences.java, JobInteractions.java, JobEmbeddings.java, candidate/CandidateService.java, CandidatePasses.java -->
+<!-- NGUON: backend/init-scripts/microservice/27_goi_y_viec_lam.sql, 28_goi_y_ai.sql, 30_tim_ung_vien.sql, 31_mo_khoa_xem_ho_so.sql; backend/recruitment-service/.../student/JobPreferences.java, JobInteractions.java, JobEmbeddings.java, candidate/CandidateService.java, CandidatePasses.java -->

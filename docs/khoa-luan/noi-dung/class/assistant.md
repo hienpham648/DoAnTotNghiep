@@ -6,4 +6,4 @@ assistant-service là trợ lý AI cho sinh viên và nhà tuyển dụng, khôn
 
 ![Sơ đồ lớp của assistant-service](hinh/class-assistant)
 
-<!-- NGUON: services/assistant-service/src/main/java/vn/viecsv/assistant/AssistantController.java, AssistantService.java, AiClient.java, GeminiClient.java, AssistantTools.java, AssistantProperties.java, RecruitmentClient.java -->
+<!-- NGUON: backend/assistant-service/src/main/java/vn/viecsv/assistant/AssistantController.java, AssistantService.java, AiClient.java, GeminiClient.java, AssistantTools.java, AssistantProperties.java, RecruitmentClient.java -->

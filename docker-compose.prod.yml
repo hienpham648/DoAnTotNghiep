@@ -73,28 +73,28 @@ services:
       - redis-data:/data
 
   eureka:
-    build: { context: ./services, args: { SERVICE: discovery-server } }
-    image: viecsv/discovery-server
+    build: { context: ./backend, args: { SERVICE: eureka-server } }
+    image: viecsv/eureka-server
     restart: unless-stopped
     environment: { JAVA_OPTS: -Xmx192m, TZ: Asia/Ho_Chi_Minh }
 
   # ---------------------------------------------------------------- dịch vụ
   api-gateway:
     <<: *java
-    build: { context: ./services, args: { SERVICE: api-gateway } }
+    build: { context: ./backend, args: { SERVICE: api-gateway } }
     image: viecsv/api-gateway
     environment: { <<: *env, JAVA_OPTS: -Xmx256m }
 
   identity-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: identity-service } }
+    build: { context: ./backend, args: { SERVICE: identity-service } }
     image: viecsv/identity-service
     environment: { <<: *env, JAVA_OPTS: -Xmx300m }
     volumes: [./deploy/uploads:/data/uploads]
 
   recruitment-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: recruitment-service } }
+    build: { context: ./backend, args: { SERVICE: recruitment-service } }
     image: viecsv/recruitment-service
     environment:
       <<: *env
@@ -104,13 +104,13 @@ services:
 
   chat-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: chat-service } }
+    build: { context: ./backend, args: { SERVICE: chat-service } }
     image: viecsv/chat-service
     environment: { <<: *env, JAVA_OPTS: -Xmx256m }
 
   notification-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: notification-service } }
+    build: { context: ./backend, args: { SERVICE: notification-service } }
     image: viecsv/notification-service
     environment:
       <<: *env
@@ -120,7 +120,7 @@ services:
 
   payment-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: payment-service } }
+    build: { context: ./backend, args: { SERVICE: payment-service } }
     image: viecsv/payment-service
     environment:
       <<: *env
@@ -131,20 +131,20 @@ services:
 
   review-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: review-service } }
+    build: { context: ./backend, args: { SERVICE: review-service } }
     image: viecsv/review-service
     environment: { <<: *env, JAVA_OPTS: -Xmx256m }
     volumes: [./deploy/uploads:/data/uploads]
 
   moderation-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: moderation-service } }
+    build: { context: ./backend, args: { SERVICE: moderation-service } }
     image: viecsv/moderation-service
     environment: { <<: *env, JAVA_OPTS: -Xmx256m }
 
   assistant-service:
     <<: *java
-    build: { context: ./services, args: { SERVICE: assistant-service } }
+    build: { context: ./backend, args: { SERVICE: assistant-service } }
     image: viecsv/assistant-service
     environment:
       <<: *env
@@ -153,7 +153,7 @@ services:
 
   # ---------------------------------------------------------------- web (Caddy: file tĩnh + chuyển /api sang Gateway + HTTPS)
   web:
-    build: { context: ./web }
+    build: { context: ./frontend }
     image: viecsv/web
     restart: unless-stopped
     depends_on: [api-gateway]

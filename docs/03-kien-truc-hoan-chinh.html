@@ -280,7 +280,7 @@
       <rect x="672" y="548" width="140" height="100" rx="8" class="box"/>
       <text x="742" y="572" text-anchor="middle" class="t-card">review · 8086</text>
       <text x="742" y="593" text-anchor="middle" class="t-sub">Lần làm việc</text>
-      <text x="742" y="611" text-anchor="middle" class="t-sub">Đánh giá hai chiều</text>
+      <text x="742" y="611" text-anchor="middle" class="t-sub">Đánh giá sinh viên</text>
       <text x="742" y="629" text-anchor="middle" class="t-sub">Báo cáo kèm ảnh</text>
       <rect x="824" y="548" width="140" height="100" rx="8" class="box"/>
       <text x="894" y="572" text-anchor="middle" class="t-card">moderation · 8087</text>
@@ -445,8 +445,8 @@
       <h2>Việc cần làm để tách web sang Vercel</h2>
       <ol>
         <li>Có tên miền, tạo hai tên: web trỏ về Vercel, <code>api</code> trỏ về IP cố định (Elastic IP) của máy EC2.</li>
-        <li>Tạo dự án Vercel từ repo GitHub, thư mục gốc là <code>web</code>. Thêm <code>web/vercel.json</code>: <code>/api/*</code> chuyển tới <code>https://api.&lt;tên miền&gt;/api/*</code>; mọi đường dẫn khác trả <code>index.html</code> (cho React Router).</li>
-        <li>Sửa <code>web/Caddyfile</code>: Caddy chỉ còn chuyển <code>/api</code>, bỏ phần phục vụ file web; bỏ bước build web khỏi <code>docker-compose.prod.yml</code>.</li>
+        <li>Tạo dự án Vercel từ repo GitHub, thư mục gốc là <code>web</code>. Thêm <code>frontend/vercel.json</code>: <code>/api/*</code> chuyển tới <code>https://api.&lt;tên miền&gt;/api/*</code>; mọi đường dẫn khác trả <code>index.html</code> (cho React Router).</li>
+        <li>Sửa <code>frontend/Caddyfile</code>: Caddy chỉ còn chuyển <code>/api</code>, bỏ phần phục vụ file web; bỏ bước build web khỏi <code>docker-compose.prod.yml</code>.</li>
         <li>File <code>.env</code>: <code>SITE_ADDRESS=api.&lt;tên miền&gt;</code>, <code>WEB_URL</code> là địa chỉ web trên Vercel (dùng cho liên kết trong email).</li>
         <li>payOS: webhook là <code>https://api.&lt;tên miền&gt;/api/payments/payos/webhook</code>.</li>
         <li>Tường lửa AWS (Security Group): mở cổng 80 và 443; cổng 22 (SSH) chỉ cho IP của nhóm.</li>

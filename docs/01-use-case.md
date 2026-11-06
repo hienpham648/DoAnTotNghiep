@@ -111,7 +111,7 @@ Quản trị viên cũng dùng UC04.1, UC04.2, UC04.3, UC05.1.
 
 Ghi chú:
 - Việc phải đăng nhập là **tiền điều kiện**, ghi trong đặc tả từng use case, không vẽ «include» Đăng nhập.
-- UC13.3 là tiền điều kiện của UC06.1: nhà tuyển dụng xác nhận hoàn thành công việc thì hai bên mới đánh giá nhau được.
+- UC13.3 là tiền điều kiện của UC06.1: nhà tuyển dụng xác nhận hoàn thành công việc (hoặc 14 ngày sau khi nhận) thì mới đánh giá được sinh viên. Từ 02/11/2026 đánh giá chỉ có một chiều.
 - UC16.1 (duyệt) là tiền điều kiện của UC12.2: tin được duyệt rồi mới thanh toán; tin thường đầu tiên của mỗi tài khoản được miễn phí.
 - Trang hướng dẫn sử dụng trên web là trang nội dung tĩnh, không tính là use case.
 

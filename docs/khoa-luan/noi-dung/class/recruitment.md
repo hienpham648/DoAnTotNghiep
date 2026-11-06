@@ -63,7 +63,7 @@ Bảng: Đặc tả thực thể Job
 
 Phương thức chính: `isOpen(today)` (đã duyệt và còn hạn nộp), `isPaidFor()` (đã trả phí hoặc dùng lượt miễn phí), `update(...)`, `approve(adminId, now)`, `awaitPayment(adminId, now)`, `markPaid(now)`, `reject(adminId, reason, now)`, `resubmit()`, `close()`.
 
-<!-- NGUON: services/recruitment-service/.../job/Job.java, JobEnums.java; database/05_jobs.sql, 08_job_location.sql, 14_cities.sql; database/microservice/03, 05, 08, 13, 14 -->
+<!-- NGUON: backend/recruitment-service/.../job/Job.java, JobEnums.java; backend/init-scripts/microservice/schema.sql, 08_job_location.sql, 14_cities.sql; backend/init-scripts/microservice/03, 05, 08, 13, 14 -->
 
 ##### Thực thể Application (bảng applications)
 
@@ -90,7 +90,7 @@ Bảng: Đặc tả thực thể Application
 
 Ghi chú: chỉ mục duy nhất từng phần uq_applications_active (job_id, student_id) khi status khác cancelled, nên một sinh viên không có hai đơn đang hiệu lực vào cùng một tin nhưng được nộp lại sau khi rút. Còn cột employer_done_at là phần còn lại của lần xác nhận làm xong trước khi tách review-service và không còn được mã sử dụng. Phương thức chính: `review(decision, feedback, now)`, `cancel(reason, now)`, `markViewed(now)`, `changeStage(stage, now)`, `markInterviewInvited(now)`.
 
-<!-- NGUON: services/recruitment-service/.../job/Application.java; database/05_jobs.sql, 09_cv_files.sql; database/microservice/25_phong_van.sql, 32_rut_ho_so.sql -->
+<!-- NGUON: backend/recruitment-service/.../job/Application.java; backend/init-scripts/microservice/schema.sql, 09_cv_files.sql; backend/init-scripts/microservice/25_phong_van.sql, 32_rut_ho_so.sql -->
 
 ##### Thực thể SavedJob (bảng saved_jobs)
 
@@ -102,7 +102,7 @@ Ghi chú: chỉ mục duy nhất từng phần uq_applications_active (job_id, s
 
 Bảng: Đặc tả thực thể SavedJob
 
-<!-- NGUON: services/recruitment-service/.../job/SavedJob.java; database/05_jobs.sql -->
+<!-- NGUON: backend/recruitment-service/.../job/SavedJob.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể Category (bảng categories)
 
@@ -116,7 +116,7 @@ Bảng: Đặc tả thực thể Category
 
 Ghi chú: ngành nghề đang có tin dùng thì không xóa được (jobs.category_id không có ON DELETE), chỉ đổi tên (`rename(name)`).
 
-<!-- NGUON: services/recruitment-service/.../job/Category.java; database/05_jobs.sql -->
+<!-- NGUON: backend/recruitment-service/.../job/Category.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể City (bảng cities)
 
@@ -131,7 +131,7 @@ Bảng: Đặc tả thực thể City
 
 Ghi chú: jobs.city, companies.city, student_profiles.city có khóa ngoại tới cities(name) với ON UPDATE CASCADE, nên đổi tên thành phố thì mọi bản ghi đổi theo. Mỗi thay đổi danh mục phát sự kiện `recruitment.city` để identity-service và các dịch vụ khác cập nhật bản sao.
 
-<!-- NGUON: services/recruitment-service/.../job/City.java; database/14_cities.sql; database/microservice/07_dia_diem.sql -->
+<!-- NGUON: backend/recruitment-service/.../job/City.java; backend/init-scripts/microservice/schema.sql; backend/init-scripts/microservice/07_dia_diem.sql -->
 
 ##### Thực thể StudentProfile (bảng student_profiles, bản sao)
 
@@ -158,7 +158,7 @@ Bảng: Đặc tả thực thể StudentProfile
 
 Ghi chú: bản sao chỉ được cập nhật bởi `ReplicaConsumer` khi nhận sự kiện `identity.student`. Phương thức `missingForApplying()` trả về danh sách mục còn thiếu (số điện thoại, trường, ngành học, năm học, thành phố đang ở) để chặn ứng tuyển khi hồ sơ chưa đủ (mã `PROFILE_INCOMPLETE`). Bảng student_availabilities còn tồn tại nhưng không còn được sử dụng.
 
-<!-- NGUON: services/recruitment-service/.../user/StudentProfile.java, replica/ReplicaConsumer.java; database/01_schema.sql, 09_cv_files.sql; database/microservice/02_chia_schema.sql, 30_tim_ung_vien.sql -->
+<!-- NGUON: backend/recruitment-service/.../user/StudentProfile.java, replica/ReplicaConsumer.java; backend/init-scripts/microservice/schema.sql, 09_cv_files.sql; backend/init-scripts/microservice/schema.sql, 30_tim_ung_vien.sql -->
 
 ##### Thực thể Skill (bảng skills)
 
@@ -169,7 +169,7 @@ Ghi chú: bản sao chỉ được cập nhật bởi `ReplicaConsumer` khi nh�
 
 Bảng: Đặc tả thực thể Skill
 
-<!-- NGUON: services/recruitment-service/.../user/Skill.java; database/01_schema.sql -->
+<!-- NGUON: backend/recruitment-service/.../user/Skill.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể Company (bảng companies, bản sao)
 
@@ -198,7 +198,7 @@ Bảng: Đặc tả thực thể Company
 
 Ghi chú: bản sao cập nhật bằng `sync(...)` khi nhận sự kiện `identity.company`. Phương thức `isProfileComplete()` kiểm tra đủ mã số thuế, địa chỉ, thành phố, người phụ trách, số điện thoại.
 
-<!-- NGUON: services/recruitment-service/.../user/Company.java, VerificationStatus.java; database/01_schema.sql, 07_company_contact.sql; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/recruitment-service/.../user/Company.java, VerificationStatus.java; backend/init-scripts/microservice/schema.sql, 07_company_contact.sql; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể JobPreference (bảng job_preferences)
 
@@ -210,7 +210,7 @@ Ghi chú: bản sao cập nhật bằng `sync(...)` khi nhận sự kiện `iden
 
 Bảng: Đặc tả thực thể JobPreference
 
-<!-- NGUON: services/recruitment-service/.../student/JobPreferences.java; database/microservice/27_goi_y_viec_lam.sql, 28_goi_y_ai.sql -->
+<!-- NGUON: backend/recruitment-service/.../student/JobPreferences.java; backend/init-scripts/microservice/27_goi_y_viec_lam.sql, 28_goi_y_ai.sql -->
 
 ##### Thực thể JobInteraction (bảng job_interactions)
 
@@ -227,7 +227,7 @@ Bảng: Đặc tả thực thể JobInteraction
 
 Ghi chú: chỉ mục idx_job_interactions_kind (kind, first_at) phục vụ thống kê chất lượng gợi ý.
 
-<!-- NGUON: services/recruitment-service/.../student/JobInteractions.java; database/microservice/27_goi_y_viec_lam.sql -->
+<!-- NGUON: backend/recruitment-service/.../student/JobInteractions.java; backend/init-scripts/microservice/27_goi_y_viec_lam.sql -->
 
 ##### Thực thể JobEmbedding (bảng job_embeddings)
 
@@ -241,7 +241,7 @@ Ghi chú: chỉ mục idx_job_interactions_kind (kind, first_at) phục vụ th�
 
 Bảng: Đặc tả thực thể JobEmbedding
 
-<!-- NGUON: services/recruitment-service/.../student/JobEmbeddings.java, GeminiEmbeddings.java; database/microservice/28_goi_y_ai.sql -->
+<!-- NGUON: backend/recruitment-service/.../student/JobEmbeddings.java, GeminiEmbeddings.java; backend/init-scripts/microservice/28_goi_y_ai.sql -->
 
 ##### Thực thể StudentEmbedding (bảng student_embeddings)
 
@@ -255,7 +255,7 @@ Bảng: Đặc tả thực thể JobEmbedding
 
 Bảng: Đặc tả thực thể StudentEmbedding
 
-<!-- NGUON: services/recruitment-service/.../student/JobEmbeddings.java; database/microservice/28_goi_y_ai.sql -->
+<!-- NGUON: backend/recruitment-service/.../student/JobEmbeddings.java; backend/init-scripts/microservice/28_goi_y_ai.sql -->
 
 ##### Thực thể CandidateView (bảng candidate_views)
 
@@ -270,7 +270,7 @@ Bảng: Đặc tả thực thể CandidateView
 
 Ghi chú: chỉ mục idx_candidate_views_student (student_id, viewed_at DESC) phục vụ mục Lượt xem hồ sơ của sinh viên. Số hồ sơ mở mới mỗi ngày (giới hạn 10) được đếm bằng Redis, không lưu ở bảng này.
 
-<!-- NGUON: services/recruitment-service/.../candidate/CandidateService.java; database/microservice/30_tim_ung_vien.sql -->
+<!-- NGUON: backend/recruitment-service/.../candidate/CandidateService.java; backend/init-scripts/microservice/30_tim_ung_vien.sql -->
 
 ##### Thực thể CandidateInvite (bảng candidate_invites)
 
@@ -286,7 +286,7 @@ Bảng: Đặc tả thực thể CandidateInvite
 
 Ghi chú: UNIQUE (job_id, student_id), mỗi sinh viên được mời vào một tin một lần. Mỗi nhà tuyển dụng gửi tối đa 30 lời mời mỗi ngày (mã `INVITE_LIMIT`). Chỉ mục idx_candidate_invites_student (student_id, created_at DESC).
 
-<!-- NGUON: services/recruitment-service/.../candidate/CandidateService.java; database/microservice/30_tim_ung_vien.sql -->
+<!-- NGUON: backend/recruitment-service/.../candidate/CandidateService.java; backend/init-scripts/microservice/30_tim_ung_vien.sql -->
 
 ##### Thực thể CandidatePass (bảng candidate_passes)
 
@@ -303,4 +303,4 @@ Bảng: Đặc tả thực thể CandidatePass
 
 Ghi chú: chỉ mục idx_candidate_passes_company (company_id, expires_at DESC). Gói được ghi khi nhận sự kiện `payment.paid` loại candidate_pass từ payment-service (lớp `PaymentEventConsumer`), phí 10.000 đ.
 
-<!-- NGUON: services/recruitment-service/.../candidate/CandidatePasses.java, billing/PaymentEventConsumer.java; database/microservice/31_mo_khoa_xem_ho_so.sql -->
+<!-- NGUON: backend/recruitment-service/.../candidate/CandidatePasses.java, billing/PaymentEventConsumer.java; backend/init-scripts/microservice/31_mo_khoa_xem_ho_so.sql -->

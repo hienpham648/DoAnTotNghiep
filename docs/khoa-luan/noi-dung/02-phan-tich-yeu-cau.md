@@ -162,7 +162,7 @@ Xem thống kê, báo cáo (UC041).
 | BR09 | Đổi mật khẩu | Mật khẩu mới phải khác mật khẩu hiện tại. Đổi mật khẩu hoặc đặt lại mật khẩu thì các phiên ở thiết bị khác bị đăng xuất |
 | BR10 | Chống dò mật khẩu | API đăng nhập, đăng ký, gửi và xác thực OTP, quên mật khẩu bị giới hạn theo địa chỉ IP: cấp lại 1 yêu cầu mỗi giây, tối đa 10 yêu cầu dồn dập. Vượt thì trả mã 429 |
 
-<!-- NGUON: services/identity-service/src/main/resources/application.yml (otp, jwt); identity-service/.../auth/AuthDtos.java; AuthService.java (dòng 89-95, 187-198, 233-234, 293); PasswordResetTokens.java (TTL); SessionService.java (dòng 135-138); services/api-gateway/src/main/resources/application.yml (route auth-sensitive) -->
+<!-- NGUON: backend/identity-service/src/main/resources/application.yml (otp, jwt); identity-service/.../auth/AuthDtos.java; AuthService.java (dòng 89-95, 187-198, 233-234, 293); PasswordResetTokens.java (TTL); SessionService.java (dòng 135-138); backend/api-gateway/src/main/resources/application.yml (route auth-sensitive) -->
 
 ##### Quy tắc phiên đăng nhập và phân quyền
 
@@ -175,7 +175,7 @@ Xem thống kê, báo cáo (UC041).
 | BR15 | Kênh giải trình | Chỉ tài khoản đang bị khóa mới được nhắn tin cho quản trị viên. Tài khoản bình thường gọi API này nhận lỗi 403 (mã SUPPORT_CLOSED) |
 | BR16 | Kích thước file | CV tối đa 5 MB và phải đúng định dạng PDF. Ảnh đại diện nhận JPG, PNG, WebP tối đa 2 MB. Kiểu file được kiểm tra bằng các byte đầu của file |
 
-<!-- NGUON: services/identity-service/src/main/resources/application.yml (jwt); services/api-gateway/.../SecurityConfig.java (dòng 44-66); identity-service/.../admin/AdminUserService.java (MIN_LOCK_REASON); chat-service/.../support/SupportService.java (SUPPORT_CLOSED); identity-service/.../profile/CvService.java, AvatarService.java (MAX_BYTES) -->
+<!-- NGUON: backend/identity-service/src/main/resources/application.yml (jwt); backend/api-gateway/.../SecurityConfig.java (dòng 44-66); identity-service/.../admin/AdminUserService.java (MIN_LOCK_REASON); chat-service/.../support/SupportService.java (SUPPORT_CLOSED); identity-service/.../profile/CvService.java, AvatarService.java (MAX_BYTES) -->
 
 #### Quy tắc về hồ sơ và xác minh
 
@@ -189,7 +189,7 @@ Xem thống kê, báo cáo (UC041).
 | BR22 | Cho phép tìm thấy hồ sơ | Hồ sơ sinh viên mặc định cho phép nhà tuyển dụng tìm thấy. Sinh viên tắt được bất cứ lúc nào. Hồ sơ chưa đủ mục bắt buộc hoặc tài khoản bị khóa thì không hiện |
 | BR23 | Tạo CV trực tuyến | Có 3 mẫu CV. Mỗi mục nhiều dòng (học vấn, kinh nghiệm, hoạt động, chứng chỉ) tối đa 12 dòng, tối đa 30 kỹ năng. Chữ người dùng nhập được thoát ký tự HTML trước khi dựng PDF |
 
-<!-- NGUON: services/identity-service/.../user/StudentProfile.java (missingForApplying); user/Company.java (missingForVerification, updateProfile); profile/ProfileDtos.java (dòng 77, regex mã số thuế); profile/CompanyProfileService.java (dòng 44-45); recruitment-service/.../employer/EmployerService.java (dòng 160-165); identity-service/.../cvbuilder/CvContent.java -->
+<!-- NGUON: backend/identity-service/.../user/StudentProfile.java (missingForApplying); user/Company.java (missingForVerification, updateProfile); profile/ProfileDtos.java (dòng 77, regex mã số thuế); profile/CompanyProfileService.java (dòng 44-45); recruitment-service/.../employer/EmployerService.java (dòng 160-165); identity-service/.../cvbuilder/CvContent.java -->
 
 #### Quy tắc về tin tuyển dụng và thanh toán
 
@@ -208,7 +208,7 @@ Xem thống kê, báo cáo (UC041).
 | BR32 | Đóng tin | Chỉ đóng được tin đang tuyển hoặc đang chờ thanh toán |
 | BR33 | Lượt xem tin | Một người xem lại cùng tin trong 30 phút chỉ tính một lượt. Chủ tin và quản trị viên xem không tính |
 
-<!-- NGUON: services/recruitment-service/.../employer/EmployerDtos.java (dòng 54-93); EmployerService.java (dòng 160-232, 258-261, 366-375); job/JobEnums.java; job/JobViews.java (WINDOW) -->
+<!-- NGUON: backend/recruitment-service/.../employer/EmployerDtos.java (dòng 54-93); EmployerService.java (dòng 160-232, 258-261, 366-375); job/JobEnums.java; job/JobViews.java (WINDOW) -->
 
 ##### Quy tắc phí đăng tin và thanh toán
 
@@ -221,7 +221,7 @@ Xem thống kê, báo cáo (UC041).
 | BR38 | Không trả tiền cho tin đã đóng | Đóng hoặc đổi loại tin đang chờ thanh toán thì mã thanh toán đang chờ bị hủy ở payOS |
 | BR39 | Thứ tự hiển thị | Kết quả tìm việc xếp tin tuyển gấp, rồi tin nổi bật, rồi tin thường. Tin mới đăng đã trả phí hoặc dùng lượt miễn phí được duyệt lại thì hiển thị ngay, không thu phí lần nữa |
 
-<!-- NGUON: services/recruitment-service/.../job/JobEnums.java (JobTier); admin/AdminService.java (approveJob, dòng 118-143); payment-service/.../payment/PaymentService.java (LINK_TTL, dòng 250); employer/EmployerService.java (dòng 195-233) -->
+<!-- NGUON: backend/recruitment-service/.../job/JobEnums.java (JobTier); admin/AdminService.java (approveJob, dòng 118-143); payment-service/.../payment/PaymentService.java (LINK_TTL, dòng 250); employer/EmployerService.java (dòng 195-233) -->
 
 #### Quy tắc về ứng tuyển và xử lý hồ sơ
 
@@ -237,7 +237,7 @@ Xem thống kê, báo cáo (UC041).
 | BR47 | Rút hồ sơ | Chỉ rút hồ sơ chưa có kết quả và phải nêu lý do. Mỗi tin chỉ rút một lần, nộp lại thì không rút nữa (mã WITHDRAW_LIMIT). Rút xong nhà tuyển dụng được báo kèm lý do |
 | BR48 | Nhắn tin theo đơn | Sinh viên nhắn được sau khi nộp hồ sơ. Nhà tuyển dụng nhắn được sau khi nhận hồ sơ. Đơn đã rút thì sinh viên không nhắn được nữa. Một tin nhắn tối đa 2000 ký tự |
 
-<!-- NGUON: services/recruitment-service/.../student/StudentService.java (apply, cancel, dòng 61-130); employer/EmployerService.java (review, dòng 310-330); employer/ApplicationStageService.java (STAGES, INVITE_GAP, dòng 88-102); chat-service/.../chat/ChatService.java (dòng 81-91); chat/ChatDtos.java -->
+<!-- NGUON: backend/recruitment-service/.../student/StudentService.java (apply, cancel, dòng 61-130); employer/EmployerService.java (review, dòng 310-330); employer/ApplicationStageService.java (STAGES, INVITE_GAP, dòng 88-102); chat-service/.../chat/ChatService.java (dòng 81-91); chat/ChatDtos.java -->
 
 #### Quy tắc về tìm ứng viên
 
@@ -249,7 +249,7 @@ Xem thống kê, báo cáo (UC041).
 | BR52 | Lời mời ứng tuyển | Mỗi sinh viên được mời vào một tin một lần (ALREADY_INVITED). Không mời vào tin sinh viên đã ứng tuyển (ALREADY_APPLIED) hoặc tin không còn nhận. Tối đa 30 lời mời mỗi ngày (INVITE_LIMIT) |
 | BR53 | Điều kiện của nhà tuyển dụng | Chỉ nhà tuyển dụng đã xác minh mới dùng mục Tìm ứng viên. CV của ứng viên chỉ mở được sau khi đã mở hồ sơ |
 
-<!-- NGUON: services/recruitment-service/.../candidate/CandidateService.java (DAILY_VIEWS, DAILY_INVITES, dòng 231-244, 296-319); candidate/CandidatePasses.java (PRICE, LENGTH); payment-service/.../payment/Payment.java (Kind) -->
+<!-- NGUON: backend/recruitment-service/.../candidate/CandidateService.java (DAILY_VIEWS, DAILY_INVITES, dòng 231-244, 296-319); candidate/CandidatePasses.java (PRICE, LENGTH); payment-service/.../payment/Payment.java (Kind) -->
 
 #### Quy tắc về đánh giá
 
@@ -266,7 +266,7 @@ Xem thống kê, báo cáo (UC041).
 | BR62 | Báo cáo đánh giá | Sinh viên báo cáo đánh giá sai với nội dung 10 đến 1000 ký tự, kèm tối đa 3 ảnh. Chỉ báo cáo được đánh giá từ 3 sao trở xuống (mã REPORT_NOT_ALLOWED nếu từ 4 sao). Mỗi đánh giá báo cáo một lần. Quản trị viên gỡ hoặc giữ lại, đánh giá bị gỡ không còn hiển thị và không tính điểm |
 | BR63 | Điểm đánh giá | Điểm trung bình tính trên các đánh giá đang hiển thị, kể cả khi chỉ có một đánh giá. Đánh giá về sinh viên chỉ chính sinh viên, nhà tuyển dụng và quản trị viên xem được |
 
-<!-- NGUON: services/review-service/.../work/Work.java (AUTO_DONE_AFTER, REVIEW_WINDOW); review/ReviewService.java (dòng 60-90, 148-154, 243-274, 305-313, 360-377, 445-465); review/ReviewVisibility.java -->
+<!-- NGUON: backend/review-service/.../work/Work.java (AUTO_DONE_AFTER, REVIEW_WINDOW); review/ReviewService.java (dòng 60-90, 148-154, 243-274, 305-313, 360-377, 445-465); review/ReviewVisibility.java -->
 
 #### Quy tắc về báo xấu, góp ý và danh mục
 
@@ -277,7 +277,7 @@ Xem thống kê, báo cáo (UC041).
 | BR66 | Góp ý của nhà tuyển dụng | Nội dung góp ý từ 10 đến 1000 ký tự, tên đề xuất tối đa 100 ký tự. Mỗi tài khoản có tối đa 5 góp ý đang chờ xử lý |
 | BR67 | Danh mục ngành nghề, địa điểm | Tên danh mục không trùng. Ngành nghề hoặc địa điểm đang được tin hoặc hồ sơ sử dụng thì không xóa được, chỉ đổi tên. Góp ý được tiếp nhận thì mục mới vào danh mục ngay |
 
-<!-- NGUON: services/moderation-service/.../report/ReportService.java (dòng 34-43, 82); feedback/FeedbackService.java (MAX_PENDING, dòng 37-50); database/microservice/04_bao_xau.sql (uq_job_reports_job_reporter) -->
+<!-- NGUON: backend/moderation-service/.../report/ReportService.java (dòng 34-43, 82); feedback/FeedbackService.java (MAX_PENDING, dòng 37-50); backend/init-scripts/microservice/04_bao_xau.sql (uq_job_reports_job_reporter) -->
 
 #### Quy tắc về trợ lý AI và gợi ý việc làm
 
@@ -289,7 +289,7 @@ Xem thống kê, báo cáo (UC041).
 | BR71 | Cách chấm điểm gợi ý | Điểm gợi ý gồm hợp ngành 50, cùng thành phố 30, đúng ca 20. Không gợi ý tin khác thành phố, đã ứng tuyển, đã đánh dấu 'Không quan tâm', hết hạn hoặc đủ người |
 | BR72 | Dự phòng của AI | Khi Gemini lỗi hoặc hết hạn mức, phần so khớp ngành tự quay về bảng từ khóa ngành học và kỹ năng để trang gợi ý vẫn chạy |
 
-<!-- NGUON: services/assistant-service/.../AssistantService.java (limit, CONVERSATION_TTL); AssistantController.java (Size max 1000); assistant-service/src/main/resources/application.yml (daily-limit); api-gateway application.yml (route assistant); recruitment-service/.../student/RecommendationService.java; GeminiEmbeddings.java -->
+<!-- NGUON: backend/assistant-service/.../AssistantService.java (limit, CONVERSATION_TTL); AssistantController.java (Size max 1000); assistant-service/src/main/resources/application.yml (daily-limit); api-gateway application.yml (route assistant); recruitment-service/.../student/RecommendationService.java; GeminiEmbeddings.java -->
 
 ## Yêu cầu chức năng / phi chức năng của ứng dụng
 
@@ -379,7 +379,7 @@ Bảng: Yêu cầu chức năng của quản trị viên
 
 Yêu cầu: các trang chính phản hồi đủ nhanh khi dùng thực tế. Hiện trạng: các danh sách dài được phân trang (mỗi trang 10 dòng, kích thước trang tối đa 100), các danh sách chung của cả hệ thống được phân trang ở máy chủ. Redis dùng để đếm giới hạn yêu cầu, đếm lượt xem và hạn mức trong ngày. Yêu cầu tính vector Gemini cho gợi ý việc làm chạy ngầm, mở trang gợi ý không gọi Gemini. Nhóm chưa thực hiện bài đo tải chính thức nên báo cáo này không công bố số liệu thời gian phản hồi hay số người dùng đồng thời.
 
-<!-- NGUON: services/common-lib/.../web/Paging.java (MAX_SIZE); recruitment-service/.../student/GeminiEmbeddings.java, RecommendationService.java; docs/04-microservice.md mục 7 -->
+<!-- NGUON: backend/common-lib/.../web/Paging.java (MAX_SIZE); recruitment-service/.../student/GeminiEmbeddings.java, RecommendationService.java; docs/04-microservice.md mục 7 -->
 
 #### Bảo mật
 
@@ -393,7 +393,7 @@ Bảo vệ dữ liệu: đường dẫn nội bộ /internal/** giữa các dị
 
 Toàn vẹn dữ liệu: dùng transaction, ràng buộc UNIQUE (ví dụ mỗi sinh viên báo một tin một lần) và khóa bản ghi khi nhận ứng viên có giới hạn số lượng.
 
-<!-- NGUON: services/api-gateway/.../SecurityConfig.java; ResilienceConfig.java; application.yml; identity-service/.../auth/SessionService.java; docs/04-microservice.md mục 6; moderation-service/database/microservice/04_bao_xau.sql; recruitment-service/.../employer/EmployerService.java (findByIdForUpdate) -->
+<!-- NGUON: backend/api-gateway/.../SecurityConfig.java; ResilienceConfig.java; application.yml; identity-service/.../auth/SessionService.java; docs/04-microservice.md mục 6; moderation-service/database/microservice/04_bao_xau.sql; recruitment-service/.../employer/EmployerService.java (findByIdForUpdate) -->
 
 #### Tin cậy và khả dụng
 
@@ -405,7 +405,7 @@ Dự phòng dịch vụ ngoài: khi Gemini lỗi, phần gợi ý quay về bả
 
 Sao lưu: có script sao lưu database và thư mục file tải lên (deploy/sao_luu.sh, giữ 14 bản). Hiện sao lưu lưu trên cùng máy chủ, sao lưu ra ngoài máy là việc dự kiến làm sau.
 
-<!-- NGUON: services/api-gateway/.../ResilienceConfig.java (dòng 55-70); common-lib/.../client/InternalClient.java; docs/04-microservice.md mục 4, 7; deploy/sao_luu.sh; docs/00-tong-quan.md -->
+<!-- NGUON: backend/api-gateway/.../ResilienceConfig.java (dòng 55-70); common-lib/.../client/InternalClient.java; docs/04-microservice.md mục 4, 7; deploy/sao_luu.sh; docs/00-tong-quan.md -->
 
 #### Khả dụng đa thiết bị và tương thích
 
@@ -413,9 +413,9 @@ Giao diện web React dùng Tailwind CSS, bố cục co giãn trên máy tính, 
 
 #### Bảo trì và vận hành
 
-Mỗi dịch vụ là một module Maven độc lập, dùng chung thư viện common-lib (lỗi API, cấu hình bảo mật, sự kiện, lưu file, gọi nội bộ). Cấu trúc database do script SQL trong thư mục database/microservice tạo ra, Hibernate không tự sửa cấu trúc. Hệ thống đóng gói bằng Docker: một Dockerfile dùng chung cho các dịch vụ Java và docker-compose.prod.yml chạy 14 container (PostgreSQL, Kafka, Redis, Eureka, API Gateway, 8 dịch vụ và web). Mỗi dịch vụ có điểm kiểm tra sức khỏe (health). Hiện chưa có giám sát tập trung, chỉ có health check của từng dịch vụ và log của container.
+Mỗi dịch vụ là một module Maven độc lập, dùng chung thư viện common-lib (lỗi API, cấu hình bảo mật, sự kiện, lưu file, gọi nội bộ). Cấu trúc database do script SQL trong thư mục backend/init-scripts/microservice tạo ra, Hibernate không tự sửa cấu trúc. Hệ thống đóng gói bằng Docker: một Dockerfile dùng chung cho các dịch vụ Java và docker-compose.prod.yml chạy 14 container (PostgreSQL, Kafka, Redis, Eureka, API Gateway, 8 dịch vụ và web). Mỗi dịch vụ có điểm kiểm tra sức khỏe (health). Hiện chưa có giám sát tập trung, chỉ có health check của từng dịch vụ và log của container.
 
-<!-- NGUON: docker-compose.prod.yml; services/Dockerfile; services/identity-service/src/main/resources/application.yml (ddl-auto none, management); web/package.json; docs/00-tong-quan.md -->
+<!-- NGUON: docker-compose.prod.yml; backend/Dockerfile; backend/identity-service/src/main/resources/application.yml (ddl-auto none, management); frontend/package.json; docs/00-tong-quan.md -->
 
 ## Các chức năng chính cho ứng dụng (mục tiêu của ứng dụng)
 
@@ -458,7 +458,7 @@ Một máy chủ PostgreSQL 18 với database viecsv, mỗi dịch vụ sở h�
 
 Giao tiếp bất đồng bộ giữa các dịch vụ dùng Apache Kafka (các chủ đề như identity.user, identity.student, identity.company, recruitment.city, recruitment.work, payment.paid, notification.requested, email.requested). Giao tiếp đồng bộ dùng REST nội bộ qua lớp InternalClient (hỏi Eureka, có thời gian chờ và ngắt mạch). Dịch vụ bên ngoài gồm Brevo (email), payOS (thanh toán VietQR), Google Gemini (trợ lý AI và so khớp ngữ nghĩa) và OpenStreetMap, Photon (bản đồ). Web được phục vụ bằng Caddy, tự lấy HTTPS khi có tên miền và chuyển các yêu cầu /api tới API Gateway.
 
-<!-- NGUON: docs/04-microservice.md mục 1-5; docker-compose.prod.yml; web/package.json; services/pom.xml -->
+<!-- NGUON: docs/04-microservice.md mục 1-5; docker-compose.prod.yml; frontend/package.json; backend/pom.xml -->
 
 ### Công nghệ áp dụng
 
@@ -478,7 +478,7 @@ PostgreSQL 18, Redis 7, Apache Kafka 3.9, Docker và Docker Compose (14 containe
 
 Giao diện gọi REST dạng JSON qua API Gateway với tiền tố /api, kèm tiêu đề Bearer JWT. Các lỗi nghiệp vụ trả về mã lỗi và thông báo tiếng Việt chuẩn hóa từ lớp xử lý lỗi dùng chung ở common-lib.
 
-<!-- NGUON: services/pom.xml (spring-boot-starter-parent 4.0.8, spring-cloud.version 2025.1.3, java.version 21); services/*/pom.xml; web/package.json; docker-compose.prod.yml (postgres:18-alpine, redis:7-alpine, apache/kafka:3.9.1) -->
+<!-- NGUON: backend/pom.xml (spring-boot-starter-parent 4.0.8, spring-cloud.version 2025.1.3, java.version 21); backend/*/pom.xml; frontend/package.json; docker-compose.prod.yml (postgres:18-alpine, redis:7-alpine, apache/kafka:3.9.1) -->
 
 ### Tính năng kỹ thuật nổi bật
 
@@ -517,4 +517,4 @@ Sơ đồ phân cấp chức năng gồm nhóm chức năng chung và ba nhóm t
 
 ![Sơ đồ chức năng của hệ thống](hinh/chuc-nang-phan-cap)
 
-<!-- NGUON: docs/khoa-luan/hinh/chuc-nang-phan-cap.json; HUONG-DAN-AGENT.md mục 3 (danh sách use case); web/src/pages/** -->
+<!-- NGUON: docs/khoa-luan/hinh/chuc-nang-phan-cap.json; HUONG-DAN-AGENT.md mục 3 (danh sách use case); frontend/src/pages/** -->

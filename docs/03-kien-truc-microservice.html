@@ -162,7 +162,7 @@
   <header>
     <div class="eyebrow">Đồ án tốt nghiệp · Thiết kế hệ thống</div>
     <h1>Sơ đồ kiến trúc Microservices + Event-Driven</h1>
-    <p class="sub">Backend gồm 8 dịch vụ nghiệp vụ đứng sau API Gateway, báo sự kiện cho nhau qua Kafka. Bên trong mỗi dịch vụ vẫn phân lớp Controller → Service → Repository. Sơ đồ vẽ theo mã nguồn trong thư mục <code>services/</code>.</p>
+    <p class="sub">Backend gồm 8 dịch vụ nghiệp vụ đứng sau API Gateway, báo sự kiện cho nhau qua Kafka. Bên trong mỗi dịch vụ vẫn phân lớp Controller → Service → Repository. Sơ đồ vẽ theo mã nguồn trong thư mục <code>backend/</code>.</p>
     <span class="status">Cập nhật 27/10/2026: đúng với hệ thống hiện tại, chạy bằng Docker Compose (14 container) trên một máy chủ</span>
   </header>
 
@@ -289,7 +289,7 @@
       <text x="512" y="523" text-anchor="middle" class="t-title" style="font-size:13px">review · 8086</text>
       <text x="444" y="544" class="t-sub" style="font-size:11.5px">Lần làm việc,</text>
       <text x="444" y="561" class="t-sub" style="font-size:11.5px">xác nhận làm xong</text>
-      <text x="444" y="578" class="t-sub" style="font-size:11.5px">Đánh giá hai chiều</text>
+      <text x="444" y="578" class="t-sub" style="font-size:11.5px">Đánh giá sinh viên</text>
       <text x="444" y="595" class="t-sub" style="font-size:11.5px">Báo cáo kèm ảnh</text>
 
       <rect x="620" y="500" width="160" height="112" rx="8" class="box"/>
@@ -411,7 +411,7 @@
         <li><b>chat:</b> nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa.</li>
         <li><b>notification:</b> chỉ nhận sự kiện, tạo thông báo ở cái chuông và gửi email (OTP, việc quan trọng). Là nơi duy nhất gọi Brevo.</li>
         <li><b>payment:</b> phí đăng tin và gói mở khóa xem hồ sơ 24 giờ qua payOS, lịch sử giao dịch, doanh thu. Tiền về thì phát <code>payment.paid</code>: recruitment cho tin hiển thị, hoặc ghi gói mở khóa.</li>
-        <li><b>review:</b> lần làm việc (nhận từ sự kiện <code>recruitment.work</code>), xác nhận làm xong, đánh giá hai chiều, báo cáo đánh giá.</li>
+        <li><b>review:</b> lần làm việc (nhận từ sự kiện <code>recruitment.work</code>), xác nhận làm xong, nhà tuyển dụng đánh giá sinh viên (một chiều), sinh viên báo cáo đánh giá sai.</li>
         <li><b>moderation:</b> báo xấu tin, góp ý của nhà tuyển dụng; gỡ tin, thêm danh mục bằng cách nhờ recruitment.</li>
         <li><b>assistant:</b> trợ lý AI, gửi câu hỏi cho Gemini; khi AI cần dữ liệu thì hỏi recruitment. Không có database.</li>
         <li><b>Kafka:</b> identity báo thay đổi tài khoản và hồ sơ để các dịch vụ khác giữ bản sao; recruitment báo danh mục thành phố và lần làm việc mới; payment báo đã thanh toán; mọi dịch vụ gửi yêu cầu thông báo cho notification.</li>

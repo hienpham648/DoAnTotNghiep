@@ -37,7 +37,7 @@ Bảng: Đặc tả thực thể User
 
 Ghi chú: ràng buộc UNIQUE (id, role) (uq_users_id_role) để các bảng hồ sơ tham chiếu kèm vai trò. Chỉ mục idx_users_role_status (role, status).
 
-<!-- NGUON: services/identity-service/.../user/User.java; database/01_schema.sql; database/15_chat_lock.sql; database/microservice/09_anh_dai_dien.sql; 18_avatar_ngau_nhien.sql -->
+<!-- NGUON: backend/identity-service/.../user/User.java; backend/init-scripts/microservice/schema.sql; backend/init-scripts/microservice/09_anh_dai_dien.sql; 18_avatar_ngau_nhien.sql -->
 
 ##### Thực thể StudentProfile (bảng student_profiles)
 
@@ -63,7 +63,7 @@ Bảng: Đặc tả thực thể StudentProfile
 
 Ghi chú: bảng còn hai cột không ánh xạ trong mã là gender (kiểu gender) và avatar_url. Kỹ năng lưu ở bảng student_skills, lịch rảnh ở student_availabilities.
 
-<!-- NGUON: services/identity-service/.../user/StudentProfile.java; database/01_schema.sql; 09_cv_files.sql; 14_cities.sql; database/microservice/30_tim_ung_vien.sql -->
+<!-- NGUON: backend/identity-service/.../user/StudentProfile.java; backend/init-scripts/microservice/schema.sql; backend/init-scripts/microservice/30_tim_ung_vien.sql -->
 
 ##### Thực thể Company (bảng companies)
 
@@ -92,7 +92,7 @@ Bảng: Đặc tả thực thể Company
 
 Ghi chú: cột logo_url có trong bảng nhưng không ánh xạ trong mã.
 
-<!-- NGUON: services/identity-service/.../user/Company.java; database/01_schema.sql; 07_company_contact.sql; 14_cities.sql -->
+<!-- NGUON: backend/identity-service/.../user/Company.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể AdminProfile (bảng admin_profiles)
 
@@ -106,7 +106,7 @@ Ghi chú: cột logo_url có trong bảng nhưng không ánh xạ trong mã.
 
 Bảng: Đặc tả thực thể AdminProfile
 
-<!-- NGUON: services/identity-service/.../user/AdminProfile.java; database/01_schema.sql -->
+<!-- NGUON: backend/identity-service/.../user/AdminProfile.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể Skill (bảng skills)
 
@@ -119,7 +119,7 @@ Bảng: Đặc tả thực thể Skill
 
 Quan hệ nhiều-nhiều với sinh viên qua bảng nối student_skills (student_id, skill_id), khóa chính kép, cả hai cột đều ON DELETE CASCADE.
 
-<!-- NGUON: services/identity-service/.../user/Skill.java; StudentProfile.java; database/01_schema.sql -->
+<!-- NGUON: backend/identity-service/.../user/Skill.java; StudentProfile.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể Availability (bảng student_availabilities)
 
@@ -133,7 +133,7 @@ Bảng: Đặc tả thực thể Availability
 
 Ghi chú: lớp nhúng (`@Embeddable`) còn được ánh xạ nhưng hệ thống hiện không dùng lịch rảnh trong hồ sơ.
 
-<!-- NGUON: services/identity-service/.../user/Availability.java; database/01_schema.sql -->
+<!-- NGUON: backend/identity-service/.../user/Availability.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể City (bảng cities)
 
@@ -148,7 +148,7 @@ Bảng: Đặc tả thực thể City
 
 Ghi chú: đây là bản sao của danh mục do recruitment-service quản lý, được cập nhật khi nhận sự kiện Kafka `recruitment.city` (lớp `CityConsumer`).
 
-<!-- NGUON: services/identity-service/.../user/City.java; events/CityConsumer.java; database/14_cities.sql; database/microservice/07_dia_diem.sql -->
+<!-- NGUON: backend/identity-service/.../user/City.java; events/CityConsumer.java; backend/init-scripts/microservice/schema.sql; backend/init-scripts/microservice/07_dia_diem.sql -->
 
 ##### Thực thể EmailOtp (bảng email_otps)
 
@@ -167,7 +167,7 @@ Bảng: Đặc tả thực thể EmailOtp
 
 Ghi chú: chỉ mục idx_email_otps_user_purpose (user_id, purpose, created_at DESC).
 
-<!-- NGUON: services/identity-service/.../auth/EmailOtp.java; database/03_auth.sql -->
+<!-- NGUON: backend/identity-service/.../auth/EmailOtp.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể RefreshToken (bảng refresh_tokens)
 
@@ -182,7 +182,7 @@ Ghi chú: chỉ mục idx_email_otps_user_purpose (user_id, purpose, created_at 
 
 Bảng: Đặc tả thực thể RefreshToken
 
-<!-- NGUON: services/identity-service/.../auth/RefreshToken.java; database/04_refresh_tokens.sql -->
+<!-- NGUON: backend/identity-service/.../auth/RefreshToken.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Bản nháp CV (bảng cv_drafts)
 
@@ -197,7 +197,7 @@ Bảng này không có lớp `@Entity`, lớp `CvDrafts` đọc và ghi bằng `
 
 Bảng: Đặc tả bảng cv_drafts
 
-<!-- NGUON: services/identity-service/.../cvbuilder/CvDrafts.java, CvContent.java; database/microservice/29_tao_cv.sql -->
+<!-- NGUON: backend/identity-service/.../cvbuilder/CvDrafts.java, CvContent.java; backend/init-scripts/microservice/29_tao_cv.sql -->
 
 ##### Các kiểu liệt kê
 
@@ -211,4 +211,4 @@ Bảng: Đặc tả bảng cv_drafts
 
 Bảng: Các kiểu liệt kê của identity-service
 
-<!-- NGUON: services/identity-service/.../user/UserRole.java, UserStatus.java, VerificationStatus.java, WorkShift.java; auth/OtpPurpose.java -->
+<!-- NGUON: backend/identity-service/.../user/UserRole.java, UserStatus.java, VerificationStatus.java, WorkShift.java; auth/OtpPurpose.java -->

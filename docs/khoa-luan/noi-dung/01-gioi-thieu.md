@@ -234,4 +234,4 @@ Các hạng mục sau nằm ngoài phạm vi hiện tại, chỉ được nhắc
 
 Bảng: Các định nghĩa, thuật ngữ và từ viết tắt
 
-<!-- NGUON: docs/00-tong-quan.md (mục "Hệ thống chốt cho báo cáo"); services/identity-service/src/main/resources/application.yml (access-token-minutes 15, refresh-token-days 7, OTP expiry-minutes 5); services/recruitment-service/.../candidate/CandidateService.java (CANDIDATE_VIEW_LIMIT, INVITE_LIMIT); services/assistant-service/.../GeminiClient.java và application.yml (gemini-3.5-flash-lite). Bảng so sánh nền tảng dựa trên quan sát chung của nhóm, chưa kiểm chứng bằng tìm kiếm web: các ô "Không rõ" là chưa xác nhận. -->
+<!-- NGUON: docs/00-tong-quan.md (mục "Hệ thống chốt cho báo cáo"); backend/identity-service/src/main/resources/application.yml (access-token-minutes 15, refresh-token-days 7, OTP expiry-minutes 5); backend/recruitment-service/.../candidate/CandidateService.java (CANDIDATE_VIEW_LIMIT, INVITE_LIMIT); backend/assistant-service/.../GeminiClient.java và application.yml (gemini-3.5-flash-lite). Bảng so sánh nền tảng dựa trên quan sát chung của nhóm, chưa kiểm chứng bằng tìm kiếm web: các ô "Không rõ" là chưa xác nhận. -->

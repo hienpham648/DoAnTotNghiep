@@ -18,4 +18,4 @@ Ràng buộc và chỉ mục quan trọng:
 - email_settings: khóa chính user_id, khóa ngoại tới users(id) ON DELETE CASCADE.
 - users: CHECK role thuộc student, employer, admin.
 
-<!-- NGUON: database/13_notifications.sql; database/microservice/15_email_thong_bao.sql, 20_tach_thong_bao_chat.sql; entity trong services/notification-service -->
+<!-- NGUON: backend/init-scripts/microservice/schema.sql; backend/init-scripts/microservice/15_email_thong_bao.sql, 20_tach_thong_bao_chat.sql; entity trong backend/notification-service -->

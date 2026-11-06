@@ -25,7 +25,7 @@ Bảng: Đặc tả thực thể Notification
 
 Ghi chú: chỉ mục idx_notifications_user (user_id, id DESC) và chỉ mục một phần idx_notifications_unread (user_id) WHERE read_at IS NULL.
 
-<!-- NGUON: services/notification-service/.../notification/Notification.java; database/13_notifications.sql; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/notification-service/.../notification/Notification.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể EmailSetting (bảng email_settings)
 
@@ -39,7 +39,7 @@ Bảng: Đặc tả thực thể EmailSetting
 
 Ghi chú: chưa có dòng cho một người thì coi là có nhận email.
 
-<!-- NGUON: services/notification-service/.../notification/EmailSetting.java; database/microservice/15_email_thong_bao.sql, 20_tach_thong_bao_chat.sql -->
+<!-- NGUON: backend/notification-service/.../notification/EmailSetting.java; backend/init-scripts/microservice/15_email_thong_bao.sql, 20_tach_thong_bao_chat.sql -->
 
 ##### Bản sao User (bảng users)
 
@@ -52,4 +52,4 @@ Ghi chú: chưa có dòng cho một người thì coi là có nhận email.
 
 Bảng: Đặc tả thực thể User (bản sao)
 
-<!-- NGUON: services/notification-service/.../user/User.java; database/microservice/20_tach_thong_bao_chat.sql -->
+<!-- NGUON: backend/notification-service/.../user/User.java; backend/init-scripts/microservice/20_tach_thong_bao_chat.sql -->

@@ -106,7 +106,7 @@ Phong cách theo đồ án mẫu (Visual Paradigm): hộp xanh dương nhạt `#
 - Đoạn văn thường; danh sách gạch đầu dòng `- `; danh sách số `1. `; **đậm** `**…**`; *nghiêng* `*…*`.
 - Bảng: bảng Markdown `| a | b |` kèm dòng phân cách `|---|---|`. Dòng ngay sau bảng bắt đầu bằng `Bảng: <chú thích>` là chú thích của bảng (tự đánh số "Bảng n:").
 - Hình: `![Sơ đồ activity use case đăng ký tài khoản](hinh/UC001-activity)` đặt riêng một dòng; tên trong ngoặc tròn là tên file không đuôi trong `hinh/png/` (hoặc `anh/<tên>` cho ảnh chụp). Chú thích hình (trong ngoặc vuông) tự thành "Hình n: …" dưới ảnh.
-- Chú thích nguồn cho người kiểm tra, không in ra Word: `<!-- NGUON: services/identity-service/.../AuthController.java; web/src/pages/auth/RegisterPage.tsx -->` đặt cuối mỗi use case / mỗi thực thể.
+- Chú thích nguồn cho người kiểm tra, không in ra Word: `<!-- NGUON: backend/identity-service/.../AuthController.java; frontend/src/pages/auth/RegisterPage.tsx -->` đặt cuối mỗi use case / mỗi thực thể.
 - Không dùng emoji, không dùng HTML khác ngoài chú thích nguồn.
 
 ## Cấu trúc mỗi use case (`noi-dung/uc/UCxxx.md`), mẫu đồ án mẫu trang 80–84

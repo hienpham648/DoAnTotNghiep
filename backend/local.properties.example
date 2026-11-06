@@ -9,6 +9,14 @@ spring.datasource.password=
 app.mail.brevo-api-key=
 app.mail.from-email=
 
-# Khóa bí mật ký token đăng nhập (JWT), tối thiểu 32 ký tự, chuỗi ngẫu nhiên bất kỳ.
+# Khóa bí mật ký token đăng nhập (JWT), tối thiểu 32 ký tự, chuỗi ngẫu nhiên bất kỳ. Không chia sẻ.
 # Tạo nhanh: node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 app.jwt.secret=
+
+# payOS (thanh toan phi dang tin): lay 3 khoa o my.payos.vn > Kenh thanh toan, dan vao sau dau =
+app.payment.payos.client-id=
+app.payment.payos.api-key=
+app.payment.payos.checksum-key=
+
+# Trợ lý AI: khóa API của Gemini, lấy ở https://aistudio.google.com (Get API key)
+app.ai.gemini.api-key=

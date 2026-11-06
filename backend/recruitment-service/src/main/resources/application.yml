@@ -1,0 +1,70 @@
+# Cấu hình recruitment-service. Mật khẩu database và khóa JWT KHÔNG ghi ở đây,
+# mà ghi trong backend/local.properties.
+spring:
+  application:
+    name: recruitment-service
+  config:
+    import: optional:file:../local.properties,optional:file:./local.properties
+  datasource:
+    # Mỗi dịch vụ một schema trong database viecsv; dịch vụ này chỉ đọc ghi schema recruitment
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv}?currentSchema=recruitment
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    hikari:
+      # Database không trả lời trong 5 giây thì báo lỗi ngay, không để yêu cầu treo
+      connection-timeout: 5000
+      maximum-pool-size: 8
+  jpa:
+    # Bảng do script trong thư mục backend/init-scripts/ tạo, Hibernate không tự sửa cấu trúc
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 1s
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      # Sự kiện chỉ tính là đã gửi khi Kafka xác nhận đã ghi
+      acks: all
+      properties:
+        # Kafka không trả lời thì không giữ luồng xử lý yêu cầu quá 2 giây
+        max.block.ms: 2000
+    consumer:
+      group-id: recruitment-service
+      # Lần đầu chạy thì đọc sự kiện từ đầu topic, để dựng lại đủ bản sao hồ sơ
+      auto-offset-reset: earliest
+
+server:
+  port: ${SERVER_PORT:8082}
+
+app:
+  storage:
+    # Kho lưu file dùng chung của các dịch vụ (CV). Tương đối so với thư mục chạy dịch vụ.
+    dir: ${STORAGE_DIR:../uploads}
+  jwt:
+    # Khóa bí mật kiểm tra token, đặt trong backend/local.properties (app.jwt.secret), tối thiểu 32 ký tự
+    secret: ${JWT_SECRET:}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    # Lấy lại danh bạ mỗi 5 giây để nhanh biết bản dịch vụ nào vừa bật / tắt (dịch vụ này gọi dịch vụ khác)
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    # Báo "còn sống" mỗi 5 giây; quá 15 giây không báo thì Eureka gỡ bản này khỏi danh bạ
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

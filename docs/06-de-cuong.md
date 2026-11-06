@@ -27,7 +27,7 @@ Hệ thống có thu phí đăng tin bằng thanh toán trực tuyến, có tr�
 - Nhà tuyển dụng quản lý danh sách ứng viên, duyệt và phản hồi hồ sơ, theo dõi quá trình tuyển dụng.
 - Sinh viên đăng tin tìm việc kèm CV để nhà tuyển dụng chủ động liên hệ; nhà tuyển dụng chốt ứng viên từ tin tìm việc.
 - Nhắn tin giữa sinh viên và nhà tuyển dụng.
-- Đánh giá hai chiều sau khi làm việc; báo cáo đánh giá sai sự thật kèm ảnh minh chứng.
+- Nhà tuyển dụng đánh giá sinh viên sau khi làm việc, sinh viên báo cáo đánh giá sai sự thật kèm ảnh minh chứng.
 - Báo cáo tin tuyển dụng vi phạm; nhà tuyển dụng gửi góp ý, đề xuất ngành nghề và địa điểm mới.
 - Nhận thông báo trên web và qua email khi hồ sơ được duyệt, có ứng viên mới, tin được duyệt…
 - Quản trị người dùng, xác minh nhà tuyển dụng, khóa tài khoản, quản lý danh mục ngành nghề và địa điểm.
@@ -86,7 +86,7 @@ Người dùng chưa đăng nhập. Quyền hạn:
 
 - Đăng ký tài khoản sinh viên hoặc nhà tuyển dụng.
 - Đăng nhập hệ thống.
-- Xem và tìm kiếm tin tuyển dụng, tìm việc gần vị trí, xem trang doanh nghiệp và đánh giá về doanh nghiệp.
+- Xem và tìm kiếm tin tuyển dụng, tìm việc gần vị trí, xem trang doanh nghiệp.
 - Xem tin tìm việc của sinh viên.
 - Xem trang hướng dẫn sử dụng.
 
@@ -99,7 +99,7 @@ Người tìm việc làm bán thời gian. Quyền hạn:
 - Ứng tuyển, hủy ứng tuyển, theo dõi trạng thái hồ sơ.
 - Đăng, sửa, đóng tin tìm việc kèm CV.
 - Nhắn tin với nhà tuyển dụng.
-- Đánh giá nhà tuyển dụng sau khi làm việc; báo cáo đánh giá sai sự thật về mình.
+- Xem đánh giá của nhà tuyển dụng về mình sau khi làm việc, phản hồi, báo cáo đánh giá từ 3 sao trở xuống nếu sai sự thật.
 - Báo cáo tin tuyển dụng vi phạm.
 - Hỏi đáp với trợ lý AI.
 - Nhận thông báo trên web và qua email.
@@ -114,7 +114,7 @@ Doanh nghiệp, cửa hàng cần tuyển người. Quyền hạn:
 - Xem tin tìm việc của sinh viên, chốt ứng viên.
 - Theo dõi quá trình tuyển dụng (lượt xem, số hồ sơ, tiến độ từng tin).
 - Nhắn tin với sinh viên.
-- Xác nhận sinh viên đã hoàn thành công việc, đánh giá sinh viên; báo cáo đánh giá sai sự thật về mình.
+- Xác nhận sinh viên đã hoàn thành công việc, đánh giá sinh viên.
 - Gửi góp ý, đề xuất ngành nghề và địa điểm mới cho quản trị viên.
 - Hỏi đáp với trợ lý AI.
 - Nhận thông báo trên web và qua email.
@@ -157,7 +157,7 @@ Người quản lý toàn bộ hệ thống. Quyền hạn:
 - UC-JO03 - Đóng tin: Nhà tuyển dụng ngừng tuyển.
 - UC-JO04 - Tìm kiếm, lọc việc làm: Theo từ khóa, ngành nghề, khu vực, hình thức, yêu cầu CV, loại tin, mức lương; sắp xếp theo mới nhất hoặc sắp hết hạn; tin tuyển gấp và nổi bật xếp trước; kết quả chia trang.
 - UC-JO05 - Việc gần tôi: Tìm việc trong bán kính 1-20 km quanh vị trí hiện tại hoặc một điểm chọn trên bản đồ, sắp gần nhất trước.
-- UC-JO06 - Xem chi tiết tin: Mô tả, yêu cầu, quyền lợi, bản đồ và nút chỉ đường, việc làm tương tự, điểm đánh giá của doanh nghiệp.
+- UC-JO06 - Xem chi tiết tin: Mô tả, yêu cầu, quyền lợi, bản đồ và nút chỉ đường, việc làm tương tự.
 - UC-JO07 - Lưu việc làm: Lưu tin để xem lại.
 - UC-JO08 - Ẩn tin đủ người, tin hết hạn: Tin đã nhận đủ số lượng hoặc quá hạn nộp không còn hiện ở danh sách, không nhận thêm hồ sơ.
 
@@ -197,9 +197,9 @@ Người quản lý toàn bộ hệ thống. Quyền hạn:
 
 ### 8. Chức năng đánh giá
 
-- UC-RV01 - Xác nhận hoàn thành công việc: Nhà tuyển dụng xác nhận sinh viên đã làm xong; từ lúc đó hai bên mới đánh giá được nhau.
-- UC-RV02 - Đánh giá hai chiều: Chấm 1-5 sao kèm nhận xét. Đánh giá về doanh nghiệp hiển thị công khai và không ghi tên sinh viên viết; đánh giá về sinh viên do nhà tuyển dụng và quản trị viên xem.
-- UC-RV03 - Báo cáo đánh giá sai sự thật: Người bị đánh giá gửi tường thuật và tối đa 3 ảnh minh chứng. Ảnh chỉ quản trị viên xem được.
+- UC-RV01 - Xác nhận hoàn thành công việc: Nhà tuyển dụng xác nhận sinh viên đã làm xong (không xác nhận thì 14 ngày sau khi nhận tự coi là xong), từ lúc đó đánh giá được sinh viên.
+- UC-RV02 - Đánh giá sinh viên sau khi làm việc: nhà tuyển dụng chấm 1-5 sao kèm nhận xét (chấm 1-2 sao phải có lý do và ảnh minh chứng). Đánh giá chỉ có một chiều, sinh viên không đánh giá nhà tuyển dụng. Đánh giá về sinh viên do chính sinh viên đó, nhà tuyển dụng và quản trị viên xem.
+- UC-RV03 - Báo cáo đánh giá sai sự thật: Sinh viên báo cáo đánh giá từ 3 sao trở xuống, gửi tường thuật và tối đa 3 ảnh minh chứng. Ảnh chỉ quản trị viên xem được.
 - UC-RV04 - Xử lý đánh giá bị báo cáo: Quản trị viên gỡ đánh giá hoặc giữ lại kèm ghi chú; hai bên được báo kết quả.
 
 ### 9. Chức năng kiểm duyệt và an toàn

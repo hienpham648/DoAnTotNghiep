@@ -1,7 +1,0 @@
-# Không đưa vào ảnh Docker: file đã build, khóa bí mật, file người dùng tải lên, kiểm thử, log
-**/target/
-local.properties
-uploads/
-logs/
-kiem-thu/
-**/*.log

@@ -15,8 +15,8 @@ Trình duyệt ──HTTPS──> Caddy (web) ──/api──> API Gateway ─�
 | File | Việc |
 |---|---|
 | `docker-compose.prod.yml` | Toàn bộ hệ thống, mỗi dịch vụ một container, giới hạn bộ nhớ Java theo từng dịch vụ |
-| `services/Dockerfile` | Ảnh Docker dùng chung cho 10 dịch vụ Java (build một lần, mỗi dịch vụ lấy jar của mình) |
-| `web/Dockerfile`, `web/Caddyfile` | Build React và máy chủ web Caddy |
+| `backend/Dockerfile` | Ảnh Docker dùng chung cho 10 dịch vụ Java (build một lần, mỗi dịch vụ lấy jar của mình) |
+| `frontend/Dockerfile`, `frontend/Caddyfile` | Build React và máy chủ web Caddy |
 | `.env.example` | Mẫu khóa bí mật, tên miền; chép thành `.env` (không đưa lên Git) |
 | `deploy/xuat_du_lieu.sh` | Chạy trên máy phát triển: xuất database và file tải lên |
 | `deploy/nap_du_lieu.sh` | Chạy trên máy chủ: nạp database lần đầu |
@@ -49,7 +49,7 @@ Từ máy phát triển (Git Bash), thay `IP` bằng địa chỉ máy chủ:
 ```
 scp -r deploy/backups deploy/uploads root@IP:/opt/viecsv/deploy/
 ```
-Trên máy chủ, tạo file `.env` từ mẫu rồi điền giá trị (lấy từ `services/local.properties`):
+Trên máy chủ, tạo file `.env` từ mẫu rồi điền giá trị (lấy từ `backend/local.properties`):
 ```
 cp .env.example .env
 nano .env
@@ -84,9 +84,9 @@ Nên tải bản sao lưu về máy khác định kỳ (máy chủ hỏng thì b
 cd /opt/viecsv && git pull
 docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 ```
-Script database mới (`database/microservice/3x_…sql`) phải chạy tay trước khi bật bản mới:
+Script database mới (`backend/init-scripts/microservice/3x_…sql`) phải chạy tay trước khi bật bản mới:
 ```
-docker compose -f docker-compose.prod.yml exec -T postgres psql -U postgres -d viecsv < database/microservice/<file>.sql
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U postgres -d viecsv < backend/init-scripts/microservice/<file>.sql
 ```
 
 ## Chạy thử trên máy phát triển

@@ -25,7 +25,7 @@ Bảng: Đặc tả thực thể Conversation
 
 Ghi chú: UNIQUE (student_id, company_id) (uq_conversations_pair), mỗi cặp sinh viên và nhà tuyển dụng một cuộc trò chuyện.
 
-<!-- NGUON: services/chat-service/.../chat/Conversation.java; database/11_chat.sql -->
+<!-- NGUON: backend/chat-service/.../chat/Conversation.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể ChatMessage (bảng messages)
 
@@ -41,7 +41,7 @@ Bảng: Đặc tả thực thể ChatMessage
 
 Ghi chú: chỉ mục idx_messages_conversation (conversation_id, id).
 
-<!-- NGUON: services/chat-service/.../chat/ChatMessage.java; database/11_chat.sql; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/chat-service/.../chat/ChatMessage.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể SupportThread (bảng support_threads)
 
@@ -56,7 +56,7 @@ Ghi chú: chỉ mục idx_messages_conversation (conversation_id, id).
 
 Bảng: Đặc tả thực thể SupportThread
 
-<!-- NGUON: services/chat-service/.../support/SupportThread.java; database/12_support.sql -->
+<!-- NGUON: backend/chat-service/.../support/SupportThread.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Thực thể SupportMessage (bảng support_messages)
 
@@ -73,7 +73,7 @@ Bảng: Đặc tả thực thể SupportMessage
 
 Ghi chú: chỉ mục idx_support_messages_thread (thread_id, id).
 
-<!-- NGUON: services/chat-service/.../support/SupportMessage.java; database/12_support.sql; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/chat-service/.../support/SupportMessage.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Bản sao User (bảng users)
 
@@ -91,7 +91,7 @@ Bảng: Đặc tả thực thể User (bản sao)
 
 Ghi chú: bảng được tạo từ bản sao cấu trúc của schema gốc nên còn các cột khác (email_verified_at, last_login_at, locked_at, locked_by, chat_locked_by, avatar_key, created_at, updated_at...) mà lớp Java không ánh xạ. Cột password_hash đã bị xóa.
 
-<!-- NGUON: services/chat-service/.../user/User.java; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/chat-service/.../user/User.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Bản sao StudentProfile (bảng student_profiles)
 
@@ -106,7 +106,7 @@ Bảng: Đặc tả thực thể StudentProfile (bản sao)
 
 Ghi chú: các cột còn lại của bảng (phone, city, cv_url...) không được ánh xạ. Bảng giữ khóa ngoại (user_id, role) tới users(id, role).
 
-<!-- NGUON: services/chat-service/.../user/StudentProfile.java; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/chat-service/.../user/StudentProfile.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Bản sao Company (bảng companies)
 
@@ -118,7 +118,7 @@ Ghi chú: các cột còn lại của bảng (phone, city, cv_url...) không đ�
 
 Bảng: Đặc tả thực thể Company (bản sao)
 
-<!-- NGUON: services/chat-service/.../user/Company.java; database/microservice/02_chia_schema.sql -->
+<!-- NGUON: backend/chat-service/.../user/Company.java; backend/init-scripts/microservice/schema.sql -->
 
 ##### Bản sao AdminProfile (bảng admin_profiles)
 
@@ -129,4 +129,4 @@ Bảng: Đặc tả thực thể Company (bản sao)
 
 Bảng: Đặc tả thực thể AdminProfile (bản sao)
 
-<!-- NGUON: services/chat-service/.../user/AdminProfile.java -->
+<!-- NGUON: backend/chat-service/.../user/AdminProfile.java -->

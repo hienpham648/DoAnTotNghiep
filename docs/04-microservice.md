@@ -1,27 +1,25 @@
 # Thiết kế chuyển sang Microservices + Event-Driven
 
-> Quyết định ngày 03/10/2026: chuyển backend từ monolith phân lớp sang microservice hướng sự kiện (ba dịch vụ).
-> Ngày 23/10/2026: tách tiếp thành tám dịch vụ nghiệp vụ (mục 8, giai đoạn 7).
+> Backend dùng kiến trúc microservice hướng sự kiện: ba dịch vụ từ 03/10/2026, tám dịch vụ nghiệp vụ từ 23/10/2026 (mục 8, giai đoạn 2).
 > Sơ đồ: [03-kien-truc-microservice.html](03-kien-truc-microservice.html).
-> Bản monolith cũ giữ nguyên trong thư mục `backend/` làm đường lui.
 
 ## 1. Thành phần
 
-Mã nguồn nằm trong thư mục `services/` (Maven nhiều module, Spring Boot 4.0.8 + Spring Cloud 2025.1.3).
+Mã nguồn nằm trong thư mục `backend/` (Maven nhiều module, Spring Boot 4.0.8 + Spring Cloud 2025.1.3).
 
 | Thành phần | Thư mục | Cổng | Việc của nó |
 |---|---|---|---|
-| Eureka | `services/discovery-server` | 8761 | Danh bạ dịch vụ |
-| API Gateway | `services/api-gateway` | 8080 | Định tuyến, kiểm tra JWT, RBAC, giới hạn yêu cầu (Redis), chia tải, ngắt mạch |
-| identity-service | `services/identity-service` | 8081 | Đăng ký, đăng nhập, OTP, JWT, hồ sơ sinh viên, CV (tải lên và tạo CV trực tuyến), hồ sơ doanh nghiệp, ảnh đại diện, quản lý người dùng, xác minh doanh nghiệp |
-| recruitment-service | `services/recruitment-service` | 8082 | Tin tuyển dụng, tìm kiếm, việc gần tôi, gợi ý việc làm (có vector Gemini), tìm ứng viên và mời ứng tuyển, ứng tuyển, trạng thái hồ sơ và email mời phỏng vấn, nhận / từ chối hồ sơ, việc đã lưu, kiểm duyệt tin, danh mục ngành nghề và địa điểm, theo dõi tuyển dụng, thống kê |
-| chat-service | `services/chat-service` | 8083 | Nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa |
-| notification-service | `services/notification-service` | 8084 | Thông báo ở cái chuông, email thông báo khi có việc quan trọng, email mã OTP (Brevo) |
-| payment-service | `services/payment-service` | 8085 | Phí đăng tin qua payOS (mã QR), lịch sử giao dịch, doanh thu |
-| review-service | `services/review-service` | 8086 | Lần làm việc, xác nhận đã làm xong (sinh viên phản đối hoặc tự xác nhận), tranh chấp, đánh giá hai chiều mù hai phía, phản hồi, báo cáo đánh giá kèm ảnh |
-| moderation-service | `services/moderation-service` | 8087 | Báo xấu tin tuyển dụng, góp ý của nhà tuyển dụng, quản trị viên gỡ tin |
-| assistant-service | `services/assistant-service` | 8088 | Trợ lý AI (Gemini), không có database |
-| Thư viện chung | `services/common-lib` | | Lỗi API, cấu hình bảo mật, sự kiện Kafka, lưu file, gọi nội bộ có ngắt mạch (`InternalClient`) |
+| Eureka | `backend/eureka-server` | 8761 | Danh bạ dịch vụ |
+| API Gateway | `backend/api-gateway` | 8080 | Định tuyến, kiểm tra JWT, RBAC, giới hạn yêu cầu (Redis), chia tải, ngắt mạch |
+| identity-service | `backend/identity-service` | 8081 | Đăng ký, đăng nhập, OTP, JWT, hồ sơ sinh viên, CV (tải lên và tạo CV trực tuyến), hồ sơ doanh nghiệp, ảnh đại diện, quản lý người dùng, xác minh doanh nghiệp |
+| recruitment-service | `backend/recruitment-service` | 8082 | Tin tuyển dụng, tìm kiếm, việc gần tôi, gợi ý việc làm (có vector Gemini), tìm ứng viên và mời ứng tuyển, ứng tuyển, trạng thái hồ sơ và email mời phỏng vấn, nhận / từ chối hồ sơ, việc đã lưu, kiểm duyệt tin, danh mục ngành nghề và địa điểm, theo dõi tuyển dụng, thống kê |
+| chat-service | `backend/chat-service` | 8083 | Nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa |
+| notification-service | `backend/notification-service` | 8084 | Thông báo ở cái chuông, email thông báo khi có việc quan trọng, email mã OTP (Brevo) |
+| payment-service | `backend/payment-service` | 8085 | Phí đăng tin qua payOS (mã QR), lịch sử giao dịch, doanh thu |
+| review-service | `backend/review-service` | 8086 | Lần làm việc, xác nhận đã làm xong, nhà tuyển dụng đánh giá sinh viên (một chiều), sinh viên phản hồi và báo cáo đánh giá sai kèm ảnh |
+| moderation-service | `backend/moderation-service` | 8087 | Báo xấu tin tuyển dụng, góp ý của nhà tuyển dụng, quản trị viên gỡ tin |
+| assistant-service | `backend/assistant-service` | 8088 | Trợ lý AI (Gemini), không có database |
+| Thư viện chung | `backend/common-lib` | | Lỗi API, cấu hình bảo mật, sự kiện Kafka, lưu file, gọi nội bộ có ngắt mạch (`InternalClient`) |
 | Kafka, Redis | `docker-compose.yml` | 9092, 6379 | Hàng đợi sự kiện; đếm yêu cầu, lưu đệm, danh sách tài khoản bị khóa |
 
 Web không đổi: vẫn gọi `/api/...` vào cổng 8080, giờ là Gateway.
@@ -63,7 +61,7 @@ hoặc giữ bản sao cập nhật qua sự kiện.
 | `review` | works (lần làm việc), reviews | students, companies (tên) |
 | `moderation` | job_reports, feedbacks | students (tên, email), companies (tên) |
 
-Script tách schema: `database/microservice/20_tach_thong_bao_chat.sql`, `22_tach_thanh_toan.sql`,
+Script tách schema: `backend/init-scripts/microservice/20_tach_thong_bao_chat.sql`, `22_tach_thanh_toan.sql`,
 `23_tach_danh_gia.sql`, `24_tach_kiem_duyet.sql` (chuyển bảng bằng `ALTER TABLE ... SET SCHEMA`, dữ liệu giữ nguyên),
 và `21_kafka_nhom_doc.sh` (đặt vị trí đọc Kafka cho nhóm đọc mới để không gửi lại thông báo, email cũ).
 
@@ -72,7 +70,7 @@ trong schema của mình, cập nhật khi nhận sự kiện từ identity-serv
 vẫn chạy. Cái giá: bản sao có thể chậm hơn bản gốc một khoảnh khắc (nhất quán cuối cùng).
 
 **File:** CV, ảnh đại diện, ảnh minh chứng báo cáo đánh giá nằm trong một kho lưu file dùng chung (thư mục
-`services/uploads`, sau này là Cloudinary / S3) qua interface `FileStorage`. Khi ứng tuyển, recruitment sao chép
+`backend/uploads`, sau này là Cloudinary / S3) qua interface `FileStorage`. Khi ứng tuyển, recruitment sao chép
 file CV thành bản riêng của đơn ("bản chụp"), nên sinh viên đổi hay xóa CV không ảnh hưởng hồ sơ đã nộp.
 
 ## 4. Sự kiện Kafka
@@ -83,7 +81,7 @@ file CV thành bản riêng của đơn ("bản chụp"), nên sinh viên đổi
 | `identity.student` | identity | recruitment, chat, review, moderation | Hồ sơ sinh viên thay đổi (toàn bộ hồ sơ) |
 | `identity.company` | identity | recruitment, chat, review, moderation | Hồ sơ doanh nghiệp thay đổi, được xác minh / từ chối |
 | `recruitment.city` | recruitment | identity, chat | Danh mục thành phố được thêm / đổi tên / xóa |
-| `recruitment.work` | recruitment | review | Nhà tuyển dụng nhận một hồ sơ: bắt đầu một lần làm việc (để sau này hai bên đánh giá nhau) |
+| `recruitment.work` | recruitment | review | Nhà tuyển dụng nhận một hồ sơ: bắt đầu một lần làm việc (để sau này nhà tuyển dụng đánh giá sinh viên) |
 | `payment.paid` | payment | recruitment | Phí đăng tin đã được trả: recruitment cho tin hiển thị |
 | `notification.requested` | identity, recruitment, payment, review, moderation | notification | Yêu cầu tạo thông báo (ứng tuyển, kết quả, tin được duyệt, thanh toán, đánh giá, báo xấu...). Với các loại quan trọng, notification gửi thêm email qua Brevo (người dùng tự tắt được) |
 | `email.requested` | identity | notification | Yêu cầu gửi email (mã OTP) |
@@ -113,7 +111,7 @@ không trả lời thì báo "hệ thống đang bận".
 
 - identity-service phát JWT (HS256). Gateway kiểm tra token và vai trò; từng dịch vụ kiểm tra lại token và quyền trên dữ liệu của mình.
 - Tài khoản bị khóa: identity ghi trạng thái khóa vào Redis; các dịch vụ kiểm tra Redis ở mỗi yêu cầu nên khóa / mở khóa có hiệu lực ngay.
-- Khóa JWT, mật khẩu database, khóa Brevo, payOS, Gemini nằm trong `services/local.properties` (không đưa lên Git).
+- Khóa JWT, mật khẩu database, khóa Brevo, payOS, Gemini nằm trong `backend/local.properties` (không đưa lên Git).
 
 ## 7. Phòng sự cố
 
@@ -125,22 +123,17 @@ không trả lời thì báo "hệ thống đang bận".
 | Dịch vụ đang khởi động, chưa đăng ký với Eureka | Trả "hệ thống đang bận" ngay nhưng không tính là lỗi để mở mạch, nên dịch vụ lên là dùng được ngay |
 | Mất kết nối database | Bể kết nối tự thử lại, lời gọi có thời gian chờ tối đa, ngắt mạch tại Gateway |
 
-## 8. Tiến độ chuyển đổi
+## 8. Các giai đoạn phát triển
 
-- [x] Giai đoạn 1 (03/10/2026): Eureka, API Gateway, Kafka, Redis chạy được; web đi qua Gateway; giới hạn yêu cầu và ngắt mạch hoạt động. Gateway tạm chuyển mọi API về backend cũ (cổng 8090).
-- [x] Giai đoạn 2 (03/10/2026): database `viecsv` chia ba schema, dữ liệu sao chép từ database cũ bằng `database/microservice/01_tao_database.sh` (database cũ giữ nguyên). Trước khi chuyển hẳn sang bản mới phải xóa `viecsv` và chạy lại script để lấy dữ liệu mới nhất, vì backend cũ vẫn đang ghi vào database cũ.
-- [x] Giai đoạn 3 (03/10/2026): identity-service chạy được ở cổng 8081 (đăng nhập, hồ sơ, CV, quản lý người dùng, xác minh doanh nghiệp), phát sự kiện tài khoản và hồ sơ lên Kafka, ghi trạng thái khóa vào Redis. Chưa nối vào Gateway.
-- [x] Giai đoạn 4 (03/10/2026): recruitment-service (cổng 8082). Nhận sự kiện hồ sơ từ identity để giữ bản sao, phát sự kiện thông báo, tạo bản chụp CV khi ứng tuyển / đăng tin tìm việc.
-- [x] Giai đoạn 5 (03/10/2026): communication-service (cổng 8083). Nhận sự kiện tài khoản, hồ sơ, thông báo, email; gọi nội bộ qua lại với recruitment-service khi mở trò chuyện và chốt ứng viên.
-- [x] Giai đoạn 6 (03/10/2026): Gateway định tuyến sang ba dịch vụ, backend cũ đã tắt. Đã kiểm thử qua Gateway bằng script trong `services/kiem-thu/` (xem mục 10).
-- [x] Giai đoạn 7 (23/10/2026): tách thành tám dịch vụ nghiệp vụ. Từ recruitment-service tách ra payment-service (thanh toán), review-service (đánh giá), moderation-service (báo xấu, góp ý), assistant-service (trợ lý AI); communication-service tách thành chat-service (nhắn tin, đổi tên schema `communication` thành `chat`) và notification-service (thông báo, email). Thêm hai topic Kafka `payment.paid`, `recruitment.work`, lớp gọi nội bộ dùng chung `InternalClient`. Web không phải sửa (giữ nguyên mọi đường dẫn API), trừ trang Tổng quan của quản trị viên hiện "—" khi không lấy được doanh thu. Đã chạy lại toàn bộ kiểm thử (mục 10).
+- [x] Giai đoạn 1 (03/10/2026): dựng Eureka, API Gateway (kiểm tra JWT, phân quyền, giới hạn yêu cầu, ngắt mạch), Kafka, Redis và ba dịch vụ đầu tiên: identity-service (cổng 8081, đăng nhập, hồ sơ, CV, quản lý người dùng, xác minh doanh nghiệp, phát sự kiện tài khoản và hồ sơ, ghi trạng thái khóa vào Redis), recruitment-service (cổng 8082, giữ bản sao hồ sơ nhận từ identity, tạo bản chụp CV khi ứng tuyển) và communication-service (cổng 8083, nhận sự kiện để tạo thông báo và gửi email). Database `viecsv` chia schema theo dịch vụ. Đã kiểm thử qua Gateway bằng script trong `backend/tests/` (xem mục 10).
+- [x] Giai đoạn 2 (23/10/2026): tách thành tám dịch vụ nghiệp vụ. Từ recruitment-service tách ra payment-service (thanh toán), review-service (đánh giá), moderation-service (báo xấu, góp ý), assistant-service (trợ lý AI); communication-service tách thành chat-service (nhắn tin, đổi tên schema `communication` thành `chat`) và notification-service (thông báo, email). Thêm hai topic Kafka `payment.paid`, `recruitment.work`, lớp gọi nội bộ dùng chung `InternalClient`. Web không phải sửa (giữ nguyên mọi đường dẫn API), trừ trang Tổng quan của quản trị viên hiện "—" khi không lấy được doanh thu. Đã chạy lại toàn bộ kiểm thử (mục 10).
 - [ ] Còn lại: WebSocket cho nhắn tin, lưu file lên Cloudinary / S3, giám sát (Prometheus, Grafana), đóng gói Docker cho các dịch vụ Java và PostgreSQL, script tạo database mới từ đầu cho từng schema (hiện tạo bằng cách sao chép database cũ rồi chạy các script tách schema), mẫu Outbox để không mất sự kiện.
 
 ## 9. Cách chạy
 
 Cần Docker Desktop đang mở, Java 21 trở lên, Node.js 20 trở lên, PostgreSQL đang chạy với database `viecsv`
-(tạo bằng `database/microservice/01_tao_database.sh` rồi chạy lần lượt các script số 02 tới 24 trong cùng thư mục)
-và file `services/local.properties` (mật khẩu database, khóa JWT, Brevo, payOS, Gemini).
+(dựng bằng `backend/init-scripts/microservice/schema.sql` và `du-lieu-danh-muc.sql`, xem [../backend/init-scripts/README.md](../backend/init-scripts/README.md))
+và file `backend/local.properties` (mật khẩu database, khóa JWT, Brevo, payOS, Gemini).
 
 Ở thư mục gốc dự án, một lệnh chạy tất cả (Kafka, Redis, biên dịch, Eureka, Gateway, tám dịch vụ, web):
 
@@ -162,11 +155,9 @@ Bộ nhớ: mỗi dịch vụ giới hạn 192–300 MB heap, cả hệ thống 
 | http://localhost:8761 | Trang Eureka: danh sách dịch vụ đang chạy |
 | http://localhost:8081 … 8088 `/actuator/health` | Kiểm tra sức khỏe từng dịch vụ (thứ tự cổng như bảng ở mục 1) |
 
-Bản monolith cũ: `npm run dev:monolith` (dùng database cũ `datndatabase`, phải tắt Gateway trước vì chung cổng 8080).
-
 ## 10. Kiểm thử đã chạy
 
-Script trong `services/kiem-thu/` gọi API qua Gateway bằng access token tự ký từ khóa trong `services/local.properties`.
+Script trong `backend/tests/` gọi API qua Gateway bằng access token tự ký từ khóa trong `backend/local.properties`.
 Lần chạy gần nhất: 23/10/2026, sau khi tách tám dịch vụ, chạy ngay khi hệ thống vừa khởi động.
 
 | Script | Kiểm tra gì | Kết quả |
@@ -180,7 +171,7 @@ Lần chạy gần nhất: 23/10/2026, sau khi tách tám dịch vụ, chạy ng
 | `kiem_thu_yeu_cau_cv.py`, `kiem_thu_theo_doi.py`, `kiem_thu_thong_ke.py` | Tin yêu cầu CV, theo dõi tuyển dụng, thống kê (doanh thu lấy từ payment-service) | 12/12, 19/19, 35/35 |
 | `kiem_thu_dia_diem.py`, `kiem_thu_gop_y.py` | Danh mục địa điểm, ngành nghề; góp ý (moderation nhờ recruitment thêm danh mục) | 31/31, 36/36 |
 | `kiem_thu_bao_xau.py`, `kiem_thu_go_tin.py` | Báo xấu, quản trị viên gỡ tin (moderation nhờ recruitment gỡ tin) | 20/20, 18/18 |
-| `kiem_thu_danh_gia.py`, `kiem_thu_minh_chung_bao_cao.py` | Đánh giá hai chiều (lần làm việc tới review-service qua `recruitment.work`), mù hai phía, tiêu chí, tranh chấp "chưa đi làm", tự xác nhận sau 14 ngày, hết hạn đánh giá, phản hồi, báo cáo kèm ảnh | 107/107, 19/19 |
+| `kiem_thu_danh_gia_mot_chieu.py`, `kiem_thu_minh_chung_danh_gia_thap.py`, `kiem_thu_minh_chung_bao_cao.py` | Đánh giá một chiều: sinh viên không viết được đánh giá, đánh giá hiện ngay, trang công ty không còn đánh giá, báo cáo chỉ với đánh giá từ 3 sao trở xuống (kèm ảnh), quản trị viên giữ lại hoặc gỡ, phản hồi một lần, nhà tuyển dụng chấm 1-2 sao phải kèm ảnh | 28/28, 21/21, 19/19 (06/11/2026) |
 | `kiem_thu_trang_thai_ho_so.py` | Nhà tuyển dụng xem hồ sơ (sinh viên được báo, mục Lượt xem hồ sơ), gắn trạng thái đã xem xét / đã phỏng vấn, gửi email mời phỏng vấn (gửi một thư thật, chặn gửi lại trong 10 phút), thông tin liên hệ khi được nhận | Đúng hết |
 | `kiem_thu_goi_y.py` | Gợi ý việc làm: tùy chỉnh ca muốn làm, điểm 50 + 30 + 20 và lý do, so bằng bảng từ khóa và bằng AI (vector Gemini, gọi thật), độ phù hợp ở trang chi tiết, "Không quan tâm" và hoàn tác, ghi lượt xem / lượt bấm, số liệu cho quản trị viên | 41/41 |
 | `kiem_thu_tao_cv.py` | Tạo CV trực tuyến: bản nháp điền sẵn từ hồ sơ, làm sạch nội dung, xem trước (thoát ký tự HTML), PDF ba mẫu, CV dài sang nhiều trang, đặt làm CV hiện tại, phân quyền | 30/30 |
@@ -217,7 +208,7 @@ Hai lỗi tìm ra và sửa trong lúc kiểm thử (23/10/2026):
 
 ## 12. Phí đăng tin và thanh toán qua payOS (05/10/2026)
 
-Nằm trong payment-service (từ 23/10/2026; trước đó là gói `payment` của recruitment-service), script `database/microservice/05_thanh_toan.sql` và `22_tach_thanh_toan.sql`. Loại tin và trạng thái tin vẫn do recruitment-service giữ.
+Nằm trong payment-service (từ 23/10/2026; trước đó là gói `payment` của recruitment-service), script `backend/init-scripts/microservice/05_thanh_toan.sql` và `22_tach_thanh_toan.sql`. Loại tin và trạng thái tin vẫn do recruitment-service giữ.
 
 **Ba loại tin** (cột `jobs.tier`, giá khai báo trong `JobEnums.JobTier`):
 
@@ -244,7 +235,7 @@ Tìm việc mặc định xếp tuyển gấp → nổi bật → thường, cù
 
 **Đổi cổng thanh toán:** `PaymentService` chỉ biết interface `PaymentGateway`; `PayOsGateway` là lớp cài đặt duy nhất hiện nay.
 
-**Cấu hình:** ba khóa của kênh thanh toán payOS đặt trong `services/local.properties` (không đưa lên Git):
+**Cấu hình:** ba khóa của kênh thanh toán payOS đặt trong `backend/local.properties` (không đưa lên Git):
 
 ```
 app.payment.payos.client-id=...
@@ -254,7 +245,7 @@ app.payment.payos.checksum-key=...
 
 Chưa điền khóa thì mọi thứ khác vẫn chạy; bấm "Thanh toán" sẽ báo "Hệ thống chưa cấu hình cổng thanh toán" (mã `PAYMENT_NOT_CONFIGURED`). Điền xong phải chạy lại payment-service. Khi đưa lên máy chủ thật: khai báo địa chỉ `https://<tên miền>/api/payments/payos/webhook` trong trang quản lý payOS và đặt `WEB_URL` là địa chỉ web.
 
-**Đã kiểm thử** (`services/kiem-thu/kiem_thu_thanh_toan.py`, 36 mục đều đúng): bảng giá, đăng ba loại tin, tin thường đầu tiên miễn phí, tin sau chờ thanh toán, tin chờ thanh toán không hiện công khai, tài khoản khác không thanh toán hộ được, thông báo webhook giả bị bỏ qua, hủy tin đang chờ thanh toán, lọc và sắp xếp theo loại tin, thống kê doanh thu.
+**Đã kiểm thử** (`backend/tests/kiem_thu_thanh_toan.py`, 36 mục đều đúng): bảng giá, đăng ba loại tin, tin thường đầu tiên miễn phí, tin sau chờ thanh toán, tin chờ thanh toán không hiện công khai, tài khoản khác không thanh toán hộ được, thông báo webhook giả bị bỏ qua, hủy tin đang chờ thanh toán, lọc và sắp xếp theo loại tin, thống kê doanh thu.
 
 **Đã chạy với payOS thật (05/10/2026, kênh "ViecSV", tài khoản MB):** tạo mã thanh toán (chữ ký yêu cầu được payOS chấp nhận), bấm lại dùng mã cũ, hỏi trạng thái đơn chưa trả.
 

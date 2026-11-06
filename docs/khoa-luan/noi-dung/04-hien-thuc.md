@@ -18,7 +18,7 @@ Bảng: Yêu cầu phần cứng
 
 ### Yêu cầu phần mềm
 
-Phiên bản lấy từ tệp cấu hình của dự án (`services/pom.xml`, `web/package.json`, `docker-compose.yml`, `docker-compose.prod.yml`, `web/Dockerfile`).
+Phiên bản lấy từ tệp cấu hình của dự án (`backend/pom.xml`, `frontend/package.json`, `docker-compose.yml`, `docker-compose.prod.yml`, `frontend/Dockerfile`).
 
 | Nhóm | Thành phần | Phiên bản | Vai trò |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Phiên bản lấy từ tệp cấu hình của dự án (`services/pom.xml`, `w
 | Triển khai | Caddy | 2.8.4 | Máy chủ web, HTTPS tự động |
 | Công cụ | Git, GitHub | | Quản lý mã nguồn |
 | Công cụ | HeidiSQL | | Quản lý PostgreSQL |
-| Công cụ | Python | 3 | Script kiểm thử API qua Gateway (`services/kiem-thu/`) |
+| Công cụ | Python | 3 | Script kiểm thử API qua Gateway (`backend/tests/`) |
 
 Bảng: Yêu cầu phần mềm
 
@@ -49,11 +49,17 @@ Các dịch vụ bên ngoài được tích hợp: Brevo (gửi email OTP và em
 
 ## Tổ chức và cấu hình hệ thống
 
+### Cấu trúc thư mục mã nguồn
+
+Mã nguồn đặt trong một repository chung và chia thành hai khối chính. Thư mục `backend/` chứa toàn bộ phía máy chủ gồm API Gateway, Eureka, thư viện chung `common-lib`, tám dịch vụ nghiệp vụ, script database (`init-scripts/`) và script kiểm thử (`tests/`). Thư mục `frontend/` chứa giao diện web React. Mỗi dịch vụ là một module Maven độc lập, bên trong chia lớp controller, service, repository và entity. Thư mục gốc còn có `deploy/` (script triển khai và sao lưu), `docker-compose.yml`, `docker-compose.prod.yml` và `package.json`.
+
+![Cây thư mục mã nguồn của hệ thống ViệcSV](hinh/cay-thu-muc)
+
 ### Cấu hình backend
 
 Mỗi dịch vụ có một tệp `application.yml` trong `src/main/resources`, khai báo cổng, địa chỉ database, Kafka, Redis, Eureka và các tham số nghiệp vụ. Các giá trị bí mật không ghi trong `application.yml` mà đặt ngoài mã nguồn:
 
-- Khi chạy trên máy phát triển: tệp `services/local.properties` (không đưa lên Git), được mỗi dịch vụ nạp qua `spring.config.import`.
+- Khi chạy trên máy phát triển: tệp `backend/local.properties` (không đưa lên Git), được mỗi dịch vụ nạp qua `spring.config.import`.
 - Khi chạy bằng Docker Compose: tệp `.env` ở thư mục gốc (mẫu `.env.example`), docker-compose truyền xuống từng container.
 
 | Cấu hình | Biến (local.properties) | Biến (.env) | Ý nghĩa |
@@ -80,26 +86,26 @@ Một số tham số nghiệp vụ nằm trong `application.yml` của từng d�
 | review-service | 8086 |
 | moderation-service | 8087 |
 | assistant-service | 8088 |
-| Eureka (discovery-server) | 8761 |
+| Eureka (eureka-server) | 8761 |
 | Web (Vite khi phát triển) | 5173 |
 
 Bảng: Cổng của các thành phần khi chạy trên máy phát triển
 
-API Gateway khai báo các tuyến trong `services/api-gateway/src/main/resources/application.yml`. Mỗi tuyến dùng địa chỉ `lb://<tên dịch vụ>` (hỏi Eureka rồi chia tải), kèm bộ lọc giới hạn yêu cầu bằng Redis (`RequestRateLimiter`) và bộ ngắt mạch Resilience4j (`CircuitBreaker`, chuyển sang `/fallback` khi dịch vụ không trả lời). Tuyến đăng nhập, đăng ký, gửi OTP, quên mật khẩu được giới hạn chặt hơn (1 yêu cầu mỗi giây, tối đa 10 yêu cầu dồn dập, tính theo địa chỉ IP). Tuyến thông thường 20 yêu cầu mỗi giây, tối đa 60. Tuyến trợ lý AI 1 yêu cầu mỗi giây, tối đa 10, thời gian chờ 90 giây (các tuyến khác chờ tối đa 15 giây).
+API Gateway khai báo các tuyến trong `backend/api-gateway/src/main/resources/application.yml`. Mỗi tuyến dùng địa chỉ `lb://<tên dịch vụ>` (hỏi Eureka rồi chia tải), kèm bộ lọc giới hạn yêu cầu bằng Redis (`RequestRateLimiter`) và bộ ngắt mạch Resilience4j (`CircuitBreaker`, chuyển sang `/fallback` khi dịch vụ không trả lời). Tuyến đăng nhập, đăng ký, gửi OTP, quên mật khẩu được giới hạn chặt hơn (1 yêu cầu mỗi giây, tối đa 10 yêu cầu dồn dập, tính theo địa chỉ IP). Tuyến thông thường 20 yêu cầu mỗi giây, tối đa 60. Tuyến trợ lý AI 1 yêu cầu mỗi giây, tối đa 10, thời gian chờ 90 giây (các tuyến khác chờ tối đa 15 giây).
 
 ### Cấu hình frontend
 
 Frontend là ứng dụng React một trang, xây dựng bằng Vite và Tailwind CSS.
 
-- **Proxy:** tệp `web/vite.config.ts` chuyển mọi yêu cầu `/api` sang `http://localhost:8080` (API Gateway) khi chạy ở chế độ phát triển, nên web và backend coi như cùng một địa chỉ, không cần bật CORS.
-- **Biến môi trường:** web không dùng khóa bí mật. Địa chỉ API gốc là `/api` (tệp `web/src/lib/api.ts`). Khi triển khai, Caddy (`web/Caddyfile`) chuyển `/api/*` sang `api-gateway:8080`, các đường dẫn còn lại trả tệp tĩnh của React và trả `index.html` khi không có tệp tương ứng để React Router xử lý.
+- **Proxy:** tệp `frontend/vite.config.ts` chuyển mọi yêu cầu `/api` sang `http://localhost:8080` (API Gateway) khi chạy ở chế độ phát triển, nên web và backend coi như cùng một địa chỉ, không cần bật CORS.
+- **Biến môi trường:** web không dùng khóa bí mật. Địa chỉ API gốc là `/api` (tệp `frontend/src/lib/api.ts`). Khi triển khai, Caddy (`frontend/Caddyfile`) chuyển `/api/*` sang `api-gateway:8080`, các đường dẫn còn lại trả tệp tĩnh của React và trả `index.html` khi không có tệp tương ứng để React Router xử lý.
 - **Phiên đăng nhập:** Axios tự gắn `Authorization: Bearer <access token>` vào mọi yêu cầu. Khi gặp lỗi 401, web gọi `POST /api/auth/refresh` đúng một lần dù nhiều yêu cầu cùng hết hạn (vì backend thu hồi mọi phiên nếu một refresh token bị dùng hai lần). Nếu làm mới thất bại, phiên bị xóa và người dùng quay về trang đăng nhập. Mã lỗi `ACCOUNT_LOCKED` làm web chuyển sang trang "Tài khoản bị khóa".
 - **Lưu trữ trình duyệt:** chỉ lưu phiên đăng nhập và chế độ sáng, tối trong `localStorage`. Mọi nội dung hiển thị khác đọc từ backend.
 - **Cập nhật định kỳ:** tin nhắn và thông báo dùng hỏi định kỳ (polling): 3 giây khi đang mở cuộc trò chuyện, 10 giây cho danh sách cuộc trò chuyện, 20 giây cho số tin chưa đọc. Trang thanh toán hỏi trạng thái mỗi 4 giây.
 
 ### Giao tiếp Client-Server bằng REST
 
-Web gọi backend bằng REST/JSON qua API Gateway. Các hàm gọi API tập trung ở `web/src/lib/endpoints.ts`. Gateway kiểm tra JWT và phân quyền theo vai trò trước khi chuyển yêu cầu tới dịch vụ. Lỗi trả về dạng `{ "message": "...", "code": "..." }` kèm mã HTTP phù hợp (400, 401, 403, 404, 409, 429). Danh sách dài trả mảng JSON, tổng số dòng nằm trong header `X-Total-Count`.
+Web gọi backend bằng REST/JSON qua API Gateway. Các hàm gọi API tập trung ở `frontend/src/lib/endpoints.ts`. Gateway kiểm tra JWT và phân quyền theo vai trò trước khi chuyển yêu cầu tới dịch vụ. Lỗi trả về dạng `{ "message": "...", "code": "..." }` kèm mã HTTP phù hợp (400, 401, 403, 404, 409, 429). Danh sách dài trả mảng JSON, tổng số dòng nằm trong header `X-Total-Count`.
 
 | Nhóm API (tiền tố `/api`) | Dịch vụ xử lý | Chức năng |
 |---|---|---|
@@ -261,7 +267,7 @@ Trang `CvBuilderPage` chia hai phần: bên trái là biểu mẫu điền sẵn
 
 #### Đánh giá của sinh viên
 
-Dùng chung `ReviewsPage` với nhà tuyển dụng (xem mục Đánh giá ở phân hệ nhà tuyển dụng). Với sinh viên, trang tên "Đánh giá về bạn" liệt kê các đánh giá nhà tuyển dụng viết về mình, kèm điểm trung bình. Dưới mỗi đánh giá có nút "Phản hồi" (viết một lần) và, với đánh giá từ 3 sao trở xuống, nút "Báo cáo sai sự thật" kèm tường thuật và tối đa 3 ảnh. Đánh giá từ 4 sao không báo cáo được. Sinh viên không đánh giá nhà tuyển dụng.
+Dùng chung `ReviewsPage` với nhà tuyển dụng (xem mục Đánh giá ở phân hệ nhà tuyển dụng). Với sinh viên, trang tên "Đánh giá về bạn" liệt kê các đánh giá nhà tuyển dụng viết về mình. Dưới mỗi đánh giá có nút "Phản hồi" (viết một lần) và, với đánh giá từ 3 sao trở xuống, nút "Báo cáo sai sự thật" kèm tường thuật và tối đa 3 ảnh. Đánh giá từ 4 sao không báo cáo được. Sinh viên không đánh giá nhà tuyển dụng.
 
 ![Màn hình đánh giá của sinh viên](anh/sv-danh-gia)
 
@@ -343,7 +349,7 @@ Trang `FeedbackPage` cho nhà tuyển dụng gửi góp ý, chọn loại (đề
 
 ### Phân hệ quản trị viên
 
-Menu quản trị viên gồm: Tổng quan, Thống kê báo cáo, Giao dịch, Kiểm duyệt tin, Báo xấu, Đánh giá, Ngành nghề, Địa điểm, Góp ý, Người dùng, Hỗ trợ người dùng, Đổi mật khẩu.
+Menu quản trị viên gồm: Tổng quan, Thống kê báo cáo, Giao dịch, Kiểm duyệt tin, Báo xấu, Đánh giá, Ngành nghề, Địa điểm, Góp ý, Người dùng, Giải trình tài khoản bị khóa, Đổi mật khẩu.
 
 #### Tổng quan quản trị
 
@@ -407,7 +413,7 @@ Trang `AdminStatsPage` cho chọn khoảng thời gian (7 ngày, 30 ngày, 90 ng
 
 #### Giải trình của tài khoản bị khóa
 
-Trang `AdminSupportPage` (mục "Hỗ trợ người dùng") liệt kê các cuộc trò chuyện giải trình của tài khoản bị khóa. Quản trị viên đọc, trả lời, khóa hoặc mở khóa tài khoản và khóa tin nhắn ngay trong cuộc trò chuyện.
+Trang `AdminSupportPage` (mục "Giải trình tài khoản bị khóa") liệt kê các cuộc trò chuyện giải trình của tài khoản bị khóa. Quản trị viên đọc, trả lời, khóa hoặc mở khóa tài khoản và khóa tin nhắn ngay trong cuộc trò chuyện.
 
 ![Màn hình giải trình của tài khoản bị khóa](anh/qt-ho-tro)
 
@@ -415,12 +421,12 @@ Trang `AdminSupportPage` (mục "Hỗ trợ người dùng") liệt kê các cu�
 
 ### Hướng dẫn cài đặt chạy trên máy
 
-**Chạy ở chế độ phát triển.** Cần Java 21, Node.js 20 trở lên, Docker Desktop đang mở, PostgreSQL có database `viecsv` (các schema tạo bằng script trong `database/microservice/`) và tệp `services/local.properties` (xem mẫu ở mục cấu hình backend).
+**Chạy ở chế độ phát triển.** Cần Java 21, Node.js 20 trở lên, Docker Desktop đang mở, PostgreSQL có database `viecsv` (các schema tạo bằng script trong `backend/init-scripts/microservice/`) và tệp `backend/local.properties` (xem mẫu ở mục cấu hình backend).
 
 1. Mở Terminal ở thư mục gốc dự án, cài thư viện lần đầu: `npm install`.
 2. Chạy toàn bộ hệ thống: `npm run dev`. Lệnh này bật Kafka và Redis bằng Docker (`docker compose up -d`), build các dịch vụ bằng Maven, rồi chạy Eureka, API Gateway (cổng 8080), tám dịch vụ (cổng 8081 đến 8088) và web (cổng 5173) trong cùng một Terminal. Nhấn Ctrl + C để tắt.
 3. Chờ khoảng 2 đến 3 phút để các dịch vụ khởi động, rồi mở `http://localhost:5173`.
-4. Đăng ký tài khoản bằng email thật (mã OTP gửi qua Brevo). Database mới chưa có quản trị viên: tạo quản trị viên bằng script `database/tao-admin.sql`.
+4. Đăng ký tài khoản bằng email thật (mã OTP gửi qua Brevo). Database mới chưa có quản trị viên: tạo quản trị viên bằng script `backend/init-scripts/microservice/tao-admin.sql` (dựng database mới theo `backend/init-scripts/README.md`).
 
 **Chạy bằng Docker Compose** (cách dùng khi triển khai thật, xem `docs/07-trien-khai.md`). Toàn bộ hệ thống gồm 14 container: PostgreSQL, Kafka, Redis, Eureka, API Gateway, 8 dịch vụ và web (Caddy). Chỉ cổng 80 và 443 mở ra ngoài. Database, Kafka, Redis và các dịch vụ chỉ nói chuyện với nhau trong mạng Docker.
 
@@ -431,7 +437,7 @@ Trang `AdminSupportPage` (mục "Hỗ trợ người dùng") liệt kê các cu�
 5. Chạy hệ thống: `docker compose -f docker-compose.prod.yml --env-file .env up -d --build`. Lần đầu build mất khoảng 5 đến 10 phút, các dịch vụ khởi động thêm 2 đến 3 phút.
 6. Khi có tên miền, Caddy tự lấy chứng chỉ HTTPS. Đặt webhook payOS tại `https://<tên miền>/api/payments/payos/webhook`.
 7. Sao lưu mỗi đêm bằng `deploy/sao_luu.sh` đặt trong `crontab` (giữ 14 bản gần nhất, lưu cả database lẫn thư mục file tải lên).
-8. Cập nhật bản mới: `git pull` rồi chạy lại lệnh `docker compose ... up -d --build`. Chạy tay các script database mới trong `database/microservice/` trước khi bật bản mới.
+8. Cập nhật bản mới: `git pull` rồi chạy lại lệnh `docker compose ... up -d --build`. Chạy tay các script database mới trong `backend/init-scripts/microservice/` trước khi bật bản mới.
 
 ### Hướng dẫn quy trình nghiệp vụ
 
@@ -463,8 +469,8 @@ Phần này tóm tắt các luồng chính cho người dùng. Hướng dẫn đ
 1. Đăng nhập, xem "Tổng quan" để biết tin chờ duyệt, nhà tuyển dụng chờ xác minh và doanh thu.
 2. Xác minh hoặc từ chối nhà tuyển dụng (từ chối phải nêu lý do), duyệt hoặc từ chối tin tuyển dụng ở "Kiểm duyệt tin".
 3. Xử lý "Báo xấu" (gỡ tin hoặc bỏ qua) và "Đánh giá bị báo cáo" (gỡ hoặc giữ lại).
-4. Quản lý "Người dùng" (khóa tài khoản phải nhập lý do), trả lời giải trình của tài khoản bị khóa ở "Hỗ trợ người dùng".
+4. Quản lý "Người dùng" (khóa tài khoản phải nhập lý do), trả lời giải trình của tài khoản bị khóa ở "Giải trình tài khoản bị khóa".
 5. Quản lý "Ngành nghề", "Địa điểm" và xử lý "Góp ý" của nhà tuyển dụng.
 6. Xem "Giao dịch" và "Thống kê, báo cáo". Xuất CSV hoặc in PDF khi cần.
 
-<!-- NGUON: web/src/App.tsx; web/src/pages/**; web/src/components/**; web/src/lib/api.ts; web/src/lib/endpoints.ts; web/src/lib/chat.ts; web/vite.config.ts; web/Caddyfile; web/Dockerfile; web/package.json; services/pom.xml; services/api-gateway/src/main/resources/application.yml; services/identity-service/src/main/resources/application.yml; services/recruitment-service/src/main/resources/application.yml; services/local.properties (chỉ tên biến); .env.example; docker-compose.yml; docker-compose.prod.yml; docs/07-trien-khai.md; docs/00-tong-quan.md -->
+<!-- NGUON: frontend/src/App.tsx; frontend/src/pages/**; frontend/src/components/**; frontend/src/lib/api.ts; frontend/src/lib/endpoints.ts; frontend/src/lib/chat.ts; frontend/vite.config.ts; frontend/Caddyfile; frontend/Dockerfile; frontend/package.json; backend/pom.xml; backend/api-gateway/src/main/resources/application.yml; backend/identity-service/src/main/resources/application.yml; backend/recruitment-service/src/main/resources/application.yml; backend/local.properties (chỉ tên biến); .env.example; docker-compose.yml; docker-compose.prod.yml; docs/07-trien-khai.md; docs/00-tong-quan.md -->
