@@ -30,7 +30,7 @@ public final class AdminDtos {
      * @param changes các mục đã đổi so với bản quản trị viên đã xem (rỗng nếu sửa mà không đổi gì)
      */
     public record ReviewJob(JobSummary job, String description, String requirements, String benefits,
-                            boolean edited, List<Change> changes) {
+                            boolean edited, List<Change> changes, int imageCount, String targetMajors) {
     }
 
     public record ReasonRequest(

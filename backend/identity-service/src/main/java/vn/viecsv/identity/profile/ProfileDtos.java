@@ -32,7 +32,7 @@ public final class ProfileDtos {
     public record ProfileResponse(String fullName, String email, String phone, LocalDate dateOfBirth, String school,
                                   String major, Integer studyYear, String city, String bio, List<String> skills,
                                   List<Slot> availability, String cvFileName,
-                                  Instant cvUploadedAt, boolean searchable) {
+                                  Instant cvUploadedAt, boolean searchable, boolean schoolVerified) {
     }
 
     public record SearchableRequest(boolean searchable) {

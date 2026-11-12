@@ -3,6 +3,7 @@ import { useState, type FormEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import JobCard from '../../components/JobCard'
 import { MatchScore } from '../../components/Match'
+import { ServiceRatingButton } from '../../components/ServiceRating'
 import { EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { studentApi } from '../../lib/endpoints'
@@ -160,6 +161,11 @@ export default function RecommendedPage() {
         />
       )}
       {paged.pager}
+      {items.length > 0 && (
+        <div className="mt-6">
+          <ServiceRatingButton service="recommendation" label="Đánh giá gợi ý việc làm" title="Gợi ý việc làm có phù hợp với bạn không?" />
+        </div>
+      )}
     </>
   )
 }

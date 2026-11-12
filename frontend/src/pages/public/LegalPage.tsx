@@ -48,7 +48,7 @@ const TERMS: Section[] = [
   {
     id: 'phi', title: 'Phí dịch vụ và thanh toán',
     body: [
-      <>Phí đăng tin theo loại tin: <B>tin thường 10.000 đ</B>, <B>tin nổi bật 15.000 đ</B>, <B>tin tuyển gấp 20.000 đ</B>. Mỗi tài khoản nhà tuyển dụng được miễn phí tin thường đầu tiên được duyệt.</>,
+      <>Phí đăng tin tính theo thời gian tin hiển thị và dung lượng ảnh đính kèm: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh vượt mức miễn phí. Đơn giá mỗi ngày: <B>tin thường 1.000 đ</B>, <B>tin nổi bật 1.500 đ</B>, <B>tin tuyển gấp 2.000 đ</B>. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp hồ sơ, tối đa 90 ngày. Ảnh miễn phí tới 2 MB, vượt thì 1.000 đ mỗi MB. Phí thấp nhất 2.000 đ. Mỗi tài khoản nhà tuyển dụng được miễn phí tin thường đầu tiên được duyệt nếu tin hiển thị tối đa 7 ngày và ảnh trong mức miễn phí.</>,
       <>Tin được quản trị viên duyệt trước rồi mới thanh toán. Thanh toán xong tin mới hiển thị. Gói <B>mở khóa xem hồ sơ ứng viên không giới hạn trong 24 giờ</B> giá 10.000 đ.</>,
       <>Thanh toán bằng chuyển khoản qua mã VietQR do payOS cung cấp. Mã có hiệu lực 15 phút. ViệcSV không thu tiền của sinh viên.</>,
       <>Tin đã thanh toán mà bị gỡ vì vi phạm điều khoản thì không được hoàn phí. Sửa tin và được duyệt lại thì tin hiển thị tiếp mà không phải trả phí lần nữa.</>,
@@ -73,9 +73,10 @@ const TERMS: Section[] = [
   {
     id: 'danh-gia', title: 'Đánh giá sau khi làm việc',
     body: [
-      <>Sau khi sinh viên được nhận và làm xong việc (nhà tuyển dụng xác nhận, hoặc tự tính là xong sau 14 ngày kể từ lúc nhận), nhà tuyển dụng có 14 ngày để đánh giá sinh viên. Sinh viên không đánh giá nhà tuyển dụng.</>,
-      <>Đánh giá phải trung thực, dựa trên trải nghiệm thật. Chấm 1 hoặc 2 sao thì phải nêu lý do (từ 30 ký tự). Chấm 1 hoặc 2 sao còn phải kèm ảnh minh chứng.</>,
-      <>Sinh viên được đánh giá viết được một phản hồi, và báo cáo cho quản trị viên nếu đánh giá từ 3 sao trở xuống sai sự thật, kèm tường thuật và ảnh minh chứng. Quản trị viên quyết định gỡ hoặc giữ đánh giá.</>,
+      <>Sau khi sinh viên được nhận và làm xong việc (nhà tuyển dụng xác nhận, hoặc tự tính là xong sau 14 ngày kể từ lúc nhận), hai bên có 14 ngày để đánh giá nhau: nhà tuyển dụng đánh giá sinh viên và sinh viên đánh giá nhà tuyển dụng.</>,
+      <>Đánh giá phải trung thực, dựa trên trải nghiệm thật. Chấm 1 hoặc 2 sao thì phải nêu lý do (từ 30 ký tự) và kèm ảnh minh chứng, chấm từ 3 sao thì không cần ảnh.</>,
+      <>Người bị đánh giá viết được một phản hồi, và báo cáo cho quản trị viên nếu đánh giá từ 3 sao trở xuống sai sự thật, kèm tường thuật và ảnh minh chứng. Quản trị viên quyết định gỡ hoặc giữ đánh giá.</>,
+      <>Người dùng cũng được đánh giá các dịch vụ của ViệcSV (đăng tin trả phí, mở khóa xem hồ sơ, trợ lý AI, gợi ý việc làm). Chấm 1 hoặc 2 sao thì cần nêu lý do.</>,
     ],
   },
   {
@@ -132,7 +133,7 @@ const PRIVACY: Section[] = [
     body: [
       <><B>Hồ sơ sinh viên:</B> nhà tuyển dụng của tin bạn ứng tuyển xem được hồ sơ, CV đã nộp, số điện thoại và email. Hồ sơ đủ năm mục bắt buộc thì nhà tuyển dụng <B>đã xác minh</B> tìm thấy bạn ở mục Tìm ứng viên (xem được hồ sơ, CV, số điện thoại, email). Bạn tắt việc này bất cứ lúc nào ở ô "Cho phép nhà tuyển dụng tìm thấy hồ sơ" trong trang Hồ sơ. Bạn xem được công ty nào đã xem hồ sơ mình ở mục Lượt xem hồ sơ.</>,
       <><B>Doanh nghiệp:</B> tên, địa chỉ, thông tin liên hệ và tin tuyển dụng hiển thị công khai trên trang công ty.</>,
-      <><B>Đánh giá:</B> đánh giá về sinh viên chỉ chính sinh viên đó, các nhà tuyển dụng và quản trị viên xem được. Ảnh minh chứng chỉ người liên quan và quản trị viên xem được.</>,
+      <><B>Đánh giá:</B> đánh giá về sinh viên chỉ chính sinh viên đó, các nhà tuyển dụng và quản trị viên xem được. Đánh giá về nhà tuyển dụng hiển thị công khai ở trang công ty và không ghi tên sinh viên viết. Ảnh minh chứng chỉ người liên quan và quản trị viên xem được.</>,
       <><B>Quản trị viên</B> xem được dữ liệu cần cho việc quản lý, xác minh và xử lý vi phạm.</>,
     ],
   },

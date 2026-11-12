@@ -74,6 +74,7 @@ public class JobChanges {
         m.put("description", j.getDescription());
         m.put("requirements", j.getRequirements() == null ? "" : j.getRequirements());
         m.put("benefits", j.getBenefits() == null ? "" : j.getBenefits());
+        m.put("targetMajors", j.getTargetMajors() == null ? "" : j.getTargetMajors());
         return m;
     }
 }

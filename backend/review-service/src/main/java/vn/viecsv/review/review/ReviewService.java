@@ -33,19 +33,19 @@ import vn.viecsv.review.work.Work;
 import vn.viecsv.review.work.WorkRepository;
 
 /**
- * Đánh giá sau khi làm việc (UC22), một chiều: chỉ nhà tuyển dụng đánh giá sinh viên.
+ * Đánh giá sau khi làm việc (UC22), hai chiều: nhà tuyển dụng đánh giá sinh viên và sinh viên đánh giá nhà tuyển dụng.
  *
  * Một "lần làm việc" (Work) là một đơn ứng tuyển đã được nhận (recruitment-service báo qua sự kiện recruitment.work),
  * hoặc một lần chốt ứng viên trước đây.
  * - Làm xong: nhà tuyển dụng bấm "Xác nhận đã làm xong", không bấm thì 14 ngày sau khi nhận tự coi là làm xong.
- * - Từ lúc làm xong, nhà tuyển dụng có 14 ngày để đánh giá. Đánh giá hiện ngay cho sinh viên.
- * - Mỗi đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Chấm 1-2 sao thì nhận xét
- *   tối thiểu 30 ký tự và phải kèm ảnh minh chứng. Gửi rồi không sửa được.
- * - Sinh viên viết được một phản hồi công khai dưới đánh giá. Đánh giá từ 3 sao trở xuống thì sinh viên báo cáo
- *   được cho quản trị viên là sai sự thật, kèm tường thuật và tối đa 3 ảnh minh chứng. Quản trị viên gỡ hoặc giữ lại.
+ * - Từ lúc làm xong, mỗi bên có 14 ngày để đánh giá bên kia. Đánh giá hiện ngay, không chờ bên kia.
+ * - Mỗi đánh giá gồm số sao chung, hai tiêu chí và nhận xét. Chấm 1-2 sao (cả hai bên) thì nhận xét tối thiểu
+ *   30 ký tự và bắt buộc kèm 1-3 ảnh minh chứng, chấm từ 3 sao thì không cần ảnh. Gửi rồi không sửa được.
+ * - Người bị đánh giá viết được một phản hồi công khai dưới đánh giá. Đánh giá từ 3 sao trở xuống thì người bị đánh giá
+ *   báo cáo được cho quản trị viên là sai sự thật, kèm tường thuật và tối đa 3 ảnh minh chứng. Quản trị viên gỡ hoặc giữ lại.
  *
- * Ai xem được: chính sinh viên đó, mọi nhà tuyển dụng và quản trị viên (không công khai cho khách).
- * Đánh giá cũ của sinh viên về nhà tuyển dụng vẫn giữ trong database nhưng không hiển thị nữa.
+ * Ai xem được: đánh giá về sinh viên thì chính sinh viên đó, mọi nhà tuyển dụng và quản trị viên xem được.
+ * Đánh giá về nhà tuyển dụng công khai ở trang công ty (không hiện tên sinh viên viết).
  */
 @Service
 public class ReviewService {
@@ -175,29 +175,34 @@ public class ReviewService {
     // ---------------------------------------------------------------- trang đánh giá
 
     /**
-     * Trang "Đánh giá". Nhà tuyển dụng (employer = true): các lần làm việc chờ đánh giá và các đánh giá đã viết.
-     * Sinh viên: các đánh giá nhà tuyển dụng viết về mình (kèm tình trạng báo cáo).
+     * Trang "Đánh giá" của một tài khoản: đánh giá nhận được, các lần làm việc chờ mình đánh giá, đánh giá đã viết.
+     * employer = true là nhà tuyển dụng (nhận đánh giá của sinh viên, viết đánh giá sinh viên), false là sinh viên.
      */
     @Transactional(readOnly = true)
     public Board board(Long userId, boolean employer) {
         Instant now = Instant.now();
-        if (!employer) {
-            List<Review> aboutMe = reviews.findByStudent_UserIdAndDirectionOrderByCreatedAtDesc(userId, ReviewDirection.to_student);
-            return new Board(summary(aboutMe, new Ctx(Set.of(), now), true, true), List.of(), List.of());
-        }
-        List<Review> given = reviews.findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(userId, ReviewDirection.to_student);
+        ReviewDirection received = employer ? ReviewDirection.to_employer : ReviewDirection.to_student;
+        ReviewDirection written = employer ? ReviewDirection.to_student : ReviewDirection.to_employer;
+        List<Review> aboutMe = employer
+                ? reviews.findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(userId, received)
+                : reviews.findByStudent_UserIdAndDirectionOrderByCreatedAtDesc(userId, received);
+        List<Review> given = employer
+                ? reviews.findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(userId, written)
+                : reviews.findByStudent_UserIdAndDirectionOrderByCreatedAtDesc(userId, written);
         Set<Long> done = given.stream().map(r -> r.getWork().getId()).collect(Collectors.toSet());
-        List<Engagement> pending = works.findByCompany_UserIdOrderBySinceDesc(userId).stream()
+        List<Work> mine = employer ? works.findByCompany_UserIdOrderBySinceDesc(userId) : works.findByStudent_UserIdOrderBySinceDesc(userId);
+        List<Engagement> pending = mine.stream()
                 .filter(w -> !done.contains(w.getId()) && !w.isNotWorked())
                 // Hết hạn đánh giá thì thôi không nhắc nữa
                 .filter(w -> now.isBefore(w.reviewDeadline()))
-                .map(w -> engagement(w, true, false, now))
+                .map(w -> engagement(w, employer, false, now))
                 // Lần nào đánh giá được ngay thì lên đầu
                 .sorted(Comparator.comparing(Engagement::ready).reversed()
                         .thenComparing(Comparator.comparing(Engagement::since).reversed()))
                 .toList();
         Ctx ctx = new Ctx(Set.of(), now);
-        return new Board(new Summary(null, 0, null, null, List.of()), pending,
+        // Nhà tuyển dụng không thấy tên sinh viên viết đánh giá về mình, sinh viên thấy tên nhà tuyển dụng
+        return new Board(summary(aboutMe, ctx, !employer, true), pending,
                 given.stream().map(r -> view(r, ctx, true, false, true)).toList());
     }
 
@@ -224,14 +229,11 @@ public class ReviewService {
     // ---------------------------------------------------------------- viết đánh giá
 
     /**
-     * Nhà tuyển dụng đánh giá sinh viên cho một lần làm việc đã làm xong, trong hạn 14 ngày.
-     * Chấm từ 2 sao trở xuống thì phải gửi kèm 1-3 ảnh minh chứng. Sinh viên không đánh giá nhà tuyển dụng.
+     * Đánh giá bên kia của một lần làm việc đã làm xong, trong hạn 14 ngày: nhà tuyển dụng đánh giá sinh viên,
+     * sinh viên đánh giá nhà tuyển dụng. Chấm từ 2 sao trở xuống thì phải gửi kèm 1-3 ảnh minh chứng.
      */
     @Transactional
     public ReviewView review(Long userId, boolean employer, ReviewRequest req, List<MultipartFile> images) {
-        if (!employer) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Chỉ nhà tuyển dụng đánh giá sau khi làm việc.");
-        }
         List<MultipartFile> files = images == null ? List.of() : images.stream().filter(f -> f != null && !f.isEmpty()).toList();
         if (files.size() > MAX_EVIDENCE) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Gửi kèm tối đa " + MAX_EVIDENCE + " ảnh minh chứng.");
@@ -241,15 +243,17 @@ public class ReviewService {
                     + " sao thì vui lòng gửi kèm ảnh minh chứng (tối đa " + MAX_EVIDENCE + " ảnh).", "EVIDENCE_REQUIRED");
         }
         List<String> types = files.stream().map(ReviewService::imageType).toList();
-        Work w = work(userId, true, new WorkRef(req.applicationId(), req.pickId()));
+        Work w = work(userId, employer, new WorkRef(req.applicationId(), req.pickId()));
         Instant now = Instant.now();
-        ReviewDirection direction = ReviewDirection.to_student;
+        ReviewDirection direction = employer ? ReviewDirection.to_student : ReviewDirection.to_employer;
         if (reviews.existsByDirectionAndWork_Id(direction, w.getId())) {
             throw new ApiException(HttpStatus.CONFLICT, "Bạn đã đánh giá cho lần làm việc này rồi.");
         }
         if (!w.isDone(now)) {
-            throw new ApiException(HttpStatus.FORBIDDEN,
-                    "Hãy xác nhận sinh viên đã làm xong công việc rồi mới đánh giá.", "WORK_NOT_CONFIRMED");
+            throw new ApiException(HttpStatus.FORBIDDEN, employer
+                    ? "Hãy xác nhận sinh viên đã làm xong công việc rồi mới đánh giá."
+                    : "Nhà tuyển dụng chưa xác nhận bạn đã làm xong. Bạn đánh giá được sau khi họ xác nhận, hoặc 14 ngày sau khi bạn được nhận.",
+                    "WORK_NOT_CONFIRMED");
         }
         if (w.isNotWorked()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quản trị viên xác định sinh viên chưa đi làm nên lần làm việc này không được đánh giá.");
@@ -267,13 +271,18 @@ public class ReviewService {
             saved.attachEvidence(saveImages(LOW_EVIDENCE_PREFIX + saved.getId() + "/", files, types));
         }
 
-        // Đánh giá hiện ngay cho sinh viên. Đánh giá thấp thì nhắc sinh viên có thể báo cáo nếu sai sự thật
-        notifications.notify(w.getStudent().getUserId(), "review_received", "Bạn có đánh giá mới",
-                w.getCompany().getCompanyName() + " đã đánh giá bạn " + req.rating() + "/5 sao cho \"" + w.getContext() + "\"."
-                        + (req.rating() <= REPORT_MAX_RATING
-                        ? " Nếu đánh giá không đúng sự thật, bạn có thể báo cáo cho quản trị viên kèm minh chứng."
-                        : ""),
-                "/student/reviews");
+        // Đánh giá hiện ngay cho người bị đánh giá. Đánh giá thấp thì nhắc họ có thể báo cáo nếu sai sự thật
+        String hint = req.rating() <= REPORT_MAX_RATING
+                ? " Nếu đánh giá không đúng sự thật, bạn có thể báo cáo cho quản trị viên kèm minh chứng." : "";
+        if (employer) {
+            notifications.notify(w.getStudent().getUserId(), "review_received", "Bạn có đánh giá mới",
+                    w.getCompany().getCompanyName() + " đã đánh giá bạn " + req.rating() + "/5 sao cho \"" + w.getContext() + "\"." + hint,
+                    "/student/reviews");
+        } else {
+            notifications.notify(w.getCompany().getUserId(), "review_received", "Bạn có đánh giá mới",
+                    "Một sinh viên đã đánh giá bạn " + req.rating() + "/5 sao cho \"" + w.getContext() + "\"." + hint,
+                    "/employer/reviews");
+        }
         return view(saved, new Ctx(Set.of(), now), true, false, true);
     }
 
@@ -330,7 +339,7 @@ public class ReviewService {
     // ---------------------------------------------------------------- báo cáo đánh giá
 
     /**
-     * Sinh viên báo cáo một đánh giá về mình là sai sự thật, kèm tường thuật và tối đa 3 ảnh minh chứng.
+     * Người bị đánh giá (sinh viên hoặc nhà tuyển dụng) báo cáo một đánh giá về mình là sai sự thật, kèm tường thuật và tối đa 3 ảnh minh chứng.
      * Chỉ báo cáo được đánh giá từ 3 sao trở xuống, mỗi đánh giá một lần. Đánh giá vẫn hiển thị cho tới khi
      * quản trị viên quyết định.
      */
@@ -353,7 +362,7 @@ public class ReviewService {
                 .filter(x -> x.subjectId().equals(userId) && !x.isHidden())
                 .filter(x -> ReviewVisibility.published(x, visibility.bothSides(List.of(x)), now))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
-        if (r.getDirection() != ReviewDirection.to_student || r.getRating() > REPORT_MAX_RATING) {
+        if (r.getRating() > REPORT_MAX_RATING) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ báo cáo được đánh giá từ " + REPORT_MAX_RATING
                     + " sao trở xuống.", "REPORT_NOT_ALLOWED");
         }
@@ -462,13 +471,14 @@ public class ReviewService {
         return summary(list, new Ctx(visibility.bothSides(list), Instant.now()), true, false);
     }
 
-    /** Sinh viên không còn đánh giá nhà tuyển dụng: luôn trả danh sách rỗng (giữ API cho bản web cũ). */
+    /** Đánh giá về một nhà tuyển dụng, công khai ở trang công ty. Không hiện tên sinh viên viết, không hiện ảnh minh chứng. */
     @Transactional(readOnly = true)
     public Summary companySummary(Long companyId) {
         if (!companies.existsById(companyId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy nhà tuyển dụng.");
         }
-        return new Summary(null, 0, null, null, List.of());
+        List<Review> list = reviews.findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(companyId, ReviewDirection.to_employer);
+        return summary(list, new Ctx(Set.of(), Instant.now()), false, false);
     }
 
     // ---------------------------------------------------------------- quản trị viên

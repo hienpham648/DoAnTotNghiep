@@ -77,6 +77,15 @@ public class RecommendationService {
             Map.entry("Kho vận", List.of("logistics", "van tai", "chuoi cung ung", "kho", "xuat nhap khau")),
             Map.entry("Sự kiện", List.of("su kien", "du lich", "truyen thong", "marketing", "to chuc su kien", "mc")),
             Map.entry("Giao hàng", List.of("logistics", "van tai", "giao hang", "xe may", "shipper")),
+            Map.entry("Trợ lý nghiên cứu, phòng thí nghiệm", List.of("hoa hoc", "sinh hoc", "vat ly", "cong nghe sinh hoc",
+                    "moi truong", "y duoc", "nong nghiep", "thuc pham", "ky thuat", "thi nghiem", "nghien cuu")),
+            Map.entry("Khảo sát, nghiên cứu thị trường", List.of("xa hoi", "tam ly", "thong ke", "marketing", "kinh te",
+                    "quan he cong chung", "khao sat", "nghien cuu")),
+            Map.entry("Biên tập, viết nội dung", List.of("bao chi", "truyen thong", "van hoc", "ngon ngu", "bien tap",
+                    "viet noi dung", "content", "quan he cong chung")),
+            Map.entry("Kế toán, tài chính", List.of("ke toan", "kiem toan", "tai chinh", "ngan hang", "thue", "so sach")),
+            Map.entry("Hỗ trợ y tế, chăm sóc sức khỏe", List.of("y khoa", "dieu duong", "duoc", "y te", "cham soc suc khoe",
+                    "ky thuat y hoc", "dinh duong")),
             Map.entry("Chăm sóc khách hàng", List.of("cham soc khach hang", "giao tiep", "quan tri", "dich vu",
                     "tu van", "telesales")),
             Map.entry("Chụp và chỉnh sửa ảnh", List.of("nhiep anh", "chup anh", "photoshop", "lightroom", "thiet ke",
@@ -221,7 +230,7 @@ public class RecommendationService {
      * @param profileCats ngành nghề hợp hồ sơ theo bảng từ khóa → lý do ("Hợp ngành học …", "Có kỹ năng …")
      * @param interest    mức đã quan tâm từng ngành nghề trong 30 ngày, 0..1 (ngành quan tâm nhiều nhất là 1)
      */
-    private record Context(String city, boolean hasProfile, boolean hasCv, float[] vector, JobPreferences.Prefs prefs,
+    private record Context(String city, String major, boolean hasProfile, boolean hasCv, float[] vector, JobPreferences.Prefs prefs,
                            Set<JobShift> shifts, Map<String, String> profileCats, Map<Integer, Double> interest,
                            Set<Long> applied, Set<Long> dismissed, List<String> missing, boolean cold) {
     }
@@ -269,8 +278,21 @@ public class RecommendationService {
         if (!hasProfile) missing.add("major");
         if (prefs.shifts().isEmpty()) missing.add("shifts");
         boolean cold = p.getCity() == null && !hasProfile && interest.isEmpty();
-        return new Context(p.getCity(), hasProfile, p.getCvKey() != null, embeddings.studentVector(p), prefs,
+        return new Context(p.getCity(), p.getMajor(), hasProfile, p.getCvKey() != null, embeddings.studentVector(p), prefs,
                 prefs.shiftSet(), profileCats, interest, applied, dismissed, missing, cold);
+    }
+
+    /**
+     * Tin có ghi ngành học phù hợp và ngành sinh viên đang học khớp với một trong số đó
+     * (so không phân biệt hoa thường, bỏ dấu, một chuỗi chứa chuỗi kia).
+     */
+    public static boolean matchesMajor(Job job, String major) {
+        if (major == null || major.isBlank()) {
+            return false;
+        }
+        String m = normalize(major);
+        return job.targetMajorList().stream().map(RecommendationService::normalize)
+                .anyMatch(t -> t.length() >= 3 && (m.contains(t) || (m.length() >= 3 && t.contains(m))));
     }
 
     /** Quy độ gần về nghĩa (cosine) ra mức hợp 0..1. Dùng chung với mục Tìm ứng viên của nhà tuyển dụng. */
@@ -322,6 +344,11 @@ public class RecommendationService {
             String why = ctx.profileCats().get(cat);
             fit = why != null ? 1 : 0;
             if (why != null) reasons.add(why);
+        }
+        // Tin ghi rõ "ngành học phù hợp" khớp với ngành sinh viên đang học thì hợp ngành trọn điểm
+        if (ctx.hasProfile() && matchesMajor(job, ctx.major())) {
+            fit = 1;
+            reasons.add("Đúng chuyên ngành bạn học");
         }
         double interest = ctx.interest().getOrDefault(job.getCategory().getId(), 0.0);
         if (interest >= 0.5) reasons.add("Bạn hay quan tâm việc " + cat);

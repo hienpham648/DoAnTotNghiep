@@ -25,7 +25,7 @@ public class BillingController {
     /**
      * @param status trạng thái tin (pending, awaiting_payment, approved...)
      * @param tier   loại tin: standard, featured, urgent
-     * @param price  phí đăng tin theo loại tin (đồng)
+     * @param price  phí đăng tin nếu thanh toán hôm nay: đơn giá mỗi ngày theo loại tin × số ngày hiển thị + phí ảnh (đồng)
      */
     public record JobBilling(Long id, Long companyId, String companyName, String title, String tier, int price,
                              String status, LocalDate deadline) {
@@ -65,7 +65,7 @@ public class BillingController {
     public JobBilling job(@PathVariable Long id) {
         return jobs.findById(id)
                 .map(j -> new JobBilling(j.getId(), j.getCompany().getUserId(), j.getCompany().getCompanyName(),
-                        j.getTitle(), j.getTier().name(), j.getTier().price(), j.getStatus().name(), j.getDeadline()))
+                        j.getTitle(), j.getTier().name(), vn.viecsv.recruitment.job.JobFees.fee(j), j.getStatus().name(), j.getDeadline()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
     }
 }

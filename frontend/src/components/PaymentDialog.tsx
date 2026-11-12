@@ -6,6 +6,7 @@ import { employerApi } from '../lib/endpoints'
 import { formatMoney } from '../lib/format'
 import { JOB_TIER } from '../lib/labels'
 import type { PaymentInfo } from '../types'
+import { ServiceRatingBox } from './ServiceRating'
 import { ErrorBox, Loading } from './ui'
 
 // Hỏi server mỗi 4 giây xem tiền đã về chưa
@@ -121,6 +122,9 @@ export default function PaymentDialog({ jobId, candidatePass, paymentId, onClose
               Đã nhận {formatMoney(payment.amount)} đ.{' '}
               {isPass ? 'Bạn được xem không giới hạn hồ sơ ứng viên trong 24 giờ.' : `Tin "${payment.jobTitle}" đang hiển thị công khai.`}
             </p>
+            <div className="border-t border-slate-100 pt-3">
+              <ServiceRatingBox service={isPass ? 'candidate_pass' : 'job_fee'} refKey={`p${payment.id}`} title="Bạn thấy dịch vụ này thế nào?" />
+            </div>
           </div>
         ) : payment && payment.status !== 'pending' ? (
           <div className="space-y-3 py-2 text-sm text-slate-700">

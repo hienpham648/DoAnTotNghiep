@@ -19,7 +19,8 @@ public final class CandidateDtos {
      */
     public record Card(Long studentId, String fullName, String school, String major, Integer studyYear, String city,
                        List<String> skills, List<String> shifts, boolean hasCv, Double rating, long reviewCount,
-                       Integer score, List<String> reasons, boolean applied, Instant viewedAt) {
+                       Integer score, List<String> reasons, boolean applied, Instant viewedAt,
+                       boolean schoolVerified) {
     }
 
     /**
@@ -34,7 +35,8 @@ public final class CandidateDtos {
     public record Detail(Long studentId, String fullName, String email, String phone, String school, String major,
                          Integer studyYear, String city, LocalDate dateOfBirth, String bio, List<String> skills,
                          List<String> shifts, String cvFileName, Double rating, long reviewCount,
-                         List<Invite> invites, List<Long> appliedJobIds, int viewsLeft, Instant passUntil) {
+                         List<Invite> invites, List<Long> appliedJobIds, int viewsLeft, Instant passUntil,
+                         boolean schoolVerified) {
     }
 
     public record Invite(Long jobId, String jobTitle, Instant invitedAt) {

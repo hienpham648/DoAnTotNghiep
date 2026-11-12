@@ -104,6 +104,8 @@ export interface JobDetail {
   benefits: string[]
   company: Company
   filled: boolean // đã nhận đủ số lượng cần tuyển
+  imageCount: number
+  targetMajors: string[]
 }
 
 export interface MyApplication {
@@ -207,6 +209,7 @@ export interface JobInvite {
 /** Một sinh viên trong mục Tìm ứng viên. score: mức phù hợp với tin đang chọn (null khi không chọn tin) */
 export interface CandidateCard {
   studentId: number
+  schoolVerified: boolean
   fullName: string
   school: string | null
   major: string | null
@@ -234,6 +237,7 @@ export interface CandidateSearch {
 
 export interface CandidateDetail {
   studentId: number
+  schoolVerified: boolean
   fullName: string
   email: string | null
   phone: string | null
@@ -304,12 +308,30 @@ export interface StudentProfile {
   cvUploadedAt: string | null
   // Cho phép nhà tuyển dụng tìm thấy hồ sơ ở mục Tìm ứng viên
   searchable: boolean
+  // Đăng ký bằng email trường (.edu.vn): được gắn huy hiệu Sinh viên
+  schoolVerified: boolean
 }
 
 // Bảng giá đăng tin; freePostAvailable: tài khoản còn lượt đăng tin thường miễn phí
 export interface Pricing {
-  tiers: { tier: JobTier; price: number }[]
+  // perDay: đơn giá mỗi ngày tin hiển thị (đồng)
+  tiers: { tier: JobTier; perDay: number }[]
   freePostAvailable: boolean
+  rules: FeeRules
+}
+
+/**
+ * Quy tắc tính phí: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh vượt mức miễn phí.
+ * freeImageBytes: dung lượng ảnh miễn phí, vượt thì tính imagePricePerMb mỗi MB (làm tròn lên).
+ */
+export interface FeeRules {
+  maxDays: number
+  freePostMaxDays: number
+  freeImageBytes: number
+  imagePricePerMb: number
+  maxImages: number
+  maxImageBytes: number
+  minFee: number
 }
 
 // Một giao dịch thanh toán phí đăng tin, kèm thông tin để hiện mã QR chuyển khoản
@@ -343,6 +365,7 @@ export interface MyJob {
 
 export interface Applicant {
   id: number
+  schoolVerified: boolean
   status: ApplicationStatus
   message: string | null
   feedback: string | null
@@ -681,6 +704,10 @@ export interface JobEdit {
   benefits: string | null
   feeLocked: boolean
   accepted: number
+  // Dung lượng từng ảnh đính kèm (byte), đúng thứ tự ảnh
+  imageSizes: number[]
+  // Ngành học phù hợp, cách nhau bằng dấu phẩy
+  targetMajors: string | null
 }
 
 /**
@@ -694,6 +721,8 @@ export interface ReviewJob {
   benefits: string | null
   edited: boolean
   changes: { field: string; before: string | null; after: string | null }[]
+  imageCount: number
+  targetMajors: string | null
 }
 
 /** Một dòng trong lịch sử giao dịch thanh toán phí đăng tin. orderCode: mã đơn bên cổng thanh toán. */
@@ -721,4 +750,41 @@ export interface PaymentList {
   revenue: number
   paidCount: number
   totalCount: number
+}
+
+/** Dịch vụ của hệ thống có mục đánh giá: đăng tin trả phí, gói mở khóa xem hồ sơ, trợ lý AI, gợi ý việc làm. */
+export type ServiceKey = 'job_fee' | 'candidate_pass' | 'assistant' | 'recommendation'
+
+/** Một đánh giá dịch vụ mình đã gửi (để không hỏi lại). */
+export interface MyServiceRating {
+  service: ServiceKey
+  refKey: string
+  rating: number
+}
+
+export interface ServiceRatingRow {
+  id: number
+  service: ServiceKey
+  serviceLabel: string
+  refKey: string
+  rating: number
+  comment: string | null
+  createdAt: string
+  userRole: 'student' | 'employer'
+  userId: number
+  userName: string
+}
+
+/** Điểm từng dịch vụ: số đánh giá, điểm trung bình, số đánh giá thấp (1-2 sao). */
+export interface ServiceRatingSummary {
+  service: ServiceKey
+  label: string
+  count: number
+  average: number | null
+  low: number
+}
+
+export interface ServiceRatingOverview {
+  summary: ServiceRatingSummary[]
+  items: ServiceRatingRow[]
 }

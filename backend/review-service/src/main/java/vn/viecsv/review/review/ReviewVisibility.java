@@ -13,9 +13,8 @@ import vn.viecsv.review.review.Review.ReviewDirection;
 import vn.viecsv.review.work.Work;
 
 /**
- * Đánh giá chỉ còn một chiều: nhà tuyển dụng đánh giá sinh viên. Đánh giá được công bố ngay khi gửi
- * (sinh viên bị đánh giá thấy liền để phản hồi hoặc báo cáo). Đánh giá cũ của sinh viên về nhà tuyển dụng
- * (to_employer) vẫn nằm trong database nhưng không hiển thị nữa.
+ * Đánh giá hai chiều: nhà tuyển dụng đánh giá sinh viên (to_student) và sinh viên đánh giá nhà tuyển dụng (to_employer).
+ * Mỗi đánh giá được công bố ngay khi gửi (người bị đánh giá thấy liền để phản hồi hoặc báo cáo), không chờ bên kia.
  *
  * Đánh giá bị quản trị viên gỡ thì không hiển thị (xét riêng ở visible()).
  */
@@ -44,9 +43,6 @@ public class ReviewVisibility {
 
     /** Đánh giá đã được công bố (người bị đánh giá và người khác xem được). Không xét việc bị gỡ. */
     public static boolean published(Review r, Set<Long> bothSides, Instant now) {
-        if (r.getDirection() != ReviewDirection.to_student) {
-            return false;
-        }
         Work w = r.getWork();
         return !w.isNotWorked();
     }

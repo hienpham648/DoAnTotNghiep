@@ -47,7 +47,7 @@ public class SecurityConfig {
                                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                         // Xem, tìm việc làm, trang công ty, danh mục: ai cũng xem được
                         .pathMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*", "/api/companies/*/reviews",
-                                "/api/categories", "/api/cities").permitAll()
+                                "/api/jobs/*/images/*", "/api/categories", "/api/cities").permitAll()
                         // Ảnh đại diện: chỉ sinh viên, nhà tuyển dụng đổi ảnh của mình; xem ảnh thì ai cũng xem được
                         .pathMatchers("/api/avatars/me").hasAnyRole("student", "employer")
                         .pathMatchers(HttpMethod.GET, "/api/avatars/*").permitAll()

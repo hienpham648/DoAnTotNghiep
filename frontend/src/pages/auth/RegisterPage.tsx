@@ -165,6 +165,15 @@ export default function RegisterPage() {
         <div>
           <label htmlFor="reg-email" className="label">Email</label>
           <input id="reg-email" type="email" required className="input" value={form.email} onChange={e => set('email', e.target.value)} placeholder="ban@email.com" />
+          {role === 'student' && (
+            /\.edu\.vn$/i.test(form.email.trim()) ? (
+              <p className="mt-1.5 text-xs font-medium text-emerald-700">Đây là email trường. Sau khi xác thực, tài khoản của bạn sẽ có huy hiệu Sinh viên.</p>
+            ) : (
+              <p className="mt-1.5 text-xs text-slate-500">
+                <b>Nên dùng email trường (đuôi .edu.vn)</b> để được gắn huy hiệu Sinh viên và được nhà tuyển dụng ưu tiên. Email cá nhân khác vẫn đăng ký được nhưng không có huy hiệu.
+              </p>
+            )
+          )}
         </div>
         <div>
           <label htmlFor="reg-phone" className="label">Số điện thoại</label>

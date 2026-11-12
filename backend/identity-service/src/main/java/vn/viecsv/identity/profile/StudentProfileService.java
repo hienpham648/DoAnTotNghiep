@@ -115,7 +115,7 @@ public class StudentProfileService {
                 .toList();
         return new ProfileResponse(p.getFullName(), email, p.getPhone(), p.getDateOfBirth(), p.getSchool(),
                 p.getMajor(), p.getStudyYear(), p.getCity(), p.getBio(), skillNames, slots, p.getCvFileName(),
-                p.getCvUploadedAt(), p.isSearchable());
+                p.getCvUploadedAt(), p.isSearchable(), vn.viecsv.common.SchoolEmail.isSchool(email));
     }
 
     private static String blankToNull(String s) {

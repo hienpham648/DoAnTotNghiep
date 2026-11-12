@@ -1,6 +1,6 @@
 import type {
   AdminDashboard, AdminStats, AppNotification, Applicant, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, EmployerStats, Job, JobDetail, JobStatus,
-  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Role, SalaryUnit, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
+  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Role, SalaryUnit, ServiceKey, MyServiceRating, ServiceRatingOverview, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
   EmploymentType,
   JobPage,
   JobEdit,
@@ -39,6 +39,8 @@ export interface JobQuery {
   city?: string
   category?: string
   minHourly?: number
+  // Trả lương theo giờ, theo ca hoặc theo tháng
+  unit?: SalaryUnit
   employmentType?: EmploymentType
   tier?: JobTier
   // true: chỉ tin yêu cầu CV; false: chỉ việc không cần CV
@@ -53,6 +55,9 @@ export interface JobQuery {
 }
 
 export const publicApi = {
+  // Ảnh đính kèm tin (thứ tự từ 0), tải thành file ảnh
+  jobImage: (id: number, index: number) =>
+    api.get<Blob>(`/jobs/${id}/images/${index}`, { responseType: 'blob' }).then(r => r.data),
   categories: () => get<Category[]>('/categories'),
   cities: () => get<string[]>('/cities'),
   // shifts gửi dạng ?shifts=morning,evening để Spring đọc thành danh sách
@@ -77,7 +82,7 @@ export const studentApi = {
   reportState: (jobId: number) => get<{ reported: boolean }>(`/student/jobs/${jobId}/report`),
   reportJob: (jobId: number, reason: string) => post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, { reason }),
   profile: () => get<StudentProfile>('/student/profile'),
-  updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable'>) =>
+  updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable' | 'schoolVerified'>) =>
     put<StudentProfile>('/student/profile', body),
   // CV (PDF): tải lên / xóa trả về hồ sơ mới; xem thì tải file về dạng blob (cần gửi kèm token)
   uploadCv: (file: File) => {
@@ -135,6 +140,8 @@ export interface JobCreateBody {
   benefits: string
   latitude: number | null
   longitude: number | null
+  // Ngành học phù hợp, cách nhau bằng dấu phẩy (không bắt buộc)
+  targetMajors: string | null
 }
 
 export interface CandidateParams {
@@ -162,6 +169,13 @@ export const employerApi = {
   job: (id: number | string) => get<JobEdit>(`/employer/jobs/${id}`),
   updateJob: (id: number, body: JobCreateBody) => put<Job>(`/employer/jobs/${id}`, body),
   closeJob: (id: number) => post<Job>(`/employer/jobs/${id}/close`),
+  // Ảnh đính kèm tin (chỉ đổi được khi tin đang chờ duyệt): thêm nhiều ảnh, bỏ một ảnh theo thứ tự từ 0
+  addJobImages: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach(f => form.append('images', f))
+    return post<{ imageCount: number }>(`/employer/jobs/${id}/images`, form)
+  },
+  removeJobImage: (id: number, index: number) => api.delete<{ imageCount: number }>(`/employer/jobs/${id}/images/${index}`).then(r => r.data),
   // Phí đăng tin: bảng giá, lấy mã QR cho một tin chờ thanh toán, hỏi trạng thái giao dịch
   pricing: () => get<Pricing>('/employer/pricing'),
   // Góp ý gửi quản trị viên (gồm đề xuất ngành nghề mới)
@@ -293,32 +307,45 @@ export const assistantApi = {
 export const reviewApi = {
   // Trang "Đánh giá" của tài khoản đang đăng nhập
   board: (role: 'student' | 'employer') => get<ReviewBoard>(`/${role}/reviews`),
-  // Nhà tuyển dụng đánh giá sinh viên. Có ảnh minh chứng (chấm từ 2 sao trở xuống) thì gửi dạng form: phần "review" là JSON
-  submit: (body: {
+  // Nhà tuyển dụng đánh giá sinh viên, sinh viên đánh giá nhà tuyển dụng. Có ảnh minh chứng (chấm từ 2 sao trở xuống)
+  // thì gửi dạng form: phần "review" là JSON
+  submit: (role: 'student' | 'employer', body: {
     applicationId: number | null; pickId: number | null; rating: number; criterion1: number; criterion2: number; comment: string | null
   }, images: File[] = []) => {
-    if (images.length === 0) return post<Review>('/employer/reviews', body)
+    if (images.length === 0) return post<Review>(`/${role}/reviews`, body)
     const form = new FormData()
     form.append('review', new Blob([JSON.stringify(body)], { type: 'application/json' }))
     images.forEach(f => form.append('images', f))
-    return post<Review>('/employer/reviews', form)
+    return post<Review>(`/${role}/reviews`, form)
   },
   // Nhà tuyển dụng xác nhận sinh viên đã làm xong
   confirm: (body: { applicationId: number | null; pickId: number | null }) =>
     post<ReviewEngagement>('/employer/reviews/confirm', body),
-  // Sinh viên phản hồi công khai dưới một đánh giá về mình, viết một lần
-  reply: (id: number, content: string) => post<Review>(`/student/reviews/${id}/reply`, { content }),
-  // Sinh viên báo cáo một đánh giá từ 3 sao trở xuống là sai sự thật: tường thuật và tối đa 3 ảnh minh chứng
-  report: (id: number, reason: string, images: File[] = []) => {
+  // Người bị đánh giá phản hồi công khai dưới một đánh giá về mình, viết một lần
+  reply: (role: 'student' | 'employer', id: number, content: string) => post<Review>(`/${role}/reviews/${id}/reply`, { content }),
+  // Người bị đánh giá báo cáo một đánh giá từ 3 sao trở xuống là sai sự thật: tường thuật và tối đa 3 ảnh minh chứng
+  report: (role: 'student' | 'employer', id: number, reason: string, images: File[] = []) => {
     const form = new FormData()
     form.append('reason', reason)
     images.forEach(f => form.append('images', f))
-    return post<Review>(`/student/reviews/${id}/report`, form)
+    return post<Review>(`/${role}/reviews/${id}/report`, form)
   },
+  // Đánh giá về một nhà tuyển dụng, công khai (không có tên sinh viên viết)
+  ofCompany: (companyId: number | string) => get<ReviewSummary>(`/companies/${companyId}/reviews`),
   reportImage: (id: number, index: number) =>
     api.get<Blob>(`/reviews/${id}/report-images/${index}`, { responseType: 'blob' }).then(r => r.data),
   evidenceImage: (id: number, index: number) =>
     api.get<Blob>(`/reviews/${id}/evidence-images/${index}`, { responseType: 'blob' }).then(r => r.data),
   // Đánh giá về một sinh viên (nhà tuyển dụng, quản trị viên xem)
   ofStudent: (studentId: number) => get<ReviewSummary>(`/reviews/students/${studentId}`),
+}
+
+// Đánh giá dịch vụ của hệ thống (đăng tin trả phí, mở khóa xem hồ sơ, trợ lý AI, gợi ý việc làm)
+export const ratingApi = {
+  submit: (role: 'student' | 'employer', body: { service: ServiceKey; refKey: string | null; rating: number; comment: string | null }) =>
+    post<MyServiceRating>(`/${role}/service-ratings`, body),
+  // Các đánh giá mình đã gửi
+  mine: (role: 'student' | 'employer') => get<MyServiceRating[]>(`/${role}/service-ratings/mine`),
+  // Quản trị viên: điểm từng dịch vụ và các đánh giá mới nhất
+  admin: (service?: ServiceKey) => get<ServiceRatingOverview>('/admin/service-ratings', { service }),
 }

@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '../lib/api'
 import { reviewApi } from '../lib/endpoints'
 import { formatDate } from '../lib/format'
@@ -144,6 +145,17 @@ export function StudentRating({ studentId, average, count }: { studentId: number
         </div>
       )}
     </div>
+  )
+}
+
+/** Điểm đánh giá của một nhà tuyển dụng (do sinh viên chấm), bấm vào thì sang trang công ty đọc nhận xét. */
+export function CompanyRating({ companyId }: { companyId: number }) {
+  const summary = useApi(() => reviewApi.ofCompany(companyId), [companyId])
+  if (!summary.data) return null
+  return (
+    <Link to={`/companies/${companyId}`} className="mt-1 inline-flex hover:underline" aria-label="Xem đánh giá về nhà tuyển dụng">
+      <RatingText average={summary.data.average} count={summary.data.count} />
+    </Link>
   )
 }
 

@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Xem, tìm việc làm, trang công ty, danh mục: ai cũng xem được
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/companies/*",
-                                "/api/categories", "/api/cities").permitAll()
+                                "/api/jobs/*/images/*", "/api/categories", "/api/cities").permitAll()
                         // Phân quyền theo vai trò (lấy từ claim "role" trong access token)
                         .requestMatchers("/api/student/**").hasRole("student")
                         .requestMatchers("/api/employer/**").hasRole("employer")

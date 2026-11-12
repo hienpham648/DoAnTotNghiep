@@ -1,3 +1,4 @@
+import { JobImages } from '../../components/JobImages'
 import { PencilLine } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -15,6 +16,7 @@ const FIELD_LABEL: Record<string, string> = {
   slots: 'Số lượng cần tuyển', city: 'Thành phố', address: 'Địa chỉ làm việc', location: 'Vị trí trên bản đồ',
   salaryMin: 'Lương tối thiểu', salaryMax: 'Lương tối đa', salaryUnit: 'Đơn vị lương', shifts: 'Ca làm việc',
   deadline: 'Hạn nộp hồ sơ', tier: 'Loại tin', description: 'Mô tả công việc', requirements: 'Yêu cầu', benefits: 'Quyền lợi',
+  targetMajors: 'Ngành học phù hợp',
 }
 
 function showValue(field: string, value: string | null) {
@@ -103,7 +105,9 @@ function ReviewCard({ review, onDone }: { review: ReviewJob; onDone: () => void 
         <Chip>{job.category}</Chip>
         <Chip>Đăng {formatDate(job.postedAt)}</Chip>
         <Chip>{JOB_TIER[job.tier].label} · {job.freePost ? 'miễn phí' : `${formatMoney(job.price)} đ`}</Chip>
+        {review.targetMajors && <Chip>Ngành phù hợp: {review.targetMajors}</Chip>}
       </div>
+      {review.imageCount > 0 && <div className="mt-3"><JobImages jobId={job.id} count={review.imageCount} size="sm" /></div>}
       {job.rejectReason && <p className="mt-2 text-sm text-red-600">Lý do từ chối: {job.rejectReason}</p>}
 
       {/* Tin đang hiển thị: quản trị viên gỡ được ngay khi thấy vi phạm, không cần chờ có người báo xấu */}

@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, BriefcaseBusiness, Building2, Eye, FileCheck2, FilePen, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, Target, UserRound, UserSearch, Users } from 'lucide-react'
+import { BarChart3, Bookmark, BriefcaseBusiness, Building2, Eye, FileCheck2, FilePen, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, Target, ThumbsUp, UserRound, UserSearch, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AssistantWidget from './components/AssistantWidget'
@@ -15,6 +15,7 @@ import AdminCitiesPage from './pages/admin/AdminCitiesPage'
 import AdminFeedbackPage from './pages/admin/AdminFeedbackPage'
 import AdminJobsPage from './pages/admin/AdminJobsPage'
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
+import AdminServiceRatingsPage from './pages/admin/AdminServiceRatingsPage'
 import AdminSupportPage from './pages/admin/AdminSupportPage'
 import AdminReportsPage from './pages/admin/AdminReportsPage'
 import AdminReviewsPage from './pages/admin/AdminReviewsPage'
@@ -81,6 +82,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin/jobs', label: 'Kiểm duyệt tin', icon: ShieldCheck },
   { to: '/admin/reports', label: 'Báo xấu', icon: Flag },
   { to: '/admin/reviews', label: 'Đánh giá', icon: Star },
+  { to: '/admin/service-ratings', label: 'Phản hồi dịch vụ', icon: ThumbsUp },
   { to: '/admin/categories', label: 'Ngành nghề', icon: Tags },
   { to: '/admin/cities', label: 'Địa điểm', icon: MapPin },
   { to: '/admin/feedback', label: 'Góp ý', icon: Lightbulb },
@@ -182,6 +184,7 @@ export default function App() {
         <Route path="posts" element={<Navigate to="/admin" replace />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="reviews" element={<AdminReviewsPage />} />
+        <Route path="service-ratings" element={<AdminServiceRatingsPage />} />
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="cities" element={<AdminCitiesPage />} />
         <Route path="feedback" element={<AdminFeedbackPage />} />

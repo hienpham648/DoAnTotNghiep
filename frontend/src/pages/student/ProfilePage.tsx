@@ -1,7 +1,7 @@
 import { UserCheck, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
+import { ErrorBox, Loading, Notice, PageHeader, SchoolBadge } from '../../components/ui'
 import AvatarUploader from '../../components/AvatarUploader'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
@@ -101,7 +101,7 @@ function DiscoverableDialog({ onKeep, onTurnOff }: { onKeep: () => void; onTurnO
   )
 }
 
-type Form = Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable'>
+type Form = Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable' | 'schoolVerified'>
 
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -118,7 +118,7 @@ export default function ProfilePage() {
   // Nạp form một lần khi tải xong hồ sơ; về sau dữ liệu đổi (ví dụ tải CV) thì không ghi đè phần đang sửa dở
   useEffect(() => {
     if (!loaded.data || form) return
-    const { email: _email, cvFileName: _cv, cvUploadedAt: _at, searchable: _s, ...rest } = loaded.data
+    const { email: _email, cvFileName: _cv, cvUploadedAt: _at, searchable: _s, schoolVerified: _v, ...rest } = loaded.data
     setForm(rest)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded.data])
@@ -187,6 +187,20 @@ export default function ProfilePage() {
         />
       )}
       <AvatarUploader />
+      {loaded.data && (
+        <div className="card flex items-start gap-3 p-4 text-sm">
+          {loaded.data.schoolVerified ? (
+            <>
+              <SchoolBadge />
+              <p className="text-slate-600">Tài khoản của bạn đăng ký bằng email trường nên có huy hiệu Sinh viên. Nhà tuyển dụng sẽ ưu tiên xem hồ sơ của bạn trước.</p>
+            </>
+          ) : (
+            <p className="text-slate-600">
+              Huy hiệu <b>Sinh viên</b> chỉ dành cho tài khoản đăng ký bằng email trường (đuôi .edu.vn). Tài khoản của bạn dùng email cá nhân nên chưa có huy hiệu.
+            </p>
+          )}
+        </div>
+      )}
       {loaded.data && (
         <SearchableToggle
           value={loaded.data.searchable}

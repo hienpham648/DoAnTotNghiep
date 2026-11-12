@@ -60,7 +60,7 @@ public class AssistantDataController {
     public Catalog catalog() {
         Map<String, Integer> prices = new LinkedHashMap<>();
         for (JobTier t : JobTier.values()) {
-            prices.put(t.name(), t.price());
+            prices.put(t.name(), t.perDay());
         }
         return new Catalog(categories.findAllByOrderByNameAsc().stream().map(c -> c.getName()).toList(),
                 cities.findAllByOrderBySortOrderAscNameAsc().stream().map(c -> c.getName()).toList(), prices);

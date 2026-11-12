@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import PaymentDialog from '../../components/PaymentDialog'
 import PaymentTable from '../../components/PaymentTable'
+import { ServiceRatingButton } from '../../components/ServiceRating'
 import { EmptyState, ErrorBox, Loading, PageHeader, StatStrip } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
 import { formatMoney } from '../../lib/format'
@@ -33,9 +34,11 @@ export default function EmployerPaymentsPage() {
         {list.data.length ? (
           <PaymentTable
             rows={paged.shown}
-            action={p => p.status === 'pending' && (
+            action={p => (p.status === 'pending' ? (
               <button type="button" className="btn btn-primary btn-sm whitespace-nowrap" onClick={() => setOpenId(p.id)}>Thanh toán tiếp</button>
-            )}
+            ) : p.status === 'paid' ? (
+              <ServiceRatingButton service={p.kind === 'candidate_pass' ? 'candidate_pass' : 'job_fee'} refKey={`p${p.id}`} />
+            ) : null)}
           />
         ) : (
           <EmptyState

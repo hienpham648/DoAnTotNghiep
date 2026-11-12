@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
 import { StudentRating } from '../../components/Stars'
-import { Avatar, Badge, Chip, EmptyState, Loading, Notice, PageHeader } from '../../components/ui'
+import { Avatar, Badge, Chip, EmptyState, Loading, Notice, PageHeader, SchoolBadge } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
@@ -99,7 +99,10 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
         <div className="flex min-w-0 items-start gap-3">
           <Avatar role="student" userId={app.studentId} name={app.studentName} />
           <div className="min-w-0">
-            <p className="font-semibold text-slate-900">{app.studentName}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold text-slate-900">{app.studentName}</p>
+              {app.schoolVerified && <SchoolBadge />}
+            </div>
             <StudentRating studentId={app.studentId} average={app.rating} count={app.reviewCount} />
             <p className="text-sm text-slate-500">
               {[app.major, app.studyYear ? `năm ${app.studyYear}` : null, app.school].filter(Boolean).join(' · ') || 'Chưa cập nhật trường, ngành'}

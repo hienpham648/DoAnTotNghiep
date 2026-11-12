@@ -3,6 +3,7 @@ package vn.viecsv.recruitment.employer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +26,9 @@ import vn.viecsv.recruitment.employer.EmployerDtos.JobApplicants;
 import vn.viecsv.recruitment.employer.EmployerDtos.JobCreateRequest;
 import vn.viecsv.recruitment.employer.EmployerDtos.JobEdit;
 import vn.viecsv.recruitment.employer.EmployerDtos.MyJob;
+import vn.viecsv.recruitment.employer.EmployerDtos.FeeRules;
 import vn.viecsv.recruitment.employer.EmployerDtos.Pricing;
+import vn.viecsv.recruitment.job.JobFees;
 import vn.viecsv.recruitment.employer.EmployerDtos.TierPrice;
 import vn.viecsv.recruitment.employer.EmployerDtos.RecentApplication;
 import vn.viecsv.recruitment.employer.EmployerDtos.ReviewRequest;
@@ -146,8 +149,10 @@ public class EmployerService {
      */
     @Transactional(readOnly = true)
     public Pricing pricing(Long companyId) {
-        List<TierPrice> tiers = Arrays.stream(JobTier.values()).map(t -> new TierPrice(t.name(), t.price())).toList();
-        return new Pricing(tiers, !jobs.existsByCompany_UserIdAndFreePostTrue(companyId));
+        List<TierPrice> tiers = Arrays.stream(JobTier.values()).map(t -> new TierPrice(t.name(), t.perDay())).toList();
+        return new Pricing(tiers, !jobs.existsByCompany_UserIdAndFreePostTrue(companyId),
+                new FeeRules(JobFees.MAX_DAYS, JobFees.FREE_POST_MAX_DAYS, JobFees.FREE_IMAGE_BYTES, JobFees.IMAGE_PRICE_PER_MB,
+                        JobFees.MAX_IMAGES, JobFees.MAX_IMAGE_BYTES, JobFees.MIN_FEE));
     }
 
     /**
@@ -175,6 +180,7 @@ public class EmployerService {
                 req.latitude(), req.longitude(), shifts, EmploymentType.valueOf(req.employmentType()),
                 req.tier() == null ? JobTier.standard : JobTier.valueOf(req.tier()),
                 Boolean.TRUE.equals(req.cvRequired()), Instant.now());
+        job.setTargetMajors(req.targetMajors());
         Job saved = jobs.save(job);
         notifications.notifyAdmins("job_pending", "Tin tuyển dụng mới chờ duyệt",
                 company.getCompanyName() + ": " + saved.getTitle(), "/admin/jobs");
@@ -186,7 +192,8 @@ public class EmployerService {
     public JobEdit jobForEdit(Long companyId, Long jobId) {
         Job job = ownJob(companyId, jobId);
         return new JobEdit(JobSummary.from(job), job.getDescription(), job.getRequirements(), job.getBenefits(),
-                job.isPaidFor(), applications.countByJob_IdAndStatus(jobId, ApplicationStatus.accepted));
+                job.isPaidFor(), applications.countByJob_IdAndStatus(jobId, ApplicationStatus.accepted),
+                job.imageSizes(), job.getTargetMajors());
     }
 
     /**
@@ -240,6 +247,7 @@ public class EmployerService {
                 trimToNull(req.benefits()), cities.require(req.city()), req.address().trim(), req.salaryMin(),
                 req.salaryMax(), SalaryUnit.valueOf(req.salaryUnit()), req.slots(), req.latitude(), req.longitude(),
                 shifts, EmploymentType.valueOf(req.employmentType()), Boolean.TRUE.equals(req.cvRequired()));
+        job.setTargetMajors(req.targetMajors());
         boolean wasPending = job.getStatus() == JobStatus.pending;
         job.resubmit();
         // Tin vốn đang chờ duyệt thì quản trị viên đã có thông báo rồi, không báo thêm
@@ -301,7 +309,9 @@ public class EmployerService {
         // Điểm đánh giá của mọi ứng viên hỏi review-service một lần
         Map<Long, RatingClient.Stat> stats = ratings.ofStudents(
                 found.stream().map(a -> a.getStudent().getUserId()).toList());
-        List<Applicant> list = found.stream().map(a -> toApplicant(a, stats)).toList();
+        // Sinh viên có huy hiệu (email trường) xếp trước, cùng nhóm thì giữ thứ tự nộp hồ sơ
+        List<Applicant> list = found.stream().map(a -> toApplicant(a, stats))
+                .sorted(Comparator.comparing((Applicant a) -> !a.schoolVerified())).toList();
         long accepted = list.stream().filter(a -> a.status().equals(ApplicationStatus.accepted.name())).count();
         return new JobApplicants(JobSummary.from(job), accepted, list);
     }
@@ -374,6 +384,9 @@ public class EmployerService {
         if (!deadline.isAfter(LocalDate.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Hạn nộp phải sau hôm nay.");
         }
+        if (deadline.isAfter(JobFees.today().plusDays(JobFees.MAX_DAYS - 1L))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin hiển thị tối đa " + JobFees.MAX_DAYS + " ngày, hãy chọn hạn nộp gần hơn.");
+        }
     }
 
     private Job ownJob(Long companyId, Long jobId) {
@@ -390,7 +403,7 @@ public class EmployerService {
                 s.getStudyYear(), s.getCity(), s.getDateOfBirth(), s.getBio(),
                 s.getSkills().stream().map(Skill::getName).toList(), availabilityShifts(s),
                 a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count(),
-                a.getStage(), a.getInterviewInvitedAt());
+                a.getStage(), a.getInterviewInvitedAt(), vn.viecsv.common.SchoolEmail.isSchool(s.getEmail()));
     }
 
     /** Tóm tắt lịch rảnh thành các ca: sáng / chiều / tối / đêm. */

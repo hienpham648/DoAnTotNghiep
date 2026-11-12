@@ -143,11 +143,11 @@ spring:
                     name: review-service
                     fallbackUri: forward:/fallback
 
-            # Báo xấu tin tuyển dụng, quản trị viên gỡ tin, góp ý của nhà tuyển dụng
+            # Báo xấu tin tuyển dụng, quản trị viên gỡ tin, góp ý của nhà tuyển dụng, đánh giá dịch vụ
             - id: moderation
               uri: lb://moderation-service
               predicates:
-                - Path=/api/student/jobs/*/report,/api/admin/reports/**,/api/admin/jobs/*/remove,/api/employer/feedback/**,/api/admin/feedback/**
+                - Path=/api/student/jobs/*/report,/api/admin/reports/**,/api/admin/jobs/*/remove,/api/employer/feedback/**,/api/admin/feedback/**,/api/student/service-ratings/**,/api/employer/service-ratings/**,/api/admin/service-ratings/**
               filters:
                 - name: RequestRateLimiter
                   args:

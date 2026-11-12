@@ -69,7 +69,7 @@ export function EvidencePicker({ files, onChange, note }: { files: File[]; onCha
 }
 
 /** Xem ảnh cỡ lớn ngay trên trang: nút ‹ › (hoặc phím mũi tên) để chuyển ảnh, Esc / bấm ra ngoài để đóng. */
-function Lightbox({ urls, index, onIndex, onClose }: {
+export function Lightbox({ urls, index, onIndex, onClose }: {
   urls: string[]; index: number; onIndex: (i: number) => void; onClose: () => void
 }) {
   const many = urls.length > 1

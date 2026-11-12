@@ -14,6 +14,8 @@ import { daysLeft, deadlineText, formatDate, formatSalary } from '../../lib/form
 import { APPLICATION_STATUS, EMPLOYMENT_TYPE_LABEL, SALARY_UNIT_LABEL, SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { MatchBox } from '../../components/Match'
+import { CompanyRating } from '../../components/Stars'
+import { JobImages } from '../../components/JobImages'
 import { missingProfileFields } from '../../lib/profile'
 import { useApi } from '../../lib/useApi'
 import type { Job } from '../../types'
@@ -242,7 +244,7 @@ export default function JobDetailPage() {
       </div>
     )
   }
-  const { job, company, description, requirements, benefits, filled } = detail.data
+  const { job, company, description, requirements, benefits, filled, imageCount, targetMajors } = detail.data
   const open = job.status === 'approved' && daysLeft(job.deadline) >= 0
   // Nhà tuyển dụng đang xem tin của chính mình
   const isOwner = user?.role === 'employer' && user.id === job.companyId
@@ -344,6 +346,13 @@ export default function JobDetailPage() {
               <p className="whitespace-pre-line text-slate-700">{description}</p>
             </section>
 
+            {imageCount > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-3 text-xl font-semibold">Hình ảnh</h2>
+                <JobImages jobId={job.id} count={imageCount} />
+              </section>
+            )}
+
             {requirements.length > 0 && (
               <section className="mt-8">
                 <h2 className="mb-3 text-xl font-semibold">Yêu cầu công việc</h2>
@@ -367,6 +376,7 @@ export default function JobDetailPage() {
                 <InfoCell label="Yêu cầu CV">{job.cvRequired ? 'Phải có file CV' : 'Không cần CV'}</InfoCell>
                 <InfoCell label="Trả lương theo">{SALARY_UNIT_LABEL[job.salaryUnit].replace(/^./, c => c.toUpperCase())}</InfoCell>
                 <InfoCell label="Số lượng tuyển">{job.slots}</InfoCell>
+                {targetMajors.length > 0 && <InfoCell label="Ngành học phù hợp">{targetMajors.join(', ')}</InfoCell>}
                 <InfoCell label="Ca làm việc">{shifts}</InfoCell>
                 <InfoCell label="Mức lương">{formatSalary(job)}</InfoCell>
                 <InfoCell label="Ngành nghề">
@@ -419,6 +429,7 @@ export default function JobDetailPage() {
               <Avatar role="employer" userId={company.id} name={company.name} size="lg" />
               <h2 className="mt-3 text-lg font-semibold">{company.name}</h2>
               {company.verified && <div className="mt-1"><Badge tone="green">Đã xác minh</Badge></div>}
+              <CompanyRating companyId={company.id} />
               <dl className="mt-4 w-full space-y-3 text-left text-sm text-slate-700">
                 {(company.address || company.city) && (
                   <div className="flex gap-2">

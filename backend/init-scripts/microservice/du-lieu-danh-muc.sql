@@ -57,6 +57,11 @@ INSERT INTO recruitment.categories (id, name, created_at) VALUES (24, 'Livestrea
 INSERT INTO recruitment.categories (id, name, created_at) VALUES (25, 'Dịch thuật, ngoại ngữ', '2026-10-08 14:48:00.148313+07');
 INSERT INTO recruitment.categories (id, name, created_at) VALUES (26, 'Dọn dẹp, giúp việc theo giờ', '2026-10-08 14:48:00.148313+07');
 INSERT INTO recruitment.categories (id, name, created_at) VALUES (27, 'Bảo vệ, trông giữ xe', '2026-10-08 14:48:00.148313+07');
+INSERT INTO recruitment.categories (id, name, created_at) VALUES (38, 'Trợ lý nghiên cứu, phòng thí nghiệm', '2026-11-12 20:00:00+07');
+INSERT INTO recruitment.categories (id, name, created_at) VALUES (39, 'Khảo sát, nghiên cứu thị trường', '2026-11-12 20:00:00+07');
+INSERT INTO recruitment.categories (id, name, created_at) VALUES (40, 'Biên tập, viết nội dung', '2026-11-12 20:00:00+07');
+INSERT INTO recruitment.categories (id, name, created_at) VALUES (41, 'Kế toán, tài chính', '2026-11-12 20:00:00+07');
+INSERT INTO recruitment.categories (id, name, created_at) VALUES (42, 'Hỗ trợ y tế, chăm sóc sức khỏe', '2026-11-12 20:00:00+07');
 
 
 --
@@ -79,7 +84,7 @@ SELECT pg_catalog.setval('identity.cities_id_seq', 13, true);
 -- Name: categories_id_seq; Type: SEQUENCE SET; Schema: recruitment; Owner: -
 --
 
-SELECT pg_catalog.setval('recruitment.categories_id_seq', 37, true);
+SELECT pg_catalog.setval('recruitment.categories_id_seq', 42, true);
 
 
 --

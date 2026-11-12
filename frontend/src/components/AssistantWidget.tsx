@@ -5,6 +5,7 @@ import logo from '../assets/logo.png'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../lib/api'
 import { assistantApi } from '../lib/endpoints'
+import { ServiceRatingButton } from './ServiceRating'
 
 interface Message {
   from: 'user' | 'assistant'
@@ -182,6 +183,11 @@ export default function AssistantWidget() {
           AI có thể trả lời sai, hãy kiểm tra lại thông tin quan trọng.
           {remaining !== null && remaining <= 10 && ` Hôm nay còn ${remaining} câu hỏi.`}
         </p>
+        {messages.some(m => m.from === 'assistant' && !m.failed) && (
+          <div className="mt-2 border-t border-slate-100 pt-2">
+            <ServiceRatingButton service="assistant" label="Đánh giá trợ lý AI" title="Câu trả lời của trợ lý có hữu ích không?" />
+          </div>
+        )}
       </form>
     </section>
   )

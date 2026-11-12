@@ -41,6 +41,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
   const city = params.get('city') ?? ''
   const category = params.get('category') ?? ''
   const min = params.get('min') ?? ''
+  const unit = (['hour', 'shift', 'month'] as const).find(u => u === params.get('unit'))
   const type = EMPLOYMENT_TYPES.find(t => t === params.get('type'))
   const tier = JOB_TIERS.find(t => t === params.get('tier'))
   // Lọc theo yêu cầu CV: 'none' = việc không cần CV, 'required' = tin yêu cầu CV
@@ -71,7 +72,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
   }, [qInput])
 
   const page = Math.max(1, Number(params.get('page')) || 1)
-  const filters: JobQuery = { q, city, category, minHourly: min ? Number(min) : undefined, employmentType: type, tier, cvRequired, shifts, sort }
+  const filters: JobQuery = { q, city, category, minHourly: min ? Number(min) : undefined, unit, employmentType: type, tier, cvRequired, shifts, sort }
 
   // Việc gần tôi: lấy mọi tin trong bán kính (bản đồ cần đủ), danh sách bên dưới chia trang tại trình duyệt.
   // Tìm thường: server trả đúng một trang kèm tổng số tin.
@@ -260,6 +261,15 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
               <option value="">Tất cả</option>
               <option value="urgent">{JOB_TIER.urgent.short}</option>
               <option value="featured">{JOB_TIER.featured.short}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-unit" className="label">Trả lương theo</label>
+            <select id="f-unit" className="input" value={unit ?? ''} onChange={e => update({ unit: e.target.value })}>
+              <option value="">Tất cả</option>
+              <option value="hour">Theo giờ</option>
+              <option value="shift">Theo ca</option>
+              <option value="month">Theo tháng</option>
             </select>
           </div>
           <div>

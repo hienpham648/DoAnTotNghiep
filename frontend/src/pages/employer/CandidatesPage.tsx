@@ -2,7 +2,7 @@ import { Check, Eye, FileText, LockOpen, MapPin, Star, Target } from 'lucide-rea
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PaymentDialog from '../../components/PaymentDialog'
-import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading } from '../../components/ui'
+import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading, SchoolBadge } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { formatDateTime } from '../../components/PaymentTable'
@@ -76,7 +76,10 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
           <Avatar role="student" userId={c.studentId} name={c.fullName} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <p className="truncate font-semibold text-slate-900">{c.fullName}</p>
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="truncate font-semibold text-slate-900">{c.fullName}</p>
+                {c.schoolVerified && <SchoolBadge />}
+              </div>
               {c.viewedAt && (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-400" title={`Bạn đã xem ngày ${formatDate(c.viewedAt)}`}>
                   <Eye className="h-3.5 w-3.5" />Đã xem

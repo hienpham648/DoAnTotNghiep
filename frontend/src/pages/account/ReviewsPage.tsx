@@ -12,7 +12,7 @@ import type { Review, ReviewEngagement } from '../../types'
 /** Chấm từ chừng này sao trở xuống thì phải nêu lý do và kèm ảnh (khớp với review-service). */
 const LOW_RATING = 2
 const LOW_RATING_MIN_COMMENT = 30
-/** Sinh viên báo cáo được đánh giá từ chừng này sao trở xuống. */
+/** Người bị đánh giá báo cáo được đánh giá từ chừng này sao trở xuống. */
 const REPORT_MAX_RATING = 3
 
 function workRef(item: ReviewEngagement) {
@@ -20,10 +20,10 @@ function workRef(item: ReviewEngagement) {
 }
 
 /**
- * Form nhà tuyển dụng đánh giá sinh viên: số sao chung, hai tiêu chí, nhận xét.
- * Chấm 1-2 sao thì nhận xét tối thiểu 30 ký tự và phải kèm ảnh minh chứng.
+ * Form đánh giá bên kia của một lần làm việc (nhà tuyển dụng đánh giá sinh viên, sinh viên đánh giá nhà tuyển dụng):
+ * số sao chung, hai tiêu chí, nhận xét. Chấm 1-2 sao thì nhận xét tối thiểu 30 ký tự và phải kèm ảnh minh chứng.
  */
-function ReviewForm({ item, onDone, onCancel }: { item: ReviewEngagement; onDone: () => void; onCancel: () => void }) {
+function ReviewForm({ item, employer, onDone, onCancel }: { item: ReviewEngagement; employer: boolean; onDone: () => void; onCancel: () => void }) {
   const [rating, setRating] = useState(0)
   const [c1, setC1] = useState(0)
   const [c2, setC2] = useState(0)
@@ -31,7 +31,7 @@ function ReviewForm({ item, onDone, onCancel }: { item: ReviewEngagement; onDone
   const [images, setImages] = useState<File[]>([])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const labels = CRITERIA.to_student
+  const labels = CRITERIA[employer ? 'to_student' : 'to_employer']
   const low = rating > 0 && rating <= LOW_RATING
 
   async function onSubmit(e: FormEvent) {
@@ -45,7 +45,7 @@ function ReviewForm({ item, onDone, onCancel }: { item: ReviewEngagement; onDone
     setError('')
     setSaving(true)
     try {
-      await reviewApi.submit({
+      await reviewApi.submit(employer ? 'employer' : 'student', {
         ...workRef(item), rating, criterion1: c1, criterion2: c2, comment: comment.trim() || null,
       }, low ? images : [])
       onDone()
@@ -84,7 +84,7 @@ function ReviewForm({ item, onDone, onCancel }: { item: ReviewEngagement; onDone
           onChange={e => setComment(e.target.value)}
           placeholder={low
             ? 'Kể cụ thể chuyện gì đã xảy ra, để đánh giá công bằng và có ích cho người khác.'
-            : 'Ví dụ: đi làm đúng giờ, nhanh nhẹn, lịch sự với khách.'}
+            : employer ? 'Ví dụ: đi làm đúng giờ, nhanh nhẹn, lịch sự với khách.' : 'Ví dụ: trả lương đúng hẹn, công việc đúng như mô tả, quản lý thân thiện.'}
         />
         {low && <p className="text-right text-xs text-slate-400">{comment.trim().length}/{LOW_RATING_MIN_COMMENT}</p>}
       </div>
@@ -94,11 +94,11 @@ function ReviewForm({ item, onDone, onCancel }: { item: ReviewEngagement; onDone
           <EvidencePicker
             files={images}
             onChange={setImages}
-            note="Tối đa 3 ảnh, ví dụ ảnh chụp tin nhắn, bảng chấm công. Chỉ sinh viên này và quản trị viên xem được."
+            note={`Tối đa 3 ảnh, ví dụ ảnh chụp tin nhắn, bảng chấm công. Chỉ ${employer ? 'sinh viên này' : 'nhà tuyển dụng này'} và quản trị viên xem được.`}
           />
         </div>
       )}
-      <p className="text-xs text-slate-500">Đánh giá hiện ngay cho sinh viên. Gửi rồi không sửa được.</p>
+      <p className="text-xs text-slate-500">Đánh giá hiện ngay cho {employer ? 'sinh viên' : 'nhà tuyển dụng'}. Gửi rồi không sửa được.</p>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button className="btn btn-primary btn-sm" disabled={saving}>{saving ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
@@ -115,10 +115,10 @@ function Chip({ tone, children }: { tone: 'green' | 'slate'; children: ReactNode
 }
 
 /**
- * Một sinh viên nhà tuyển dụng đã nhận mà chưa đánh giá. Chưa làm xong thì có nút xác nhận
- * (tự mở 14 ngày sau khi nhận), làm xong thì viết đánh giá.
+ * Một lần làm việc chờ mình đánh giá. Nhà tuyển dụng: chưa làm xong thì có nút xác nhận (tự mở 14 ngày sau khi nhận),
+ * làm xong thì đánh giá sinh viên. Sinh viên: chờ nhà tuyển dụng xác nhận (hoặc tự mở sau 14 ngày), rồi đánh giá nhà tuyển dụng.
  */
-function PendingCard({ item, onDone }: { item: ReviewEngagement; onDone: () => void }) {
+function PendingCard({ item, employer, onDone }: { item: ReviewEngagement; employer: boolean; onDone: () => void }) {
   const [writing, setWriting] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -139,12 +139,16 @@ function PendingCard({ item, onDone }: { item: ReviewEngagement; onDone: () => v
   let hint = ''
   let action: ReactNode = null
   if (!item.ready) {
-    chip = <Chip tone="slate">Chưa xác nhận làm xong</Chip>
+    chip = <Chip tone="slate">{employer ? 'Chưa xác nhận làm xong' : 'Chờ nhà tuyển dụng xác nhận làm xong'}</Chip>
     hint = `Tự mở đánh giá ngày ${formatDate(item.doneAt)}`
-    action = <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => void confirmDone()}>Xác nhận đã làm xong</button>
+    if (employer) {
+      action = <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => void confirmDone()}>Xác nhận đã làm xong</button>
+    }
   } else {
     chip = <Chip tone="green">Đánh giá trước {formatDate(item.deadline)}</Chip>
-    if (!writing) action = <button type="button" className="btn btn-primary btn-sm" onClick={() => setWriting(true)}>Đánh giá sinh viên</button>
+    if (!writing) {
+      action = <button type="button" className="btn btn-primary btn-sm" onClick={() => setWriting(true)}>{employer ? 'Đánh giá sinh viên' : 'Đánh giá nhà tuyển dụng'}</button>
+    }
   }
 
   return (
@@ -161,13 +165,13 @@ function PendingCard({ item, onDone }: { item: ReviewEngagement; onDone: () => v
         {action}
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      {writing && <ReviewForm item={item} onDone={onDone} onCancel={() => setWriting(false)} />}
+      {writing && <ReviewForm item={item} employer={employer} onDone={onDone} onCancel={() => setWriting(false)} />}
     </li>
   )
 }
 
-/** Sinh viên phản hồi công khai dưới một đánh giá về mình, viết một lần, không sửa. */
-function ReplyControl({ review, onDone }: { review: Review; onDone: () => void }) {
+/** Người bị đánh giá phản hồi công khai dưới một đánh giá về mình, viết một lần, không sửa. */
+function ReplyControl({ review, role, onDone }: { review: Review; role: 'student' | 'employer'; onDone: () => void }) {
   const [open, setOpen] = useState(false)
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
@@ -179,7 +183,7 @@ function ReplyControl({ review, onDone }: { review: Review; onDone: () => void }
     setError('')
     setBusy(true)
     try {
-      await reviewApi.reply(review.id, content.trim())
+      await reviewApi.reply(role, review.id, content.trim())
       onDone()
     } catch (err) {
       setError(errorMessage(err))
@@ -219,10 +223,10 @@ function ReplyControl({ review, onDone }: { review: Review; onDone: () => void }
 }
 
 /**
- * Báo cáo đánh giá sai sự thật: chỉ với đánh giá từ 3 sao trở xuống. Sinh viên gửi tường thuật và tối đa 3 ảnh
+ * Báo cáo đánh giá sai sự thật: chỉ với đánh giá từ 3 sao trở xuống. Người bị đánh giá gửi tường thuật và tối đa 3 ảnh
  * minh chứng, quản trị viên xem xét rồi gỡ hoặc giữ lại. Đã gửi thì hiện tình trạng.
  */
-function ReportControl({ review, onDone }: { review: Review; onDone: () => void }) {
+function ReportControl({ review, role, onDone }: { review: Review; role: 'student' | 'employer'; onDone: () => void }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [images, setImages] = useState<File[]>([])
@@ -251,7 +255,7 @@ function ReportControl({ review, onDone }: { review: Review; onDone: () => void 
     setError('')
     setBusy(true)
     try {
-      await reviewApi.report(review.id, reason.trim(), images)
+      await reviewApi.report(role, review.id, reason.trim(), images)
       onDone()
     } catch (err) {
       setError(errorMessage(err))
@@ -291,10 +295,17 @@ function ReportControl({ review, onDone }: { review: Review; onDone: () => void 
   )
 }
 
-/** Sinh viên: danh sách đánh giá nhà tuyển dụng viết về mình. */
-function StudentReviews({ items, reload }: { items: Review[]; reload: () => void }) {
+/** Danh sách đánh giá người khác viết về mình, kèm phản hồi và báo cáo. */
+function ReceivedReviews({ items, role, reload }: { items: Review[]; role: 'student' | 'employer'; reload: () => void }) {
   if (!items.length) {
-    return <EmptyState title="Chưa có đánh giá nào" description="Nhà tuyển dụng đánh giá bạn sau khi làm việc, đánh giá sẽ hiện ở đây." />
+    return (
+      <EmptyState
+        title="Chưa có đánh giá nào"
+        description={role === 'student'
+          ? 'Nhà tuyển dụng đánh giá bạn sau khi làm việc, đánh giá sẽ hiện ở đây.'
+          : 'Sinh viên đánh giá bạn sau khi làm việc, đánh giá sẽ hiện ở đây.'}
+      />
+    )
   }
   return (
     <ul className="space-y-3">
@@ -302,8 +313,8 @@ function StudentReviews({ items, reload }: { items: Review[]; reload: () => void
         <ReviewItem key={r.id} review={r} card>
           {/* Hai thao tác tách xuống một hàng riêng, mở form nào thì form đó chiếm cả hàng */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 border-t border-slate-100 pt-1 empty:hidden [&>form]:w-full">
-            <ReplyControl review={r} onDone={reload} />
-            <ReportControl review={r} onDone={reload} />
+            <ReplyControl review={r} role={role} onDone={reload} />
+            <ReportControl review={r} role={role} onDone={reload} />
           </div>
         </ReviewItem>
       ))}
@@ -312,32 +323,25 @@ function StudentReviews({ items, reload }: { items: Review[]; reload: () => void
 }
 
 /**
- * Trang "Đánh giá". Nhà tuyển dụng: các sinh viên chờ đánh giá và các đánh giá đã viết.
- * Sinh viên: các đánh giá nhà tuyển dụng viết về mình, kèm phản hồi và báo cáo.
+ * Trang "Đánh giá", hai chiều, dùng chung cho sinh viên và nhà tuyển dụng: các lần làm việc chờ mình đánh giá,
+ * các đánh giá mình đã viết, các đánh giá về mình (kèm phản hồi và báo cáo).
  */
 export default function ReviewsPage() {
   const { user } = useAuth()
   const employer = user?.role === 'employer'
-  const board = useApi(() => reviewApi.board(employer ? 'employer' : 'student'), [employer])
-  const [tab, setTab] = useState<'pending' | 'given' | null>(null)
+  const role = employer ? 'employer' : 'student'
+  const board = useApi(() => reviewApi.board(role), [role])
+  const [tab, setTab] = useState<'pending' | 'given' | 'received' | null>(null)
 
   if (board.loading && !board.data) return <Loading />
   if (board.error || !board.data) return <ErrorBox message={board.error} onRetry={board.reload} />
   const { received, pending, given } = board.data
 
-  if (!employer) {
-    return (
-      <>
-        <PageHeader title="Đánh giá về bạn" />
-        <StudentReviews items={received.items} reload={board.reload} />
-      </>
-    )
-  }
-
-  const current = tab ?? (pending.length || !given.length ? 'pending' : 'given')
+  const current = tab ?? (pending.length ? 'pending' : received.items.length ? 'received' : given.length ? 'given' : 'pending')
   const tabs = [
     { value: 'pending' as const, label: 'Chờ đánh giá', count: pending.length },
     { value: 'given' as const, label: 'Bạn đã đánh giá', count: given.length },
+    { value: 'received' as const, label: 'Đánh giá về bạn', count: received.items.length },
   ]
 
   return (
@@ -356,10 +360,15 @@ export default function ReviewsPage() {
 
       {current === 'pending' && (pending.length ? (
         <ul className="space-y-3">
-          {pending.map(p => <PendingCard key={`${p.kind}-${p.id}`} item={p} onDone={board.reload} />)}
+          {pending.map(p => <PendingCard key={`${p.kind}-${p.id}`} item={p} employer={employer} onDone={board.reload} />)}
         </ul>
       ) : (
-        <EmptyState title="Không có ứng viên nào đang chờ" description="Ứng viên bạn tuyển dụng sẽ hiện ở đây để xác nhận làm xong và đánh giá." />
+        <EmptyState
+          title={employer ? 'Không có ứng viên nào đang chờ' : 'Chưa có việc nào chờ bạn đánh giá'}
+          description={employer
+            ? 'Ứng viên bạn tuyển dụng sẽ hiện ở đây để xác nhận làm xong và đánh giá.'
+            : 'Sau khi được nhận và làm xong một công việc, bạn đánh giá nhà tuyển dụng ở đây.'}
+        />
       ))}
 
       {current === 'given' && (given.length ? (
@@ -369,6 +378,8 @@ export default function ReviewsPage() {
       ) : (
         <EmptyState title="Bạn chưa viết đánh giá nào" />
       ))}
+
+      {current === 'received' && <ReceivedReviews items={received.items} role={role} reload={board.reload} />}
     </>
   )
 }

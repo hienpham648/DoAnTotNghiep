@@ -18,10 +18,10 @@ GVHD = 'TS. Nguyễn Thị Hồng Lương'
 GREEN = 'D9F1D0'  # màu hàng tiêu đề bảng trong đồ án mẫu
 
 # lề thân bài (đo từ đồ án mẫu): trái 3,5 cm, phải 1,87 cm, trên/dưới 2 cm
-CONTENT_W = 8860
+CONTENT_W = 8788
 CONTENT_EMU = CONTENT_W * 635
 PG = '<w:pgSz w:w="11906" w:h="16838"/>'
-MAR_BODY = '<w:pgMar w:top="1134" w:right="1062" w:bottom="1134" w:left="1984" w:header="260" w:footer="280" w:gutter="0"/>'
+MAR_BODY = '<w:pgMar w:top="1701" w:right="1134" w:bottom="1701" w:left="1984" w:header="260" w:footer="280" w:gutter="0"/>'
 MAR_COVER = '<w:pgMar w:top="1134" w:right="720" w:bottom="570" w:left="1134" w:header="260" w:footer="280" w:gutter="0"/>'
 
 
@@ -44,7 +44,7 @@ def files_in_order():
     dbs = [c for c in dbs if os.path.exists(c)]
     if dbs:
         out.append((None, '## Sơ đồ cơ sở dữ liệu')); out += [(c, None) for c in dbs]
-    add('04-hien-thuc.md'); add('05-ket-luan.md')
+    add('04-hien-thuc.md'); add('05-ket-luan.md'); add('06-phu-luc.md')
     return out
 
 
@@ -165,12 +165,14 @@ def drawing_inline(did, name, descr, rid, wemu, hemu):
             '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>')
 
 
-def caption_par(label, n, text):
-    fld = (f'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> SEQ {label} \\* ARABIC </w:instrText></w:r>'
-           f'<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>{n}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>')
+def caption_par(label, n, text, lab=None):
+    ch, k = (lab or str(n)).rsplit('.', 1) if lab and '.' in lab else (None, str(n))
+    pre = f'{ch}.' if ch else ''
+    fld = (f'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> SEQ {label} \\* ARABIC \\r {k} </w:instrText></w:r>'
+           f'<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>{k}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>')
     bid = (5000 if label == 'Hình' else 6000) + n
     nm = ('_TocFig' if label == 'Hình' else '_TocTab') + str(n)
-    return (f'<w:p><w:pPr><w:pStyle w:val="Caption"/></w:pPr><w:bookmarkStart w:id="{bid}" w:name="{nm}"/><w:r><w:t xml:space="preserve">{label} </w:t></w:r>{fld}'
+    return (f'<w:p><w:pPr><w:pStyle w:val="Caption"/></w:pPr><w:bookmarkStart w:id="{bid}" w:name="{nm}"/><w:r><w:t xml:space="preserve">{label} {pre}</w:t></w:r>{fld}'
             f'<w:r><w:t xml:space="preserve">: {escape(text)}</w:t></w:r><w:bookmarkEnd w:id="{bid}"/></w:p>')
 
 
@@ -182,7 +184,7 @@ class Doc:
         self.body = []
         self.media = []
         self.rels = []
-        self.counter = {'h': [0, 0, 0, 0, 0], 'fig': 0, 'tab': 0, 'doc': 100, 'num': 10}
+        self.counter = {'h': [0, 0, 0, 0, 0], 'fig': 0, 'tab': 0, 'ch': 0, 'figc': 0, 'tabc': 0, 'doc': 100, 'num': 10}
         self.numdefs = []
         self.toc = []
         self.figs = []
@@ -212,13 +214,16 @@ class Doc:
             label, tab_label = text, text
             c[1:] = [0, 0, 0, 0]; c[0] += 1
             mm = re.match(r'CHƯƠNG\s+(\d+)', text)
-            if mm: c[0] = int(mm.group(1))
+            if mm:
+                c[0] = int(mm.group(1)); self.counter['ch'] = c[0]; self.counter['figc'] = 0; self.counter['tabc'] = 0
         else:
             c[level - 1] += 1
             for k in range(level, 5): c[k] = 0
             num = '.'.join(str(c[k]) for k in range(level))
             label = f'{num} {text}'
             tab_label = f'{num}\t{text}' if level <= 3 else label
+        if level == 1 and text.startswith('PHỤ LỤC'):
+            self.add('<w:p><w:pPr>' + sect('rIdHdr', 'rIdFtr', 1) + '</w:pPr></w:p>')
         self.toc.append((level, tab_label, f'_Toc{self.bm + 1}'))
         self.html.append(f'<h{level} class="h{level}">{escape(label)}</h{level}>')
         self.marks.append(('h', tab_label))
@@ -234,7 +239,9 @@ class Doc:
             path = next((base + e for e in ('.png', '.jpg', '.jpeg') if os.path.exists(base + e)), base + '.png')
         self.counter['fig'] += 1
         n = self.counter['fig']
-        self.figs.append((n, caption))
+        self.counter['figc'] += 1
+        lab = f"{self.counter['ch']}.{self.counter['figc']}"
+        self.figs.append((n, lab, caption))
         wemu = 0
         if os.path.exists(path):
             w, h = png_size(path)
@@ -247,23 +254,25 @@ class Doc:
             if hemu > 21 * 360000:
                 s = 21 * 360000 / hemu; wemu *= s; hemu *= s
             rid, did = self.media_rel(path)
-            self.add(para(drawing_inline(did, f'Hình {n}', caption, rid, wemu, hemu), jc='center', keep_next=True, before=120, after=60, line=240))
+            self.add(para(drawing_inline(did, f'Hình {lab}', caption, rid, wemu, hemu), jc='center', keep_next=True, before=120, after=60, line=240))
         else:
             self.add(para(run(f'[Chưa có ảnh: {ref}. Sẽ bổ sung]', i=True, color='C00000'), jc='center', keep_next=True, before=120, after=60,
                           extra='<w:pBdr><w:top w:val="dashed" w:sz="6" w:space="8" w:color="999999"/><w:left w:val="dashed" w:sz="6" w:space="8" w:color="999999"/><w:bottom w:val="dashed" w:sz="6" w:space="8" w:color="999999"/><w:right w:val="dashed" w:sz="6" w:space="8" w:color="999999"/></w:pBdr>'))
-        self.add(caption_par('Hình', n, caption))
+        self.add(caption_par('Hình', n, caption, lab))
         img = f'<img src="file:///{path.replace(chr(92), "/")}" style="width:{wemu / 360000:.2f}cm">' if os.path.exists(path) else '[chưa có ảnh]'
-        self.html.append(f'<div class="fig">{img}</div><div class="cap">Hình {n}: {escape(caption)}</div>')
-        self.marks.append(('fig', f'Hình {n}: {caption}'))
+        self.html.append(f'<div class="fig">{img}</div><div class="cap">Hình {lab}: {escape(caption)}</div>')
+        self.marks.append(('fig', f'Hình {lab}: {caption}'))
 
     def _caption(self, cap):
         if not cap: return
         self.counter['tab'] += 1
         n = self.counter['tab']
-        self.tabs.append((n, cap))
-        self.add(caption_par('Bảng', n, cap))
-        self.marks.append(('tab', f'Bảng {n}: {cap}'))
-        self.html.append(f'<div class="cap">Bảng {n}: {escape(cap)}</div>')
+        self.counter['tabc'] += 1
+        lab = f"{self.counter['ch']}.{self.counter['tabc']}"
+        self.tabs.append((n, lab, cap))
+        self.add(caption_par('Bảng', n, cap, lab))
+        self.marks.append(('tab', f'Bảng {lab}: {cap}'))
+        self.html.append(f'<div class="cap">Bảng {lab}: {escape(cap)}</div>')
 
     # ---- bảng thường: hàng tiêu đề xanh nhạt, chữ nhỏ như đồ án mẫu
     def table(self, rows, cap):
@@ -274,7 +283,7 @@ class Doc:
         for c in range(ncol):
             mx = max(len(re.sub(r'[*`]', '', r[c])) for r in rows)
             avg = sum(len(r[c]) for r in rows) / len(rows)
-            wts.append(max(6, min(60, (mx + avg) / 2 + 2)))
+            wts.append(max(9, min(60, (mx + avg) / 2 + 2)))
         tot = sum(wts)
         cw = [int(CONTENT_W * w / tot) for w in wts]
         cw[-1] += CONTENT_W - sum(cw)
@@ -284,7 +293,7 @@ class Doc:
             hdr = ri == 0
             x += '<w:tr><w:trPr><w:cantSplit/>' + ('<w:tblHeader/>' if hdr else '') + '</w:trPr>'
             for ci, cell in enumerate(r):
-                shade = f'<w:shd w:val="clear" w:color="auto" w:fill="{GREEN}"/>' if hdr else ''
+                shade = ''
                 content = ''
                 for part in cell.replace('<br>', '\n').split('\n'):
                     content += f'<w:p><w:pPr><w:pStyle w:val="TableText"/>{"<w:jc w:val=\"center\"/>" if hdr else ""}</w:pPr>{inline(part, b=hdr, sz=21)}</w:p>'
@@ -341,7 +350,7 @@ class Doc:
                     flush()
                     state['sec'] = m.group(1)
                     title = re.sub(r'\((\w+ flow)\)', r'( \1 )', m.group(1)) + ':'
-                    full([cellp(run(title, b=True, sz=24), jc='left')], fill=GREEN)
+                    full([cellp(run(title, b=True, sz=24), jc='left')])
                     html_rows.append(title)
                 elif b[1].startswith('Bảng:'): cap = b[1][5:].strip()
                 else: state['pend'].append(b[1])
@@ -392,7 +401,7 @@ class Doc:
 # ------------------------------------------------------------------ bìa, các trang đầu (số đo từ đồ án mẫu)
 def cover(doc, vn=True):
     logo = doc.inline_img(os.path.join(ROOT, 'anh', 'logo-iuh.png'), 3708400)
-    c = lambda t, sz=28, b=True, before=0, after=0, brk=False: para(run(t, b=b, sz=sz), jc='center', before=before, after=after, page_break_before=brk)
+    c = lambda t, sz=28, b=True, before=0, after=0, brk=False: para(run(t, b=b, sz=sz), jc='center', before=before, after=after, page_break_before=brk, line=240)
     if vn:
         head = [c('BỘ CÔNG THƯƠNG'), c('TRƯỜNG ĐẠI HỌC CÔNG NGHIỆP TP. HỒ CHÍ MINH'), c('KHOA CÔNG NGHỆ THÔNG TIN')]
         kl, title = 'KHÓA LUẬN TỐT NGHIỆP', TITLE_VN
@@ -408,7 +417,7 @@ def cover(doc, vn=True):
     P.append(c(kl, before=680))
     P.append(c(title, 40, before=980))
     for k, t in enumerate(rows):
-        P.append(para(run(t, sz=32), ind=f'<w:ind w:left="{3600 if k == 3 else 2860}"/>', before=2420 if k == 0 else 0, after=120))
+        P.append(para(run(t, sz=32), ind=f'<w:ind w:left="{3600 if k == 3 else 2860}"/>', before=2420 if k == 0 else 0, after=120, line=240))
     return P + date
 
 
@@ -418,11 +427,11 @@ def front_pages(doc):
     IND = '<w:ind w:firstLine="680"/>'
     title = lambda t: para(run(t, b=True), jc='center', page_break_before=True)
     pr = lambda t: para(inline(t), jc='both', ind=IND)
-    dots = '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="8700"/></w:tabs>'
-    dotline = lambda: para('<w:r><w:tab/></w:r>', extra=dots, after=100)
+    dots = '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="8600"/></w:tabs>'
+    dotline = lambda: para('<w:r><w:tab/></w:r>', extra=dots, after=60, line=240)
     F.append(title('ABSTRACT'))
-    F.append(pr('This graduation thesis presents the analysis, design and implementation of ViecSV, a web system that connects students who look for part-time jobs with businesses that need part-time or seasonal staff. Searching for a job that fits a student\'s schedule, location and major is still costly, while small shops and businesses find it hard to reach suitable candidates and to verify each other. The system serves students, employers and administrators: students manage profiles and CVs, search and receive recommended jobs, apply online and track their applications; employers manage a company profile, publish paid job postings, review applications, invite candidates to interviews by email and search for candidates; administrators manage users, verify employers, moderate postings and reports and read statistics. Two-way reviews after work, web and email notifications, messaging and an AI assistant complete the system.'))
-    F.append(pr('The system follows an event-driven microservice architecture. A React 19 single-page application talks to eight Spring Boot (Java 21) services through a Spring Cloud Gateway; every service owns a PostgreSQL schema, Apache Kafka carries asynchronous events, Redis provides rate limiting and counters, and Eureka provides service discovery. Authentication relies on JWT access tokens with rotating refresh tokens. Posting fees are paid online through payOS, and the whole system is packaged with Docker Compose.'))
+    F.append(pr('This graduation thesis presents the analysis, design and implementation of ViecSV, a web system that connects students who look for part-time jobs with businesses that need part-time or seasonal staff. Searching for a job that fits a student\'s schedule, location and major is still costly, while small shops and businesses find it hard to reach suitable candidates and to verify each other. The system serves students, employers and administrators: students manage profiles and CVs, search and receive recommended jobs, apply online and track their applications. Employers manage a company profile, publish paid job postings, review applications, invite candidates to interviews by email and search for candidates. Administrators manage users, verify employers, moderate postings and reports and read statistics. Two-way reviews after work, web and email notifications, messaging and an AI assistant complete the system.'))
+    F.append(pr('The system follows an event-driven microservice architecture. A React 19 single-page application talks to eight Spring Boot (Java 21) services through a Spring Cloud Gateway. Every service owns a PostgreSQL schema, Apache Kafka carries asynchronous events, Redis provides rate limiting and counters, and Eureka provides service discovery. Authentication relies on JWT access tokens with rotating refresh tokens. Posting fees are paid online through payOS, and the whole system is packaged with Docker Compose.'))
     F.append(pr('For intelligent features, the Google Gemini API powers the AI assistant and compares the meaning of a student\'s major and skills with job content to recommend jobs and rank candidates, with a keyword table as a fallback. The thesis specifies 41 use cases with activity and sequence diagrams, documents the class and database models of every service, and describes the implementation and a user guide.'))
     F.append(para(run('Keywords: Part-time jobs, Microservices, Apache Kafka, Spring Boot, React, Online payment, Job recommendation.', b=True), jc='both', ind=IND))
     F.append(title('LỜI CẢM ƠN'))
@@ -433,20 +442,20 @@ def front_pages(doc):
     F.append(pr('Cuối cùng, chúng tôi xin gửi lời tri ân sâu sắc đến gia đình và bạn bè đã luôn là chỗ dựa tinh thần vững chắc, động viên và hỗ trợ chúng tôi trong suốt quá trình học tập và thực hiện đề tài.'))
     F.append(pr('Xin trân trọng cảm ơn!'))
     RI = '<w:ind w:left="3100"/>'
-    F.append(para(''))
-    for t in ('TP. Hồ Chí Minh, tháng 11 năm 2026', 'SINH VIÊN THỰC HIỆN', '(Ký và ghi rõ họ tên)', '', ''):
-        F.append(para(run(t) if t else '', jc='center', ind=RI))
-    F.append(para(run('Phạm Quang Hiền' + ' ' * 13 + 'Phạm Ngọc Đăng'), jc='center', ind=RI))
+    for t in ('TP. Hồ Chí Minh, tháng 11 năm 2026', 'SINH VIÊN THỰC HIỆN', '(Ký và ghi rõ họ tên)', ''):
+        F.append(para(run(t) if t else '', jc='center', ind=RI, line=240, after=60))
+    F.append(para(run('Phạm Quang Hiền' + ' ' * 13 + 'Phạm Ngọc Đăng'), jc='center', ind=RI, line=240))
     F.append(title('NHẬN XÉT VÀ ĐÁNH GIÁ CỦA GIẢNG VIÊN HƯỚNG DẪN'))
-    F.append(para(run('Tên đề tài: ' + TITLE_VN.replace(' (VIỆCSV)', '')), line=260, after=0))
+    F.append(para(run('Tên đề tài: ' + TITLE_VN.replace(' (VIỆCSV)', '')), line=240, after=0))
     F.append(para(run('Sinh viên thực hiện: ' + MEMBERS[0][1] + ' - ' + MEMBERS[0][0]), before=560, after=0))
     F.append(para(run(MEMBERS[1][1] + ' - ' + MEMBERS[1][0]), ind='<w:ind w:left="2160"/>', after=100))
     for h in ('1. Tinh thần, thái độ, tác phong làm việc của sinh viên', '2. Kết quả thực hiện', '3. Kiến thức chuyên môn của sinh viên'):
-        F.append(para(run(h), after=100)); F += [dotline(), dotline(), dotline()]
-    F.append(para(run('Kết luận:') + '<w:r><w:tab/></w:r>', extra=dots, before=120))
-    sig = lambda lab, name: [para(''), para(''), para(run('TP.HCM, Ngày ....... tháng ........ năm 2026'), jc='center', ind=RI),
-                             para(run(lab), jc='center', ind=RI), para(run('(Ký và ghi rõ họ tên)'), jc='center', ind=RI),
-                             para(''), para(''), para(run(name), jc='center', ind=RI)]
+        F.append(para(run(h), after=60, line=240)); F += [dotline(), dotline(), dotline()]
+    F.append(para(run('Kết luận:') + '<w:r><w:tab/></w:r>', extra=dots, before=120, line=240))
+    L = dict(line=240, after=60)
+    sig = lambda lab, name: [para('', **L), para('', **L), para(run('TP.HCM, Ngày ....... tháng ........ năm 2026'), jc='center', ind=RI, **L),
+                             para(run(lab), jc='center', ind=RI, **L), para(run('(Ký và ghi rõ họ tên)'), jc='center', ind=RI, **L),
+                             para('', **L), para('', **L), para(run(name), jc='center', ind=RI, **L)]
     F += sig('GIẢNG VIÊN HƯỚNG DẪN', GVHD)
     for t in ('NHẬN XÉT VÀ ĐÁNH GIÁ CỦA GIẢNG VIÊN PHẢN BIỆN 1', 'NHẬN XÉT VÀ ĐÁNH GIÁ CỦA GIẢNG VIÊN PHẢN BIỆN 2'):
         F.append(title(t))
@@ -482,7 +491,7 @@ def sect(hdr=None, ftr=None, start=None, cover=False):
 def estimate_pages(doc, intro_html):
     """Dàn trang bản HTML song song bằng Chrome để ước lượng số trang (Word sẽ cập nhật lại khi mở)."""
     import subprocess, tempfile
-    css = ('@page{size:A4;margin:2cm 1.87cm 2cm 3.5cm}body{font-family:"Times New Roman";font-size:13pt;line-height:1.5;margin:0}'
+    css = ('@page{size:A4;margin:3cm 2cm 3cm 3.5cm}body{font-family:"Times New Roman";font-size:13pt;line-height:1.5;margin:0}'
            'p{margin:0 0 6pt;text-align:justify}h1{font-size:16pt;text-align:center;break-before:page;margin:0 0 6pt}'
            'h2{font-size:14pt;margin:6pt 0 6pt}h3,h4,h5{font-size:13pt;margin:6pt 0 6pt}li{margin:0 0 3pt}ul,ol{margin:0 0 6pt}'
            'table{border-collapse:collapse;width:100%;font-size:10.5pt;line-height:1.25;table-layout:fixed}td,th{border:.5pt solid #000;padding:1pt 3pt;vertical-align:top}'
@@ -510,7 +519,7 @@ def estimate_pages(doc, intro_html):
 
 
 LMD = ['Việc làm bán thời gian là nhu cầu thật của nhiều sinh viên: vừa có thu nhập, vừa tích lũy kinh nghiệm trong lúc còn đi học. Tuy vậy, việc tìm được công việc phù hợp với lịch học, khu vực sinh sống và ngành học vẫn tốn nhiều công sức, trong khi các cửa hàng, doanh nghiệp nhỏ cần nhân sự thời vụ lại khó tiếp cận đúng ứng viên và khó kiểm chứng độ tin cậy của đôi bên. Khóa luận xây dựng ViệcSV, một hệ thống web kết nối hai phía này, có kiểm duyệt nội dung, thu phí đăng tin để duy trì hệ thống và đánh giá hai chiều sau khi làm việc.',
-       'Khóa luận gồm năm chương: **Chương 1** giới thiệu đề tài; **Chương 2** phân tích yêu cầu; **Chương 3** phân tích và thiết kế hệ thống (kiến trúc, use case, activity và sequence, lớp, cơ sở dữ liệu); **Chương 4** hiện thực ứng dụng web; **Chương 5** kết luận và hướng phát triển.']
+       'Khóa luận gồm năm chương: **Chương 1** giới thiệu đề tài, **Chương 2** phân tích yêu cầu, **Chương 3** phân tích và thiết kế hệ thống (kiến trúc, use case, activity và sequence, lớp, cơ sở dữ liệu), **Chương 4** hiện thực ứng dụng web, **Chương 5** kết luận và hướng phát triển.']
 
 
 def main():
@@ -530,6 +539,10 @@ def main():
             if k == 'h': doc.heading(b[1], b[2])
             elif k == 'p':
                 long_text = len(b[1]) > 90 and not b[1].startswith('**') and not re.match(r'^\d', b[1])
+                if re.match(r'^\[\d+\]\.', b[1]):
+                    doc.add(para(inline(b[1]), jc='left', ind='<w:ind w:left="567" w:hanging="567"/>'))
+                    doc.html.append('<p>' + escape(re.sub(r'[*`]', '', b[1])) + '</p>')
+                    continue
                 doc.add(para(inline(b[1]), jc='both', ind='<w:ind w:firstLine="680"/>' if long_text else None))
                 doc.html.append('<p style="' + ('text-indent:1.2cm' if long_text else '') + '">' + escape(re.sub(r'[*`]', '', b[1])) + '</p>')
             elif k == 'ucspec': doc.uc_spec(b[1])
@@ -540,21 +553,32 @@ def main():
     pages = estimate_pages(doc, intro_html)
     pg = lambda kind, label: pages.get((kind, label), '')
     fig_pages = max(1, -(-len(doc.figs) // 22))
-    toc_entries = [(1, 'DANH MỤC HÌNH ẢNH', 1, '_TocDMH'), (1, 'DANH MỤC BẢNG BIỂU', 1 + fig_pages, '_TocDMB'), (1, 'LỜI MỞ ĐẦU', 1, '_TocLMD')]
+    tab_pages = max(1, -(-len(doc.tabs) // 22))
+    toc_entries = [(1, 'DANH MỤC HÌNH ẢNH', 1, '_TocDMH'), (1, 'DANH MỤC BẢNG BIỂU', 1 + fig_pages, '_TocDMB'), (1, 'DANH MỤC TỪ VIẾT TẮT', 1 + fig_pages + tab_pages, '_TocDMV'), (1, 'LỜI MỞ ĐẦU', 1, '_TocLMD')]
     toc_entries += [(l, t, pg('h', t), bm) for l, t, bm in doc.toc if l <= 3]
-    fig_entries = [(1, f'Hình {n}:\t{c}', pg('fig', f'Hình {n}: {c}'), f'_TocFig{n}') for n, c in doc.figs]
-    tab_entries = [(1, f'Bảng {n}:\t{c}', pg('tab', f'Bảng {n}: {c}'), f'_TocTab{n}') for n, c in doc.tabs]
-    bmk = {'DANH MỤC HÌNH ẢNH': ('_TocDMH', 9001), 'DANH MỤC BẢNG BIỂU': ('_TocDMB', 9002), 'LỜI MỞ ĐẦU': ('_TocLMD', 9003)}
+    fig_entries = [(1, f'Hình {lab}:\t{c}', pg('fig', f'Hình {lab}: {c}'), f'_TocFig{n}') for n, lab, c in doc.figs]
+    tab_entries = [(1, f'Bảng {lab}:\t{c}', pg('tab', f'Bảng {lab}: {c}'), f'_TocTab{n}') for n, lab, c in doc.tabs]
+    bmk = {'DANH MỤC HÌNH ẢNH': ('_TocDMH', 9001), 'DANH MỤC BẢNG BIỂU': ('_TocDMB', 9002), 'LỜI MỞ ĐẦU': ('_TocLMD', 9003), 'DANH MỤC TỪ VIẾT TẮT': ('_TocDMV', 9004)}
+    abbr = [('AI', 'Artificial Intelligence, trí tuệ nhân tạo'), ('API', 'Application Programming Interface, giao diện lập trình ứng dụng'), ('CD', 'Compact Disc, đĩa lưu trữ'),
+            ('CSDL', 'Cơ sở dữ liệu'), ('CV', 'Curriculum Vitae, bản tóm tắt hồ sơ cá nhân'), ('DTO', 'Data Transfer Object, đối tượng trao đổi dữ liệu'),
+            ('ERD', 'Entity Relationship Diagram, sơ đồ thực thể và quan hệ'), ('GVHD', 'Giảng viên hướng dẫn'), ('HTML', 'HyperText Markup Language, ngôn ngữ đánh dấu siêu văn bản'),
+            ('HTTP', 'HyperText Transfer Protocol, giao thức truyền siêu văn bản'), ('HTTPS', 'HTTP Secure, HTTP có mã hóa'), ('JPA', 'Java Persistence API, giao diện lưu trữ dữ liệu của Java'),
+            ('JSON', 'JavaScript Object Notation, định dạng trao đổi dữ liệu'), ('JWT', 'JSON Web Token, chuỗi đã ký dùng để xác thực'), ('KLTN', 'Khóa luận tốt nghiệp'),
+            ('LLM', 'Large Language Model, mô hình ngôn ngữ lớn'), ('OTP', 'One-Time Password, mật khẩu dùng một lần'), ('PDF', 'Portable Document Format, định dạng tài liệu di động'),
+            ('RBAC', 'Role-Based Access Control, phân quyền theo vai trò'), ('REST', 'Representational State Transfer, kiểu thiết kế API qua HTTP'),
+            ('SQL', 'Structured Query Language, ngôn ngữ truy vấn có cấu trúc'), ('UC', 'Use case, ca sử dụng'), ('UI', 'User Interface, giao diện người dùng'), ('URL', 'Uniform Resource Locator, địa chỉ tài nguyên')]
+    tmp = Doc(); tmp.table([['STT', 'Từ viết tắt', 'Ý nghĩa']] + [[str(k), a, b] for k, (a, b) in enumerate(abbr, 1)], None)
+    abbr_xml = [x for x in tmp.body if x]
     h1s = lambda t: (f'<w:p><w:pPr><w:pStyle w:val="Heading1Small"/><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id="{bmk[t][1]}" w:name="{bmk[t][0]}"/>{run(t)}<w:bookmarkEnd w:id="{bmk[t][1]}"/></w:p>')
     cov = cover(doc, True) + cover(doc, False)
     pre = cov + ['<w:p><w:pPr>' + sect('rIdHdr0', cover=True) + '</w:pPr></w:p>']
     front = front_pages(doc) + ['<w:p><w:pPr>' + sect('rIdHdrE') + '</w:pPr></w:p>']
     mucluc = [para(run('MỤC LỤC', b=True, sz=28), jc='center', page_break_before=True)] + toc_field('TOC \\o "1-3" \\h \\z \\u', toc_entries) + ['<w:p><w:pPr>' + sect('rIdHdr') + '</w:pPr></w:p>']
-    dm = ([h1s('DANH MỤC HÌNH ẢNH')] + toc_field('TOC \\h \\z \\c "Hình"', fig_entries, True) + [h1s('DANH MỤC BẢNG BIỂU')] + toc_field('TOC \\h \\z \\c "Bảng"', tab_entries, True)
+    dm = ([h1s('DANH MỤC HÌNH ẢNH')] + toc_field('TOC \\h \\z \\c "Hình"', fig_entries, True) + [h1s('DANH MỤC BẢNG BIỂU')] + toc_field('TOC \\h \\z \\c "Bảng"', tab_entries, True) + [h1s('DANH MỤC TỪ VIẾT TẮT')] + abbr_xml
           + ['<w:p><w:pPr>' + sect('rIdHdr', None, 1) + '</w:pPr></w:p>'])
     lmd = [h1s('LỜI MỞ ĐẦU')] + [para(inline(t), jc='both', ind='<w:ind w:firstLine="680"/>') for t in LMD]
-    body = ''.join(pre) + ''.join(front) + ''.join(mucluc) + ''.join(dm) + ''.join(lmd) + ''.join(doc.body)
-    sect_end = sect('rIdHdr', 'rIdFtr', 1)
+    body = ''.join(front) + ''.join(mucluc) + ''.join(dm) + ''.join(lmd) + ''.join(doc.body)
+    sect_end = sect('rIdHdr', 'rIdFtr2', None)
     NS = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
           'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"')
     document = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {NS}><w:body>{body}{sect_end}</w:body></w:document>'
@@ -566,15 +590,15 @@ def main():
         return (f'<w:style w:type="paragraph" w:styleId="{name or "Heading" + str(n)}"><w:name w:val="{nm}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/>'
                 f'<w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="{before}" w:after="{after}"/>{ind}{jcx}<w:outlineLvl w:val="{o}"/></w:pPr>'
                 f'<w:rPr>{"<w:b/>" if b else ""}<w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/></w:rPr></w:style>')
-    tabs_r = '<w:tab w:val="right" w:leader="dot" w:pos="8860"/>'
+    tabs_r = '<w:tab w:val="right" w:leader="dot" w:pos="8788"/>'
     styles = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
               '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="vi-VN" w:eastAsia="vi-VN" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>'
-              '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="312" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
+              '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
               '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
               + hstyle(1, 32, jc='center', before=0) + hstyle(2, 28, ind='<w:ind w:left="720" w:hanging="720"/>') + hstyle(3, 26, ind='<w:ind w:left="1440" w:hanging="1080"/>')
               + hstyle(4, 26, b=False, ind='<w:ind w:left="660"/>') + hstyle(5, 26, b=False, ind='<w:ind w:left="900"/>')
               + hstyle(1, 26, name='Heading1Small', outline=0, jc='center', before=0) +
-              '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="35"/><w:qFormat/><w:pPr><w:spacing w:before="60" w:after="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="35"/><w:qFormat/><w:pPr><w:spacing w:before="60" w:after="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>'
               '<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>'
               '<w:style w:type="paragraph" w:styleId="UCText"><w:name w:val="UC Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>'
               '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="60"/><w:ind w:left="1080" w:hanging="360"/><w:jc w:val="both"/></w:pPr></w:style>'
@@ -596,6 +620,7 @@ def main():
     footer = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr {W}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:jc w:val="right"/></w:pPr>'
               '<w:r><w:rPr><w:i w:val="0"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:i w:val="0"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
               '<w:r><w:rPr><w:i w:val="0"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:i w:val="0"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:i w:val="0"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p>' + names + '</w:ftr>')
+    footer2 = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr {W}>' + names + '</w:ftr>')
     frame_hdr = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr {W} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
                  '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">'
                  '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
@@ -615,6 +640,7 @@ def main():
           '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
           + ''.join(f'<Override PartName="/word/header{k}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' for k in (1, 2, 3))
           + '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'
+          '<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'
           '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>')
     rels_root = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
                  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
@@ -623,7 +649,7 @@ def main():
     rel = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
            f'<Relationship Id="rIdSty" Type="{base}styles" Target="styles.xml"/>', f'<Relationship Id="rIdNum" Type="{base}numbering" Target="numbering.xml"/>',
            f'<Relationship Id="rIdSet" Type="{base}settings" Target="settings.xml"/>', f'<Relationship Id="rIdHdr" Type="{base}header" Target="header1.xml"/>',
-           f'<Relationship Id="rIdFtr" Type="{base}footer" Target="footer1.xml"/>', f'<Relationship Id="rIdHdr0" Type="{base}header" Target="header2.xml"/>',
+           f'<Relationship Id="rIdFtr" Type="{base}footer" Target="footer1.xml"/>', f'<Relationship Id="rIdFtr2" Type="{base}footer" Target="footer2.xml"/>', f'<Relationship Id="rIdHdr0" Type="{base}header" Target="header2.xml"/>',
            f'<Relationship Id="rIdHdrE" Type="{base}header" Target="header3.xml"/>']
     rel += [f'<Relationship Id="{i}" Type="{t}" Target="{g}"/>' for i, t, g in doc.rels]
     rel.append('</Relationships>')
@@ -636,7 +662,7 @@ def main():
     with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rels_root)
         z.writestr('word/document.xml', document); z.writestr('word/styles.xml', styles); z.writestr('word/numbering.xml', numbering)
-        z.writestr('word/settings.xml', settings); z.writestr('word/header1.xml', header); z.writestr('word/footer1.xml', footer)
+        z.writestr('word/settings.xml', settings); z.writestr('word/header1.xml', header); z.writestr('word/footer1.xml', footer); z.writestr('word/footer2.xml', fix(footer2))
         z.writestr('word/header2.xml', frame_hdr); z.writestr('word/_rels/header2.xml.rels', frame_rels); z.writestr('word/header3.xml', empty_hdr)
         z.write(os.path.join(ROOT, 'anh', 'khung-bia.png'), 'word/media/khung-bia.png')
         z.writestr('word/_rels/document.xml.rels', ''.join(rel)); z.writestr('docProps/core.xml', core)

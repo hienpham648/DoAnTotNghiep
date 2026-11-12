@@ -27,6 +27,7 @@ import vn.viecsv.recruitment.job.Application;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.common.storage.FileDownload;
 import vn.viecsv.common.storage.FileStorage;
+import vn.viecsv.recruitment.job.JobImageService;
 
 /**
  * API tuyển dụng của nhà tuyển dụng (chỉ tài khoản vai trò employer gọi được, xem SecurityConfig).
@@ -40,9 +41,11 @@ public class EmployerController {
     private final EmployerStatsService statsService;
     private final FileStorage storage;
     private final ApplicationStageService stages;
+    private final JobImageService images;
 
     public EmployerController(EmployerService service, EmployerStatsService statsService, FileStorage storage,
-                              ApplicationStageService stages) {
+                              ApplicationStageService stages, JobImageService images) {
+        this.images = images;
         this.service = service;
         this.statsService = statsService;
         this.storage = storage;
@@ -91,6 +94,18 @@ public class EmployerController {
     public JobSummary update(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
                              @Valid @RequestBody JobCreateRequest req) {
         return service.updateJob(me(jwt), id, req);
+    }
+
+    /** Thêm ảnh vào tin (tin đang chờ duyệt). Dung lượng ảnh được tính vào phí đăng tin. Trả về số ảnh hiện có. */
+    @PostMapping(path = "/jobs/{id}/images", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public java.util.Map<String, Integer> addImages(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                                     @org.springframework.web.bind.annotation.RequestPart("images") java.util.List<org.springframework.web.multipart.MultipartFile> files) {
+        return java.util.Map.of("imageCount", images.add(me(jwt), id, files));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/jobs/{id}/images/{index}")
+    public java.util.Map<String, Integer> removeImage(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @PathVariable int index) {
+        return java.util.Map.of("imageCount", images.remove(me(jwt), id, index));
     }
 
     @PostMapping("/jobs/{id}/close")

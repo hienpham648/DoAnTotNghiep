@@ -31,9 +31,9 @@ import vn.viecsv.review.review.ReviewService.Summary;
 import vn.viecsv.review.review.ReviewService.WorkRef;
 
 /**
- * Đánh giá sau khi làm việc, chỉ nhà tuyển dụng đánh giá sinh viên. Phân quyền theo đường dẫn (xem SecurityConfig):
- * /api/employer/**: chờ đánh giá, viết đánh giá, xác nhận làm xong;
- * /api/student/**: xem đánh giá về mình, phản hồi, báo cáo đánh giá từ 3 sao trở xuống;
+ * Đánh giá sau khi làm việc, hai chiều. Phân quyền theo đường dẫn (xem SecurityConfig):
+ * /api/employer/**: chờ đánh giá, viết đánh giá sinh viên, xác nhận làm xong, phản hồi và báo cáo đánh giá về mình;
+ * /api/student/**: chờ đánh giá, viết đánh giá nhà tuyển dụng, xem đánh giá về mình, phản hồi, báo cáo đánh giá từ 3 sao trở xuống;
  * /api/admin/**: quản trị viên xử lý đánh giá bị báo cáo;
  * /api/companies/{id}/reviews: công khai; /api/reviews/students/{id}: phải đăng nhập.
  */
@@ -71,6 +71,24 @@ public class ReviewController {
         return service.review(me(jwt), true, req, images);
     }
 
+    @PostMapping("/api/employer/reviews/{id}/reply")
+    public ReviewView employerReply(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody ReplyRequest req) {
+        return service.reply(me(jwt), id, req.content());
+    }
+
+    @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ReviewView employerReport(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                     @Valid @RequestBody ReportRequest req) {
+        return service.report(me(jwt), id, req.reason(), List.of());
+    }
+
+    @PostMapping(path = "/api/employer/reviews/{id}/report", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ReviewView employerReportWithImages(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                               @RequestParam("reason") String reason,
+                                               @RequestParam(value = "images", required = false) List<MultipartFile> images) {
+        return service.report(me(jwt), id, reason, images);
+    }
+
     /** Nhà tuyển dụng xác nhận sinh viên đã làm xong, từ lúc đó đánh giá được sinh viên. */
     @PostMapping("/api/employer/reviews/confirm")
     public Engagement employerConfirm(@AuthenticationPrincipal Jwt jwt, @RequestBody WorkRef ref) {
@@ -78,6 +96,20 @@ public class ReviewController {
     }
 
     // ---------------------------------------------------------------- sinh viên
+
+    @PostMapping(path = "/api/student/reviews", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReviewView reviewCompany(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReviewRequest req) {
+        return service.review(me(jwt), false, req, List.of());
+    }
+
+    /** Sinh viên đánh giá nhà tuyển dụng, kèm ảnh minh chứng (bắt buộc khi chấm từ 2 sao trở xuống). */
+    @PostMapping(path = "/api/student/reviews", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReviewView reviewCompanyWithEvidence(@AuthenticationPrincipal Jwt jwt, @Valid @RequestPart("review") ReviewRequest req,
+                                                @RequestPart(value = "images", required = false) List<MultipartFile> images) {
+        return service.review(me(jwt), false, req, images);
+    }
 
     @GetMapping("/api/student/reviews")
     public Board studentBoard(@AuthenticationPrincipal Jwt jwt) {

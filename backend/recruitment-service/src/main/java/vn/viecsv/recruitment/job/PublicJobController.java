@@ -33,6 +33,7 @@ import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
 import vn.viecsv.recruitment.job.JobEnums.EmploymentType;
 import vn.viecsv.recruitment.job.JobEnums.JobShift;
+import vn.viecsv.recruitment.job.JobEnums.SalaryUnit;
 import vn.viecsv.recruitment.job.JobEnums.JobStatus;
 import vn.viecsv.recruitment.job.JobEnums.JobTier;
 import vn.viecsv.recruitment.user.CompanyRepository;
@@ -53,10 +54,12 @@ public class PublicJobController {
 
     private final JobViews views;
     private final JobInteractions interactions;
+    private final JobImageService images;
 
     public PublicJobController(JobRepository jobs, CategoryRepository categories, CompanyRepository companies,
                                ApplicationRepository applications, CityRepository cities, JobViews views,
-                               JobInteractions interactions) {
+                               JobInteractions interactions, JobImageService images) {
+        this.images = images;
         this.applications = applications;
         this.cities = cities;
         this.views = views;
@@ -95,6 +98,7 @@ public class PublicJobController {
                                    @RequestParam(required = false) JobTier tier,
                                    @RequestParam(required = false) Boolean cvRequired,
                                    @RequestParam(required = false) Integer minHourly,
+                                   @RequestParam(required = false) SalaryUnit unit,
                                    @RequestParam(required = false) List<JobShift> shifts,
                                    @RequestParam(required = false) Double lat,
                                    @RequestParam(required = false) Double lng,
@@ -107,7 +111,7 @@ public class PublicJobController {
         }
         double radius = Math.clamp(radiusKm, 0.5, 50);
 
-        Specification<Job> spec = filters(q, city, category, employmentType, tier, cvRequired, minHourly, shifts,
+        Specification<Job> spec = filters(q, city, category, employmentType, tier, cvRequired, minHourly, unit, shifts,
                 near ? JobSearch.nearBox(lat, lng, radius) : null);
         List<Job> found = jobs.findAll(spec, order(sort));
         int max = Math.clamp(limit, 1, 100);
@@ -140,12 +144,13 @@ public class PublicJobController {
                               @RequestParam(required = false) JobTier tier,
                               @RequestParam(required = false) Boolean cvRequired,
                               @RequestParam(required = false) Integer minHourly,
+                              @RequestParam(required = false) SalaryUnit unit,
                               @RequestParam(required = false) List<JobShift> shifts,
                               @RequestParam(defaultValue = "new") String sort,
                               @RequestParam(defaultValue = "1") int page,
                               @RequestParam(defaultValue = "10") int size) {
         int pageSize = Math.clamp(size, 1, 50);
-        Specification<Job> spec = filters(q, city, category, employmentType, tier, cvRequired, minHourly, shifts, null);
+        Specification<Job> spec = filters(q, city, category, employmentType, tier, cvRequired, minHourly, unit, shifts, null);
         // Thêm id vào cuối thứ tự sắp xếp để hai tin giống nhau mọi tiêu chí không đổi chỗ giữa các trang
         Sort stable = order(sort).and(Sort.by(Sort.Order.desc("id")));
         Page<Job> found = jobs.findAll(spec, PageRequest.of(Math.max(page, 1) - 1, pageSize, stable));
@@ -156,12 +161,12 @@ public class PublicJobController {
     /** Ghép các điều kiện tìm có giá trị; điều kiện nào trống (null) thì bỏ qua. Luôn chỉ lấy tin đang tuyển. */
     private static Specification<Job> filters(String q, String city, String category, EmploymentType employmentType,
                                               JobTier tier, Boolean cvRequired, Integer minHourly,
-                                              List<JobShift> shifts, Specification<Job> nearBox) {
+                                              SalaryUnit unit, List<JobShift> shifts, Specification<Job> nearBox) {
         return Stream.of(
                         JobSearch.open(LocalDate.now()), JobSearch.keyword(q), JobSearch.city(city),
                         JobSearch.category(category), JobSearch.employmentType(employmentType), JobSearch.tier(tier),
                         JobSearch.cvRequired(cvRequired),
-                        JobSearch.minHourly(minHourly), JobSearch.anyShift(shifts), nearBox)
+                        JobSearch.minHourly(minHourly), JobSearch.salaryUnit(unit), JobSearch.anyShift(shifts), nearBox)
                 .filter(Objects::nonNull)
                 .reduce(Specification::and)
                 .orElseThrow();
@@ -172,6 +177,18 @@ public class PublicJobController {
         return "deadline".equals(sort)
                 ? Sort.by("deadline").ascending()
                 : Sort.by(Sort.Order.desc("tier"), Sort.Order.desc("createdAt"));
+    }
+
+    /** Ảnh đính kèm tin (thứ tự từ 0). Tin đang hiển thị thì ai cũng xem được, tin chưa duyệt thì chỉ chủ tin và quản trị viên. */
+    @GetMapping("/jobs/{id}/images/{index}")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> image(
+            @PathVariable Long id, @PathVariable int index, @AuthenticationPrincipal Jwt jwt) {
+        JobImageService.Image img = images.load(id, index,
+                jwt == null ? null : Long.valueOf(jwt.getSubject()), jwt == null ? null : jwt.getClaimAsString(JwtConstants.ROLE));
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(img.type())
+                .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
+                .body(img.content());
     }
 
     /** UC03: chi tiết tin. Tin chưa duyệt / bị từ chối không xem công khai được. */

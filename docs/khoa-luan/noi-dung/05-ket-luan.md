@@ -1,4 +1,4 @@
-# CHƯƠNG 5: KẾT LUẬN
+# CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
 ## Kết quả đạt được
 
@@ -26,7 +26,7 @@ Bảng: Đối chiếu kết quả với chuẩn đầu ra của đề tài
 
 Ngoài các yêu cầu trên, hệ thống còn có nhắn tin giữa sinh viên và nhà tuyển dụng, đánh giá của nhà tuyển dụng về sinh viên sau khi làm việc (một chiều) kèm các cơ chế hạn chế đánh giá sai sự thật (đánh giá thấp phải có ảnh minh chứng, sinh viên phản hồi và báo cáo đánh giá), báo xấu tin tuyển dụng, góp ý của nhà tuyển dụng và email thông báo.
 
-Về kiểm thử, nhóm đã viết các script Python gọi API qua Gateway (thư mục `backend/tests/`) cho từng nhóm chức năng và đã chạy trong quá trình phát triển. Kết quả chi tiết được trình bày ở phần kiểm thử của báo cáo.
+Về kiểm thử, nhóm đã viết các script Python gọi API qua Gateway (thư mục `backend/tests/`) cho từng nhóm chức năng và đã chạy trong quá trình phát triển. Kết quả chi tiết được trình bày ở mục Kiểm thử và đánh giá kết quả của Chương 4.
 
 ## Hạn chế
 
@@ -56,30 +56,52 @@ Về kiểm thử, nhóm đã viết các script Python gọi API qua Gateway (t
 - **Gợi ý thông minh hơn:** lọc cộng tác ("sinh viên giống bạn cũng ứng tuyển") và email báo việc mới theo bộ lọc đã lưu.
 - **Thanh toán:** hoàn tiền và xuất hóa đơn.
 
-## Tài liệu tham khảo
+# TÀI LIỆU THAM KHẢO
 
-Các nguồn dưới đây là tài liệu chính thức của công nghệ được sử dụng. Địa chỉ ghi theo trang chủ tài liệu.
+**Tiếng Việt**
 
-1. VMware (Broadcom). (n.d.). *Spring Boot reference documentation*. https://docs.spring.io/spring-boot/
-2. VMware (Broadcom). (n.d.). *Spring Cloud Gateway*. https://spring.io/projects/spring-cloud-gateway
-3. VMware (Broadcom). (n.d.). *Spring Cloud Netflix (Eureka)*. https://spring.io/projects/spring-cloud-netflix
-4. VMware (Broadcom). (n.d.). *Spring Security reference*. https://docs.spring.io/spring-security/reference/
-5. VMware (Broadcom). (n.d.). *Spring Data JPA*. https://spring.io/projects/spring-data-jpa
-6. Resilience4j. (n.d.). *Resilience4j documentation*. https://resilience4j.readme.io/
-7. Apache Software Foundation. (n.d.). *Apache Kafka documentation*. https://kafka.apache.org/documentation/
-8. Redis Ltd. (n.d.). *Redis documentation*. https://redis.io/docs/
-9. PostgreSQL Global Development Group. (n.d.). *PostgreSQL documentation*. https://www.postgresql.org/docs/
-10. Meta Platforms. (n.d.). *React documentation*. https://react.dev/
-11. Vite. (n.d.). *Vite guide*. https://vite.dev/guide/
-12. Tailwind Labs. (n.d.). *Tailwind CSS documentation*. https://tailwindcss.com/docs
-13. Leaflet. (n.d.). *Leaflet documentation*. https://leafletjs.com/
-14. OpenStreetMap Foundation. (n.d.). *OpenStreetMap*. https://www.openstreetmap.org/
-15. Komoot. (n.d.). *Photon geocoder*. https://photon.komoot.io/
-16. payOS. (n.d.). *Tài liệu payOS*. https://payos.vn/docs/
-17. Google. (n.d.). *Gemini API documentation*. https://ai.google.dev/gemini-api/docs
-18. Brevo. (n.d.). *Brevo developers*. https://developers.brevo.com/
-19. Docker Inc. (n.d.). *Docker documentation*. https://docs.docker.com/
-20. Caddy. (n.d.). *Caddy documentation*. https://caddyserver.com/docs/
-21. Jones, M., Bradley, J., & Sakimura, N. (2015). *JSON Web Token (JWT)*, RFC 7519. Internet Engineering Task Force. https://www.rfc-editor.org/rfc/rfc7519
+[1]. payOS, (11-2026), *Tài liệu payOS*, https://payos.vn/docs/
+
+**Tiếng Anh**
+
+[2]. Apache Software Foundation, (11-2026), *Apache Kafka documentation*, https://kafka.apache.org/documentation/
+
+[3]. Brevo, (11-2026), *Brevo developers*, https://developers.brevo.com/
+
+[4]. Caddy, (11-2026), *Caddy documentation*, https://caddyserver.com/docs/
+
+[5]. Docker Inc., (11-2026), *Docker documentation*, https://docs.docker.com/
+
+[6]. Google, (11-2026), *Gemini API documentation*, https://ai.google.dev/gemini-api/docs
+
+[7]. Jones, M., Bradley, J., Sakimura, N., (2015), *JSON Web Token (JWT), RFC 7519, Internet Engineering Task Force*, https://www.rfc-editor.org/rfc/rfc7519
+
+[8]. Komoot, (11-2026), *Photon geocoder*, https://photon.komoot.io/
+
+[9]. Leaflet, (11-2026), *Leaflet documentation*, https://leafletjs.com/
+
+[10]. Meta Platforms, (11-2026), *React documentation*, https://react.dev/
+
+[11]. OpenStreetMap Foundation, (11-2026), *OpenStreetMap*, https://www.openstreetmap.org/
+
+[12]. PostgreSQL Global Development Group, (11-2026), *PostgreSQL documentation*, https://www.postgresql.org/docs/
+
+[13]. Redis Ltd., (11-2026), *Redis documentation*, https://redis.io/docs/
+
+[14]. Resilience4j, (11-2026), *Resilience4j documentation*, https://resilience4j.readme.io/
+
+[15]. Tailwind Labs, (11-2026), *Tailwind CSS documentation*, https://tailwindcss.com/docs
+
+[16]. Vite, (11-2026), *Vite guide*, https://vite.dev/guide/
+
+[17]. VMware (Broadcom), (11-2026), *Spring Boot reference documentation*, https://docs.spring.io/spring-boot/
+
+[18]. VMware (Broadcom), (11-2026), *Spring Cloud Gateway*, https://spring.io/projects/spring-cloud-gateway
+
+[19]. VMware (Broadcom), (11-2026), *Spring Cloud Netflix (Eureka)*, https://spring.io/projects/spring-cloud-netflix
+
+[20]. VMware (Broadcom), (11-2026), *Spring Data JPA*, https://spring.io/projects/spring-data-jpa
+
+[21]. VMware (Broadcom), (11-2026), *Spring Security reference*, https://docs.spring.io/spring-security/reference/
 
 <!-- NGUON: docs/00-tong-quan.md (chuẩn đầu ra, mục "Hệ thống chốt cho báo cáo"); docs/04-microservice.md mục 11 (hạn chế đã biết); docs/07-trien-khai.md (hạn chế); frontend/src/lib/chat.ts (chu kỳ hỏi định kỳ); backend/identity-service/src/main/resources/application.yml; backend/tests/ ; không có thư mục src/test trong services -->

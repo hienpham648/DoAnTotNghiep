@@ -29,10 +29,19 @@ public final class EmployerDtos {
     }
 
     /** Bảng giá đăng tin và tài khoản còn lượt đăng tin thường miễn phí hay không. */
-    public record Pricing(List<TierPrice> tiers, boolean freePostAvailable) {
+    public record Pricing(List<TierPrice> tiers, boolean freePostAvailable, FeeRules rules) {
     }
 
-    public record TierPrice(String tier, int price) {
+    /** perDay: đơn giá mỗi ngày tin hiển thị (đồng). */
+    public record TierPrice(String tier, int perDay) {
+    }
+
+    /**
+     * Quy tắc tính phí để trang đăng tin báo giá ngay khi nhà tuyển dụng chọn.
+     * freeImageBytes: dung lượng ảnh miễn phí, vượt thì tính imagePricePerMb mỗi MB (làm tròn lên).
+     */
+    public record FeeRules(int maxDays, int freePostMaxDays, long freeImageBytes, int imagePricePerMb, int maxImages,
+                           long maxImageBytes, int minFee) {
     }
 
     /**
@@ -43,7 +52,7 @@ public final class EmployerDtos {
      * @param accepted     số người đã nhận; số lượng cần tuyển không được nhỏ hơn số này
      */
     public record JobEdit(JobSummary job, String description, String requirements, String benefits,
-                          boolean feeLocked, long accepted) {
+                          boolean feeLocked, long accepted, List<Long> imageSizes, String targetMajors) {
     }
 
     /** Tin của nhà tuyển dụng kèm số ứng viên. */
@@ -91,7 +100,10 @@ public final class EmployerDtos {
             @DecimalMin(value = "-90", message = "Vị trí không hợp lệ.") @DecimalMax(value = "90", message = "Vị trí không hợp lệ.")
             Double latitude,
             @DecimalMin(value = "-180", message = "Vị trí không hợp lệ.") @DecimalMax(value = "180", message = "Vị trí không hợp lệ.")
-            Double longitude) {
+            Double longitude,
+            // Ngành học phù hợp, cách nhau bằng dấu phẩy (không bắt buộc)
+            @Size(max = 300, message = "Ngành học phù hợp tối đa 300 ký tự.")
+            String targetMajors) {
     }
 
     /**
@@ -104,7 +116,7 @@ public final class EmployerDtos {
                             Integer studyYear, String city, LocalDate dateOfBirth, String bio, List<String> skills,
                             List<String> availability, String cvFileName,
                             Long studentId, Double rating, long reviewCount, String stage,
-                            Instant interviewInvitedAt) {
+                            Instant interviewInvitedAt, boolean schoolVerified) {
     }
 
     public record JobApplicants(JobSummary job, long accepted, List<Applicant> applicants) {

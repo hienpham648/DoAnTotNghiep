@@ -93,8 +93,10 @@ const STUDENT: Step[] = [
   {
     id: 'danh-gia', icon: Star, title: 'Đánh giá sau khi làm việc',
     points: [
-      <>Sau khi bạn làm xong, nhà tuyển dụng đánh giá bạn bằng số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Đánh giá hiện ngay ở mục <B>Đánh giá về bạn</B>, các nhà tuyển dụng khác cũng xem được khi bạn ứng tuyển.</>,
-      <>Dưới mỗi đánh giá, bạn viết được một <B>phản hồi</B>. Đánh giá từ 3 sao trở xuống mà không đúng sự thật thì bấm <B>Báo cáo sai sự thật</B>, tường thuật lại sự việc và gửi kèm tối đa 3 ảnh minh chứng (ảnh chụp tin nhắn, bảng chấm công). Quản trị viên xem xét rồi gỡ hoặc giữ lại đánh giá. Ảnh chỉ quản trị viên xem được.</>,
+      <>Hai bên đánh giá nhau sau khi làm việc. Nhà tuyển dụng đánh giá bạn (đúng giờ, thái độ), đánh giá hiện ở mục <B>Đánh giá</B>, tab <B>Đánh giá về bạn</B>. Bạn cũng đánh giá nhà tuyển dụng (trả lương đúng hẹn, công việc đúng mô tả) ở tab <B>Chờ đánh giá</B>, sau khi nhà tuyển dụng xác nhận bạn làm xong (hoặc 14 ngày sau khi bạn được nhận). Đánh giá nhà tuyển dụng hiện công khai ở trang công ty, không ghi tên bạn.</>,
+      <>Chấm 1-2 sao thì phải nêu lý do (tối thiểu 30 ký tự) và <B>gửi kèm ảnh minh chứng</B> (tối đa 3 ảnh), chấm từ 3 sao thì không cần ảnh. Hạn đánh giá là 14 ngày sau khi làm xong, gửi rồi không sửa được.</>,
+      <>Dưới mỗi đánh giá về mình, bạn viết được một <B>phản hồi</B>. Đánh giá từ 3 sao trở xuống mà không đúng sự thật thì bấm <B>Báo cáo sai sự thật</B>, tường thuật lại sự việc và gửi kèm tối đa 3 ảnh minh chứng. Quản trị viên xem xét rồi gỡ hoặc giữ lại đánh giá.</>,
+      <>Các dịch vụ của ViệcSV (gợi ý việc làm, trợ lý AI) đều có nút <B>Đánh giá dịch vụ</B>. Chấm 1-2 sao thì nêu lý do để chúng tôi cải thiện.</>,
     ],
     links: [{ to: '/student/reviews', label: 'Mục Đánh giá' }],
   },
@@ -146,8 +148,11 @@ const EMPLOYER: Step[] = [
   {
     id: 'phi', icon: CreditCard, title: 'Loại tin, phí và thanh toán',
     points: [
-      <>Ba loại tin: <B>tin thường 10.000 đ</B>, <B>tin nổi bật 15.000 đ</B>, <B>tin tuyển gấp 20.000 đ</B>. Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.</>,
-      <>Mỗi tài khoản được <B>miễn phí tin thường đầu tiên</B>.</>,
+      <>Phí đăng tin tính theo <B>thời gian tin hiển thị</B> và <B>dung lượng ảnh</B>: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh vượt mức miễn phí. Đơn giá mỗi ngày: <B>tin thường 1.000 đ</B>, <B>tin nổi bật 1.500 đ</B>, <B>tin tuyển gấp 2.000 đ</B>. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp hồ sơ (tối đa 90 ngày). Phí thấp nhất 2.000 đ.</>,
+      <>Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên, miễn phí tới 2 MB, vượt thì 1.000 đ mỗi MB. Trang đăng tin hiện <B>phí dự kiến</B> ngay khi bạn chọn hạn nộp, loại tin và ảnh.</>,
+      <>Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.</>,
+      <>Mỗi tài khoản được <B>miễn phí tin thường đầu tiên</B> nếu tin hiển thị tối đa 7 ngày và ảnh trong mức miễn phí.</>,
+      <>Bạn có thể ghi <B>ngành học phù hợp</B> cho tin. Sinh viên đang học đúng ngành đó được gợi ý tin của bạn trước, và bạn thấy họ ở đầu mục Tìm ứng viên.</>,
       <>Quy trình: đăng tin → quản trị viên duyệt nội dung → tin chuyển sang <B>Chờ thanh toán</B> → bạn quét mã QR chuyển khoản → tin hiển thị. Duyệt trước, thu sau, nên tin bị từ chối thì bạn chưa mất tiền.</>,
       <>Xem lại mọi giao dịch ở <B>Lịch sử thanh toán</B>. Giao dịch đang chờ thì bấm "Thanh toán tiếp" để mở lại mã QR.</>,
     ],
@@ -204,7 +209,8 @@ const EMPLOYER: Step[] = [
     points: [
       <>Khi sinh viên đã làm xong, vào mục <B>Đánh giá</B> và bấm <B>Xác nhận đã làm xong</B>. Xác nhận rồi không rút lại. Bạn không xác nhận thì 14 ngày sau khi nhận tự coi là làm xong.</>,
       <>Đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Chấm 1-2 sao phải nêu lý do tối thiểu 30 ký tự và gửi kèm ảnh minh chứng (tối đa 3 ảnh, chỉ sinh viên đó và quản trị viên xem được). Hạn đánh giá là 14 ngày sau khi làm xong, gửi rồi không sửa được, đánh giá hiện ngay cho sinh viên.</>,
-      <>Sinh viên được đánh giá từ 3 sao trở xuống có thể báo cáo cho quản trị viên nếu thấy sai sự thật. Quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại đánh giá.</>,
+      <>Sinh viên cũng đánh giá bạn (trả lương đúng hẹn, công việc đúng mô tả), hiện công khai ở trang công ty của bạn, không ghi tên sinh viên. Sinh viên chấm 1-2 sao cũng phải gửi kèm ảnh minh chứng. Bạn viết được một <B>phản hồi</B> dưới mỗi đánh giá về mình, và <B>báo cáo</B> đánh giá từ 3 sao trở xuống nếu sai sự thật. Quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại đánh giá.</>,
+      <>Phí đăng tin, gói mở khóa xem hồ sơ và trợ lý AI đều có nút <B>Đánh giá dịch vụ</B>. Chấm 1-2 sao thì nêu lý do để chúng tôi cải thiện.</>,
     ],
     links: [{ to: '/employer/reviews', label: 'Mục Đánh giá' }],
   },

@@ -1,6 +1,8 @@
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
+import { JobImages } from '../../components/JobImages'
+import { shrinkImage } from '../../lib/images'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { employerApi, publicApi } from '../../lib/endpoints'
@@ -8,7 +10,7 @@ import type { LatLng } from '../../lib/geo'
 import { formatMoney } from '../../lib/format'
 import { JOB_STATUS, JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
-import type { EmploymentType, JobEdit, JobTier, SalaryUnit, Shift } from '../../types'
+import type { EmploymentType, FeeRules, JobEdit, JobTier, SalaryUnit, Shift } from '../../types'
 
 // Bản đồ chỉ tải khi mở trang này (thư viện bản đồ khá nặng)
 const LocationPicker = lazy(() => import('../../components/map/LocationPicker'))
@@ -19,6 +21,24 @@ function tomorrow() {
   d.setDate(d.getDate() + 1)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+
+/** Số ngày tin hiển thị nếu thanh toán hôm nay: hôm nay tới hết hạn nộp (tính cả hai ngày), từ 1 tới maxDays. */
+function displayDays(deadline: string, maxDays: number) {
+  if (!deadline) return 0
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const end = new Date(`${deadline}T00:00:00`)
+  const days = Math.round((end.getTime() - today.getTime()) / 86_400_000) + 1
+  return Math.max(1, Math.min(maxDays, days))
+}
+
+/** Phí ảnh: phần dung lượng vượt mức miễn phí, mỗi MB (làm tròn lên) imagePricePerMb. */
+function imageFee(bytes: number, rules: FeeRules) {
+  if (bytes <= rules.freeImageBytes) return 0
+  return Math.ceil((bytes - rules.freeImageBytes) / (1024 * 1024)) * rules.imagePricePerMb
+}
+
+const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1).replace('.', ',')
 
 /** Doanh nghiệp đã được xác minh mới hiện form đăng tin; chưa thì báo và dẫn sang hồ sơ doanh nghiệp. */
 export default function JobFormPage() {
@@ -85,8 +105,36 @@ function JobForm({ initial }: { initial?: JobEdit }) {
   const [position, setPosition] = useState<LatLng | null>(
     old?.latitude != null && old.longitude != null ? { lat: old.latitude, lng: old.longitude } : null,
   )
+  const [deadline, setDeadline] = useState(old?.deadline ?? '')
+  // Ảnh đã có trên tin (đánh dấu bỏ thì xóa lúc lưu), và ảnh mới chọn (đã thu nhỏ, tải lên lúc lưu)
+  const [removed, setRemoved] = useState<number[]>([])
+  const [newImages, setNewImages] = useState<File[]>([])
+  const [imageError, setImageError] = useState('')
+  const imageInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  const existingSizes = initial?.imageSizes ?? []
+  const keptExisting = existingSizes.filter((_, i) => !removed.includes(i))
+  const imageBytes = keptExisting.reduce((a, b) => a + b, 0) + newImages.reduce((a, f) => a + f.size, 0)
+  const imageCount = keptExisting.length + newImages.length
+  const newPreviews = useMemo(() => newImages.map(f => URL.createObjectURL(f)), [newImages])
+
+  async function addImages(list: FileList | null) {
+    if (!list || !pricing.data) return
+    const rules = pricing.data.rules
+    setImageError('')
+    const next = [...newImages]
+    for (const f of Array.from(list)) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { setImageError('Chỉ nhận ảnh JPG, PNG hoặc WebP.'); continue }
+      if (keptExisting.length + next.length >= rules.maxImages) { setImageError(`Mỗi tin có tối đa ${rules.maxImages} ảnh.`); break }
+      const small = await shrinkImage(f)
+      if (small.size > rules.maxImageBytes) { setImageError(`Ảnh "${f.name}" lớn hơn ${rules.maxImageBytes / 1024 / 1024} MB.`); continue }
+      next.push(small)
+    }
+    setNewImages(next)
+    if (imageInput.current) imageInput.current.value = ''
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -117,9 +165,14 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         description: String(f.get('description')),
         requirements: String(f.get('requirements')),
         benefits: String(f.get('benefits')),
+        targetMajors: String(f.get('targetMajors') ?? '').trim() || null,
       }
-      if (old) await employerApi.updateJob(old.id, body)
-      else await employerApi.createJob(body)
+      const saved = old ? await employerApi.updateJob(old.id, body) : await employerApi.createJob(body)
+      // Ảnh đổi sau khi lưu tin (lúc này tin đang chờ duyệt): bỏ ảnh đánh dấu xóa từ sau ra trước, rồi tải ảnh mới
+      if (!feeLocked) {
+        for (const i of [...removed].sort((a, b) => b - a)) await employerApi.removeJobImage(saved.id, i)
+        if (newImages.length > 0) await employerApi.addJobImages(saved.id, newImages)
+      }
       navigate('/employer/jobs', { state: old ? { updated: true } : { created: true } })
     } catch (err) {
       setError(errorMessage(err))
@@ -237,8 +290,14 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         <div>
           <label htmlFor="jf-deadline" className="label">Hạn nộp hồ sơ</label>
           {/* Tin đã tính phí: hạn nộp chỉ xem (readOnly vẫn gửi giá trị đi cùng form, khác với disabled) */}
-          <input id="jf-deadline" name="deadline" type="date" min={feeLocked ? undefined : tomorrow()} required readOnly={feeLocked} defaultValue={old?.deadline} className="input sm:w-60" />
+          <input id="jf-deadline" name="deadline" type="date" min={feeLocked ? undefined : tomorrow()} required readOnly={feeLocked} value={deadline} onChange={e => setDeadline(e.target.value)} className="input sm:w-60" />
           {feeLocked && <p className="mt-1 text-xs text-slate-500">Tin đã tính phí theo hạn nộp nên không đổi được hạn nộp.</p>}
+        </div>
+        <div>
+          <label htmlFor="jf-majors" className="label">Ngành học phù hợp (không bắt buộc)</label>
+          <input id="jf-majors" name="targetMajors" maxLength={300} className="input" defaultValue={initial?.targetMajors ?? ''}
+            placeholder="Ví dụ: Marketing, Quản trị kinh doanh, Truyền thông" />
+          <p className="mt-1 text-xs text-slate-500">Cách nhau bằng dấu phẩy. Sinh viên đang học đúng ngành này được gợi ý tin của bạn trước, và bạn thấy họ ở đầu mục Tìm ứng viên.</p>
         </div>
         <div>
           <label htmlFor="jf-desc" className="label">Mô tả công việc</label>
@@ -256,6 +315,45 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         </div>
 
         <fieldset>
+          <legend className="label">Ảnh đính kèm (không bắt buộc)</legend>
+          {feeLocked ? (
+            initial && initial.imageSizes.length > 0
+              ? <JobImages jobId={initial.job.id} count={initial.imageSizes.length} size="sm" />
+              : <p className="text-sm text-slate-500">Tin chưa có ảnh. Tin đã tính phí nên không đổi được ảnh.</p>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {initial && initial.imageSizes.length > 0 && (
+                  <JobImages jobId={initial.job.id} count={initial.imageSizes.length} size="sm" hidden={removed}
+                    onRemove={i => setRemoved(r => [...r, i])} />
+                )}
+                {newPreviews.map((url, i) => (
+                  <div key={url} className="relative h-20 w-20 overflow-hidden border border-slate-200">
+                    <img src={url} alt={`Ảnh mới ${i + 1}`} className="h-full w-full object-cover" />
+                    <button type="button" onClick={() => setNewImages(list => list.filter((_, k) => k !== i))}
+                      className="absolute top-1 right-1 bg-slate-900/70 px-1 text-xs text-[#fff] hover:bg-slate-900">×</button>
+                  </div>
+                ))}
+              </div>
+              <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden"
+                onChange={e => void addImages(e.target.files)} />
+              <button type="button" className="btn btn-outline btn-sm" disabled={!pricing.data || imageCount >= (pricing.data?.rules.maxImages ?? 5)}
+                onClick={() => imageInput.current?.click()}>
+                Thêm ảnh
+              </button>
+              {pricing.data && (
+                <p className="text-xs text-slate-500">
+                  Tối đa {pricing.data.rules.maxImages} ảnh JPG, PNG, WebP. Ảnh tự thu nhỏ trước khi tải lên.
+                  Miễn phí tới {mb(pricing.data.rules.freeImageBytes)} MB, vượt thì {formatMoney(pricing.data.rules.imagePricePerMb)} đ mỗi MB.
+                  Đang chọn {imageCount} ảnh, {mb(imageBytes)} MB.
+                </p>
+              )}
+              {imageError && <p className="text-sm text-red-600">{imageError}</p>}
+            </div>
+          )}
+        </fieldset>
+
+        <fieldset>
           <legend className="label">Loại tin</legend>
           {feeLocked ? (
             <p className="text-sm text-slate-600">
@@ -267,31 +365,64 @@ function JobForm({ initial }: { initial?: JobEdit }) {
             <Loading />
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {pricing.data.tiers.map(t => {
-                  const on = tier === t.tier
-                  const free = t.tier === 'standard' && pricing.data!.freePostAvailable
-                  return (
-                    <label
-                      key={t.tier}
-                      className={`flex cursor-pointer flex-col rounded-lg border p-4 ${on ? 'border-brand-500 bg-brand-50' : 'border-slate-300 hover:bg-slate-50'}`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <input type="radio" name="tier" value={t.tier} checked={on} onChange={() => setTier(t.tier)} />
-                        <span className="font-semibold text-slate-900">{JOB_TIER[t.tier].label}</span>
-                      </span>
-                      <span className="mt-2 text-lg font-bold tabular-nums text-brand-700">
-                        {free ? 'Miễn phí' : `${formatMoney(t.price)} đ`}
-                        {free && <span className="ml-2 text-sm font-normal text-slate-500 line-through">{formatMoney(t.price)} đ</span>}
-                      </span>
-                      <span className="mt-1 text-sm text-slate-600">{JOB_TIER[t.tier].description}</span>
-                    </label>
-                  )
-                })}
-              </div>
+              {(() => {
+                const rules = pricing.data.rules
+                const days = displayDays(deadline, rules.maxDays)
+                const fee = (perDay: number) => Math.max(rules.minFee, perDay * days + imageFee(imageBytes, rules))
+                const freeOk = (t: JobTier) => t === 'standard' && pricing.data!.freePostAvailable
+                  && days > 0 && days <= rules.freePostMaxDays && imageBytes <= rules.freeImageBytes
+                const chosen = pricing.data.tiers.find(t => t.tier === tier)
+                return (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {pricing.data.tiers.map(t => {
+                        const on = tier === t.tier
+                        const free = freeOk(t.tier)
+                        return (
+                          <label
+                            key={t.tier}
+                            className={`flex cursor-pointer flex-col rounded-lg border p-4 ${on ? 'border-brand-500 bg-brand-50' : 'border-slate-300 hover:bg-slate-50'}`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <input type="radio" name="tier" value={t.tier} checked={on} onChange={() => setTier(t.tier)} />
+                              <span className="font-semibold text-slate-900">{JOB_TIER[t.tier].label}</span>
+                            </span>
+                            <span className="mt-2 text-lg font-bold tabular-nums text-brand-700">{formatMoney(t.perDay)} đ<span className="text-sm font-normal text-slate-500"> / ngày</span></span>
+                            <span className="mt-1 text-sm text-slate-600">{JOB_TIER[t.tier].description}</span>
+                            {days > 0 && (
+                              <span className="mt-2 text-sm text-slate-700">
+                                Khoảng <b className="tabular-nums">{free ? 'Miễn phí' : `${formatMoney(fee(t.perDay))} đ`}</b> cho {days} ngày
+                              </span>
+                            )}
+                          </label>
+                        )
+                      })}
+                    </div>
+                    <div className="mt-3 border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                      {days === 0 || !chosen ? (
+                        <p className="text-slate-600">Chọn hạn nộp hồ sơ để xem phí dự kiến.</p>
+                      ) : freeOk(tier) ? (
+                        <p className="text-slate-700">
+                          <b className="text-emerald-700">Miễn phí</b>: đây là tin thường đầu tiên của tài khoản, hiển thị {days} ngày và ảnh trong mức miễn phí.
+                        </p>
+                      ) : (
+                        <p className="text-slate-700">
+                          Phí dự kiến <b className="tabular-nums text-slate-900">{formatMoney(fee(chosen.perDay))} đ</b>
+                          {' = '}{days} ngày × {formatMoney(chosen.perDay)} đ
+                          {imageFee(imageBytes, rules) > 0 && <> + ảnh vượt mức miễn phí {formatMoney(imageFee(imageBytes, rules))} đ</>}
+                          {fee(chosen.perDay) === rules.minFee && chosen.perDay * days + imageFee(imageBytes, rules) < rules.minFee && ` (phí thấp nhất ${formatMoney(rules.minFee)} đ)`}.
+                          {pricing.data.freePostAvailable && tier === 'standard' && days > rules.freePostMaxDays &&
+                            ` Tin thường đầu tiên chỉ miễn phí khi hiển thị tối đa ${rules.freePostMaxDays} ngày.`}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )
+              })()}
               <p className="mt-2 text-sm text-slate-500">
-                Phí chỉ thu sau khi quản trị viên duyệt tin, thanh toán bằng chuyển khoản qua mã QR. Tin bị từ chối không mất phí.
-                {pricing.data.freePostAvailable && ' Mỗi tài khoản được đăng miễn phí một tin thường.'}
+                Phí tính theo số ngày tin hiển thị (từ lúc thanh toán tới hết hạn nộp, tối đa {pricing.data.rules.maxDays} ngày) và dung lượng ảnh, thu sau khi quản trị viên duyệt tin,
+                thanh toán bằng chuyển khoản qua mã QR. Tin bị từ chối không mất phí.
+                {pricing.data.freePostAvailable && ` Mỗi tài khoản được đăng miễn phí một tin thường hiển thị tối đa ${pricing.data.rules.freePostMaxDays} ngày.`}
               </p>
             </>
           )}

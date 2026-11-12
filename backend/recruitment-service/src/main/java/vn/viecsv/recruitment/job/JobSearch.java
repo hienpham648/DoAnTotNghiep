@@ -54,6 +54,7 @@ public final class JobSearch {
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("title")), pattern),
                 cb.like(cb.lower(root.get("category").get("name")), pattern),
+                cb.like(cb.lower(root.get("targetMajors")), pattern),
                 cb.like(cb.lower(root.get("company").get("companyName")), pattern));
     }
 
@@ -80,6 +81,11 @@ public final class JobSearch {
         return category == null || category.isBlank()
                 ? null
                 : (root, query, cb) -> cb.equal(root.get("category").get("name"), category);
+    }
+
+    /** Đơn vị trả lương: theo giờ, theo ca hoặc theo tháng. */
+    public static Specification<Job> salaryUnit(SalaryUnit unit) {
+        return unit == null ? null : (root, query, cb) -> cb.equal(root.get("salaryUnit"), unit);
     }
 
     /** Lương theo giờ tối thiểu: chỉ so với tin trả lương theo giờ. */

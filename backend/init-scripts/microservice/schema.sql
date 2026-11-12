@@ -1,7 +1,7 @@
 -- =====================================================================
 -- SCHEMA ĐẦY ĐỦ của database "viecsv" (kiến trúc microservice, mỗi dịch vụ một schema)
 --
--- Dùng để dựng database MỚI từ đầu. File này đã gồm mọi thay đổi của các script đánh số 03_ đến 34_
+-- Dùng để dựng database MỚI từ đầu. File này đã gồm mọi thay đổi của các script đánh số 03_ đến 36_
 -- cùng thư mục, nên khi dùng file này thì KHÔNG chạy các script đánh số. Các script đánh số chỉ là
 -- lịch sử nâng cấp từng bước, dùng cho database đã tạo trước đó.
 --
@@ -21,6 +21,7 @@
 -- PostgreSQL database dump
 --
 
+\restrict q5ucngQplhKqG204eN5Y7gYbPYgbiMOv6IfdIOOqHuRACsUtQyhL8Ngeg4aJagf
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -49,6 +50,13 @@ CREATE SCHEMA chat;
 --
 
 CREATE SCHEMA identity;
+
+
+--
+-- Name: SCHEMA identity; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON SCHEMA identity IS 'standard public schema';
 
 
 --
@@ -407,11 +415,11 @@ CREATE TYPE recruitment.work_shift AS ENUM (
 
 CREATE FUNCTION chat.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
 $$;
 
 
@@ -421,11 +429,11 @@ $$;
 
 CREATE FUNCTION identity.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
 $$;
 
 
@@ -435,11 +443,11 @@ $$;
 
 CREATE FUNCTION recruitment.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
 $$;
 
 
@@ -460,6 +468,13 @@ CREATE TABLE chat.admin_profiles (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_admin_role CHECK ((role = 'admin'::chat.user_role))
 );
+
+
+--
+-- Name: TABLE admin_profiles; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.admin_profiles IS 'Hồ sơ quản trị viên';
 
 
 --
@@ -494,6 +509,48 @@ CREATE TABLE chat.companies (
 
 
 --
+-- Name: TABLE companies; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.companies IS 'Hồ sơ nhà tuyển dụng';
+
+
+--
+-- Name: COLUMN companies.tax_code; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.companies.tax_code IS 'Mã số thuế, dùng khi xác minh';
+
+
+--
+-- Name: COLUMN companies.contact_name; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.companies.contact_name IS 'Người phụ trách tuyển dụng';
+
+
+--
+-- Name: COLUMN companies.verification_status; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.companies.verification_status IS 'Quản trị viên xác minh trước khi được đăng tin';
+
+
+--
+-- Name: COLUMN companies.verified_by; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.companies.verified_by IS 'Quản trị viên đã xác minh';
+
+
+--
+-- Name: COLUMN companies.contact_email; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.companies.contact_email IS 'Email liên hệ tuyển dụng hiển thị công khai, có thể khác email đăng nhập';
+
+
+--
 -- Name: conversations; Type: TABLE; Schema: chat; Owner: -
 --
 
@@ -507,6 +564,20 @@ CREATE TABLE chat.conversations (
     last_message_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: TABLE conversations; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.conversations IS 'Cuộc trò chuyện giữa sinh viên và nhà tuyển dụng';
+
+
+--
+-- Name: COLUMN conversations.topic; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.conversations.topic IS 'Lý do mở cuộc trò chuyện, ví dụ: Ứng tuyển: Nhân viên phục vụ';
 
 
 --
@@ -535,6 +606,13 @@ CREATE TABLE chat.messages (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_messages_content CHECK ((length(btrim((content)::text)) > 0))
 );
+
+
+--
+-- Name: TABLE messages; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.messages IS 'Tin nhắn trong cuộc trò chuyện';
 
 
 --
@@ -579,6 +657,48 @@ CREATE TABLE chat.student_profiles (
 
 
 --
+-- Name: TABLE student_profiles; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.student_profiles IS 'Hồ sơ sinh viên';
+
+
+--
+-- Name: COLUMN student_profiles.phone; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.student_profiles.phone IS 'Chỉ để nhà tuyển dụng liên hệ, không dùng đăng nhập';
+
+
+--
+-- Name: COLUMN student_profiles.study_year; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.student_profiles.study_year IS 'Sinh viên năm mấy';
+
+
+--
+-- Name: COLUMN student_profiles.cv_url; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.student_profiles.cv_url IS 'Khóa file CV hiện tại trong kho lưu trữ';
+
+
+--
+-- Name: COLUMN student_profiles.cv_file_name; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.student_profiles.cv_file_name IS 'Tên file gốc sinh viên tải lên, để hiển thị';
+
+
+--
+-- Name: COLUMN student_profiles.cv_uploaded_at; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.student_profiles.cv_uploaded_at IS 'Thời điểm tải CV hiện tại lên';
+
+
+--
 -- Name: support_messages; Type: TABLE; Schema: chat; Owner: -
 --
 
@@ -591,6 +711,27 @@ CREATE TABLE chat.support_messages (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_support_messages_content CHECK ((length(btrim((content)::text)) > 0))
 );
+
+
+--
+-- Name: TABLE support_messages; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.support_messages IS 'Tin nhắn giữa người dùng và quản trị viên';
+
+
+--
+-- Name: COLUMN support_messages.sender_id; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.support_messages.sender_id IS 'Tài khoản gửi (để biết quản trị viên nào trả lời)';
+
+
+--
+-- Name: COLUMN support_messages.from_admin; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.support_messages.from_admin IS 'true: quản trị viên gửi; false: người dùng gửi';
 
 
 --
@@ -619,6 +760,13 @@ CREATE TABLE chat.support_threads (
     last_message_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: TABLE support_threads; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.support_threads IS 'Cuộc trò chuyện giữa một người dùng và quản trị viên (hộp thư chung)';
 
 
 --
@@ -659,6 +807,48 @@ CREATE TABLE chat.users (
 
 
 --
+-- Name: TABLE users; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON TABLE chat.users IS 'Tài khoản người dùng';
+
+
+--
+-- Name: COLUMN users.status; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.users.status IS 'unverified: chưa xác thực email; locked: bị quản trị viên khóa';
+
+
+--
+-- Name: COLUMN users.locked_by; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.users.locked_by IS 'Quản trị viên thực hiện khóa';
+
+
+--
+-- Name: COLUMN users.chat_locked_at; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.users.chat_locked_at IS 'Thời điểm bị khóa nhắn tin với quản trị viên (NULL = không bị khóa)';
+
+
+--
+-- Name: COLUMN users.chat_locked_by; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.users.chat_locked_by IS 'Quản trị viên khóa tin nhắn';
+
+
+--
+-- Name: COLUMN users.chat_lock_reason; Type: COMMENT; Schema: chat; Owner: -
+--
+
+COMMENT ON COLUMN chat.users.chat_lock_reason IS 'Lý do khóa tin nhắn';
+
+
+--
 -- Name: users_id_seq; Type: SEQUENCE; Schema: chat; Owner: -
 --
 
@@ -688,6 +878,13 @@ CREATE TABLE identity.admin_profiles (
 
 
 --
+-- Name: TABLE admin_profiles; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.admin_profiles IS 'Hồ sơ quản trị viên';
+
+
+--
 -- Name: cities; Type: TABLE; Schema: identity; Owner: -
 --
 
@@ -697,6 +894,20 @@ CREATE TABLE identity.cities (
     sort_order smallint DEFAULT 0 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: TABLE cities; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.cities IS 'Danh mục thành phố / tỉnh dùng cho tin tuyển dụng, tin tìm việc, hồ sơ';
+
+
+--
+-- Name: COLUMN cities.sort_order; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.cities.sort_order IS 'Thứ tự hiển thị trong ô chọn';
 
 
 --
@@ -745,6 +956,48 @@ CREATE TABLE identity.companies (
 
 
 --
+-- Name: TABLE companies; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.companies IS 'Hồ sơ nhà tuyển dụng';
+
+
+--
+-- Name: COLUMN companies.tax_code; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.tax_code IS 'Mã số thuế, dùng khi xác minh';
+
+
+--
+-- Name: COLUMN companies.contact_name; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.contact_name IS 'Người phụ trách tuyển dụng';
+
+
+--
+-- Name: COLUMN companies.verification_status; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.verification_status IS 'Quản trị viên xác minh trước khi được đăng tin';
+
+
+--
+-- Name: COLUMN companies.verified_by; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.verified_by IS 'Quản trị viên đã xác minh';
+
+
+--
+-- Name: COLUMN companies.contact_email; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.contact_email IS 'Email liên hệ tuyển dụng hiển thị công khai, có thể khác email đăng nhập';
+
+
+--
 -- Name: cv_drafts; Type: TABLE; Schema: identity; Owner: -
 --
 
@@ -773,6 +1026,34 @@ CREATE TABLE identity.email_otps (
     CONSTRAINT chk_otp_attempts CHECK (((attempts >= 0) AND (attempts <= 5))),
     CONSTRAINT chk_otp_expiry CHECK ((expires_at > created_at))
 );
+
+
+--
+-- Name: TABLE email_otps; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.email_otps IS 'Mã OTP gửi qua email (xác thực email, đặt lại mật khẩu)';
+
+
+--
+-- Name: COLUMN email_otps.code_hash; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.email_otps.code_hash IS 'Mã OTP đã băm bằng BCrypt, không lưu mã gốc';
+
+
+--
+-- Name: COLUMN email_otps.attempts; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.email_otps.attempts IS 'Số lần nhập sai, tối đa 5 thì mã bị vô hiệu';
+
+
+--
+-- Name: COLUMN email_otps.used_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.email_otps.used_at IS 'Thời điểm dùng mã; khác NULL nghĩa là mã đã dùng, không dùng lại được';
 
 
 --
@@ -805,6 +1086,27 @@ CREATE TABLE identity.refresh_tokens (
 
 
 --
+-- Name: TABLE refresh_tokens; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.refresh_tokens IS 'Phiên đăng nhập (refresh token), mỗi thiết bị một dòng';
+
+
+--
+-- Name: COLUMN refresh_tokens.token_hash; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.refresh_tokens.token_hash IS 'SHA-256 (dạng hex) của refresh token, không lưu token gốc';
+
+
+--
+-- Name: COLUMN refresh_tokens.revoked_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.refresh_tokens.revoked_at IS 'Thời điểm thu hồi (đăng xuất, đổi token); khác NULL là không dùng được nữa';
+
+
+--
 -- Name: refresh_tokens_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
 --
 
@@ -826,6 +1128,13 @@ CREATE TABLE identity.skills (
     id integer NOT NULL,
     name character varying(100) NOT NULL
 );
+
+
+--
+-- Name: TABLE skills; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.skills IS 'Danh mục kỹ năng';
 
 
 --
@@ -852,6 +1161,27 @@ CREATE TABLE identity.student_availabilities (
     shift identity.work_shift NOT NULL,
     CONSTRAINT chk_sa_day CHECK (((day_of_week >= 1) AND (day_of_week <= 7)))
 );
+
+
+--
+-- Name: TABLE student_availabilities; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_availabilities IS 'Lịch rảnh của sinh viên';
+
+
+--
+-- Name: COLUMN student_availabilities.day_of_week; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_availabilities.day_of_week IS '1 = Thứ Hai ... 7 = Chủ nhật';
+
+
+--
+-- Name: COLUMN student_availabilities.shift; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_availabilities.shift IS 'morning: sáng, afternoon: chiều, evening: tối, night: đêm';
 
 
 --
@@ -883,6 +1213,48 @@ CREATE TABLE identity.student_profiles (
 
 
 --
+-- Name: TABLE student_profiles; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_profiles IS 'Hồ sơ sinh viên';
+
+
+--
+-- Name: COLUMN student_profiles.phone; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.phone IS 'Chỉ để nhà tuyển dụng liên hệ, không dùng đăng nhập';
+
+
+--
+-- Name: COLUMN student_profiles.study_year; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.study_year IS 'Sinh viên năm mấy';
+
+
+--
+-- Name: COLUMN student_profiles.cv_url; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.cv_url IS 'Khóa file CV hiện tại trong kho lưu trữ';
+
+
+--
+-- Name: COLUMN student_profiles.cv_file_name; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.cv_file_name IS 'Tên file gốc sinh viên tải lên, để hiển thị';
+
+
+--
+-- Name: COLUMN student_profiles.cv_uploaded_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.cv_uploaded_at IS 'Thời điểm tải CV hiện tại lên';
+
+
+--
 -- Name: student_skills; Type: TABLE; Schema: identity; Owner: -
 --
 
@@ -890,6 +1262,13 @@ CREATE TABLE identity.student_skills (
     student_id bigint NOT NULL,
     skill_id integer NOT NULL
 );
+
+
+--
+-- Name: TABLE student_skills; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_skills IS 'Kỹ năng của sinh viên';
 
 
 --
@@ -920,6 +1299,62 @@ CREATE TABLE identity.users (
     CONSTRAINT chk_users_email_lower CHECK (((email)::text = lower((email)::text))),
     CONSTRAINT chk_users_locked CHECK (((status <> 'locked'::identity.user_status) OR (locked_at IS NOT NULL)))
 );
+
+
+--
+-- Name: TABLE users; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.users IS 'Tài khoản người dùng';
+
+
+--
+-- Name: COLUMN users.password_hash; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.password_hash IS 'Mật khẩu đã băm bằng bcrypt, không lưu mật khẩu gốc';
+
+
+--
+-- Name: COLUMN users.status; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.status IS 'unverified: chưa xác thực email; locked: bị quản trị viên khóa';
+
+
+--
+-- Name: COLUMN users.locked_by; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.locked_by IS 'Quản trị viên thực hiện khóa';
+
+
+--
+-- Name: COLUMN users.chat_locked_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.chat_locked_at IS 'Thời điểm bị khóa nhắn tin với quản trị viên (NULL = không bị khóa)';
+
+
+--
+-- Name: COLUMN users.chat_locked_by; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.chat_locked_by IS 'Quản trị viên khóa tin nhắn';
+
+
+--
+-- Name: COLUMN users.chat_lock_reason; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.chat_lock_reason IS 'Lý do khóa tin nhắn';
+
+
+--
+-- Name: COLUMN users.avatar_key; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.avatar_key IS 'Khóa file ảnh đại diện trong kho lưu file; NULL là dùng hình mặc định';
 
 
 --
@@ -969,6 +1404,13 @@ CREATE TABLE moderation.feedbacks (
 
 
 --
+-- Name: TABLE feedbacks; Type: COMMENT; Schema: moderation; Owner: -
+--
+
+COMMENT ON TABLE moderation.feedbacks IS 'Góp ý của nhà tuyển dụng gửi quản trị viên, gồm đề xuất thêm ngành nghề mới';
+
+
+--
 -- Name: feedbacks_id_seq; Type: SEQUENCE; Schema: moderation; Owner: -
 --
 
@@ -1001,11 +1443,51 @@ CREATE TABLE moderation.job_reports (
 
 
 --
+-- Name: TABLE job_reports; Type: COMMENT; Schema: moderation; Owner: -
+--
+
+COMMENT ON TABLE moderation.job_reports IS 'Báo xấu tin tuyển dụng do sinh viên gửi cho quản trị viên';
+
+
+--
 -- Name: job_reports_id_seq; Type: SEQUENCE; Schema: moderation; Owner: -
 --
 
 ALTER TABLE moderation.job_reports ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
     SEQUENCE NAME moderation.job_reports_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: service_ratings; Type: TABLE; Schema: moderation; Owner: -
+--
+
+CREATE TABLE moderation.service_ratings (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    user_role character varying(20) NOT NULL,
+    service character varying(30) NOT NULL,
+    ref_key character varying(60) NOT NULL,
+    rating smallint NOT NULL,
+    comment character varying(1000),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_service_rating_comment CHECK (((rating > 2) OR ((comment IS NOT NULL) AND (length(btrim((comment)::text)) >= 10)))),
+    CONSTRAINT chk_service_rating_role CHECK (((user_role)::text = ANY ((ARRAY['student'::character varying, 'employer'::character varying])::text[]))),
+    CONSTRAINT chk_service_rating_value CHECK (((rating >= 1) AND (rating <= 5)))
+);
+
+
+--
+-- Name: service_ratings_id_seq; Type: SEQUENCE; Schema: moderation; Owner: -
+--
+
+ALTER TABLE moderation.service_ratings ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME moderation.service_ratings_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -1038,6 +1520,13 @@ CREATE TABLE notification.email_settings (
 
 
 --
+-- Name: TABLE email_settings; Type: COMMENT; Schema: notification; Owner: -
+--
+
+COMMENT ON TABLE notification.email_settings IS 'Người dùng có nhận email khi có thông báo quan trọng hay không (mặc định là có)';
+
+
+--
 -- Name: notifications; Type: TABLE; Schema: notification; Owner: -
 --
 
@@ -1051,6 +1540,27 @@ CREATE TABLE notification.notifications (
     read_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: TABLE notifications; Type: COMMENT; Schema: notification; Owner: -
+--
+
+COMMENT ON TABLE notification.notifications IS 'Thông báo gửi tới người dùng';
+
+
+--
+-- Name: COLUMN notifications.type; Type: COMMENT; Schema: notification; Owner: -
+--
+
+COMMENT ON COLUMN notification.notifications.type IS 'Loại thông báo, ví dụ application_accepted, job_approved, new_application';
+
+
+--
+-- Name: COLUMN notifications.link; Type: COMMENT; Schema: notification; Owner: -
+--
+
+COMMENT ON COLUMN notification.notifications.link IS 'Trang trên web mở khi bấm vào thông báo, ví dụ /student/applications';
 
 
 --
@@ -1113,6 +1623,13 @@ CREATE TABLE payment.payments (
 
 
 --
+-- Name: TABLE payments; Type: COMMENT; Schema: payment; Owner: -
+--
+
+COMMENT ON TABLE payment.payments IS 'Giao dịch thanh toán phí đăng tin, mỗi giao dịch gắn với một tin tuyển dụng';
+
+
+--
 -- Name: payments_id_seq; Type: SEQUENCE; Schema: payment; Owner: -
 --
 
@@ -1151,6 +1668,41 @@ CREATE TABLE recruitment.applications (
     cancel_reason character varying(200),
     CONSTRAINT chk_applications_stage CHECK (((stage)::text = ANY ((ARRAY['reviewed'::character varying, 'interviewed'::character varying])::text[])))
 );
+
+
+--
+-- Name: TABLE applications; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.applications IS 'Đơn ứng tuyển';
+
+
+--
+-- Name: COLUMN applications.message; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.applications.message IS 'Lời nhắn của sinh viên gửi nhà tuyển dụng';
+
+
+--
+-- Name: COLUMN applications.feedback; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.applications.feedback IS 'Phản hồi của nhà tuyển dụng khi nhận / từ chối';
+
+
+--
+-- Name: COLUMN applications.cv_file_key; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.applications.cv_file_key IS 'Khóa file CV đã gửi kèm lúc ứng tuyển (không đổi theo hồ sơ)';
+
+
+--
+-- Name: COLUMN applications.cv_file_name; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.applications.cv_file_name IS 'Tên file CV đã gửi kèm';
 
 
 --
@@ -1247,6 +1799,20 @@ CREATE TABLE recruitment.candidate_picks (
 
 
 --
+-- Name: TABLE candidate_picks; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.candidate_picks IS 'Ứng viên nhà tuyển dụng đã chốt từ tin tìm việc';
+
+
+--
+-- Name: COLUMN candidate_picks.post_id; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.candidate_picks.post_id IS 'Tin tìm việc đã chốt (NULL nếu tin bị xóa)';
+
+
+--
 -- Name: candidate_picks_id_seq; Type: SEQUENCE; Schema: recruitment; Owner: -
 --
 
@@ -1284,6 +1850,13 @@ CREATE TABLE recruitment.categories (
 
 
 --
+-- Name: TABLE categories; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.categories IS 'Danh mục ngành nghề';
+
+
+--
 -- Name: categories_id_seq; Type: SEQUENCE; Schema: recruitment; Owner: -
 --
 
@@ -1307,6 +1880,20 @@ CREATE TABLE recruitment.cities (
     sort_order smallint DEFAULT 0 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: TABLE cities; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.cities IS 'Danh mục thành phố / tỉnh dùng cho tin tuyển dụng, tin tìm việc, hồ sơ';
+
+
+--
+-- Name: COLUMN cities.sort_order; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.cities.sort_order IS 'Thứ tự hiển thị trong ô chọn';
 
 
 --
@@ -1351,6 +1938,48 @@ CREATE TABLE recruitment.companies (
     email character varying(255),
     CONSTRAINT chk_company_role CHECK ((role = 'employer'::recruitment.user_role))
 );
+
+
+--
+-- Name: TABLE companies; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.companies IS 'Hồ sơ nhà tuyển dụng';
+
+
+--
+-- Name: COLUMN companies.tax_code; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.companies.tax_code IS 'Mã số thuế, dùng khi xác minh';
+
+
+--
+-- Name: COLUMN companies.contact_name; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.companies.contact_name IS 'Người phụ trách tuyển dụng';
+
+
+--
+-- Name: COLUMN companies.verification_status; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.companies.verification_status IS 'Quản trị viên xác minh trước khi được đăng tin';
+
+
+--
+-- Name: COLUMN companies.verified_by; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.companies.verified_by IS 'Quản trị viên đã xác minh';
+
+
+--
+-- Name: COLUMN companies.contact_email; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.companies.contact_email IS 'Email liên hệ tuyển dụng hiển thị công khai, có thể khác email đăng nhập';
 
 
 --
@@ -1403,6 +2032,13 @@ CREATE TABLE recruitment.job_shifts (
 
 
 --
+-- Name: TABLE job_shifts; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.job_shifts IS 'Ca làm việc của tin tuyển dụng';
+
+
+--
 -- Name: jobs; Type: TABLE; Schema: recruitment; Owner: -
 --
 
@@ -1436,11 +2072,97 @@ CREATE TABLE recruitment.jobs (
     cv_required boolean DEFAULT false NOT NULL,
     view_count integer DEFAULT 0 NOT NULL,
     previous_version text,
+    image_keys character varying(1000),
+    target_majors character varying(300),
     CONSTRAINT chk_jobs_location CHECK ((((latitude IS NULL) AND (longitude IS NULL)) OR ((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric) AND ((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric))))),
     CONSTRAINT chk_jobs_rejected CHECK (((status <> 'rejected'::recruitment.job_status) OR (reject_reason IS NOT NULL))),
     CONSTRAINT chk_jobs_salary CHECK (((salary_min > 0) AND (salary_max >= salary_min))),
     CONSTRAINT chk_jobs_slots CHECK (((slots >= 1) AND (slots <= 500)))
 );
+
+
+--
+-- Name: TABLE jobs; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.jobs IS 'Tin tuyển dụng';
+
+
+--
+-- Name: COLUMN jobs.requirements; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.requirements IS 'Yêu cầu, mỗi dòng một ý';
+
+
+--
+-- Name: COLUMN jobs.benefits; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.benefits IS 'Quyền lợi, mỗi dòng một ý';
+
+
+--
+-- Name: COLUMN jobs.salary_unit; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.salary_unit IS 'hour: theo giờ, shift: theo ca, month: theo tháng';
+
+
+--
+-- Name: COLUMN jobs.slots; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.slots IS 'Số người cần tuyển; không được nhận quá số này';
+
+
+--
+-- Name: COLUMN jobs.reviewed_by; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.reviewed_by IS 'Quản trị viên duyệt / từ chối tin';
+
+
+--
+-- Name: COLUMN jobs.latitude; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.latitude IS 'Vĩ độ nơi làm việc (nhà tuyển dụng ghim trên bản đồ)';
+
+
+--
+-- Name: COLUMN jobs.longitude; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.longitude IS 'Kinh độ nơi làm việc';
+
+
+--
+-- Name: COLUMN jobs.employment_type; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.employment_type IS 'Hình thức làm việc: part_time = bán thời gian, seasonal = thời vụ';
+
+
+--
+-- Name: COLUMN jobs.tier; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.tier IS 'Loại tin: standard = thường, featured = nổi bật, urgent = tuyển gấp';
+
+
+--
+-- Name: COLUMN jobs.cv_required; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.cv_required IS 'true: ứng viên phải có file CV mới ứng tuyển được; false: việc không cần CV';
+
+
+--
+-- Name: COLUMN jobs.view_count; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.jobs.view_count IS 'Số lượt xem trang chi tiết tin (đã lọc xem lại trong 30 phút)';
 
 
 --
@@ -1469,6 +2191,13 @@ CREATE TABLE recruitment.saved_jobs (
 
 
 --
+-- Name: TABLE saved_jobs; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.saved_jobs IS 'Việc làm sinh viên đã lưu';
+
+
+--
 -- Name: skills; Type: TABLE; Schema: recruitment; Owner: -
 --
 
@@ -1476,6 +2205,13 @@ CREATE TABLE recruitment.skills (
     id integer NOT NULL,
     name character varying(100) NOT NULL
 );
+
+
+--
+-- Name: TABLE skills; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.skills IS 'Danh mục kỹ năng';
 
 
 --
@@ -1505,6 +2241,27 @@ CREATE TABLE recruitment.student_availabilities (
 
 
 --
+-- Name: TABLE student_availabilities; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.student_availabilities IS 'Lịch rảnh của sinh viên';
+
+
+--
+-- Name: COLUMN student_availabilities.day_of_week; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_availabilities.day_of_week IS '1 = Thứ Hai ... 7 = Chủ nhật';
+
+
+--
+-- Name: COLUMN student_availabilities.shift; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_availabilities.shift IS 'morning: sáng, afternoon: chiều, evening: tối, night: đêm';
+
+
+--
 -- Name: student_embeddings; Type: TABLE; Schema: recruitment; Owner: -
 --
 
@@ -1525,6 +2282,13 @@ CREATE TABLE recruitment.student_post_shifts (
     post_id bigint NOT NULL,
     shift recruitment.job_shift NOT NULL
 );
+
+
+--
+-- Name: TABLE student_post_shifts; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.student_post_shifts IS 'Ca có thể làm của tin tìm việc';
 
 
 --
@@ -1551,6 +2315,20 @@ CREATE TABLE recruitment.student_posts (
     CONSTRAINT chk_posts_rejected CHECK (((status <> 'rejected'::recruitment.job_status) OR (reject_reason IS NOT NULL))),
     CONSTRAINT chk_posts_salary CHECK ((((expected_salary IS NULL) AND (salary_unit IS NULL)) OR ((expected_salary > 0) AND (salary_unit IS NOT NULL))))
 );
+
+
+--
+-- Name: TABLE student_posts; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.student_posts IS 'Tin tìm việc của sinh viên';
+
+
+--
+-- Name: COLUMN student_posts.cv_file_key; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_posts.cv_file_key IS 'Bản chụp CV lúc đăng tin (không đổi khi sinh viên đổi CV trong hồ sơ)';
 
 
 --
@@ -1597,6 +2375,48 @@ CREATE TABLE recruitment.student_profiles (
 
 
 --
+-- Name: TABLE student_profiles; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.student_profiles IS 'Hồ sơ sinh viên';
+
+
+--
+-- Name: COLUMN student_profiles.phone; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_profiles.phone IS 'Chỉ để nhà tuyển dụng liên hệ, không dùng đăng nhập';
+
+
+--
+-- Name: COLUMN student_profiles.study_year; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_profiles.study_year IS 'Sinh viên năm mấy';
+
+
+--
+-- Name: COLUMN student_profiles.cv_url; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_profiles.cv_url IS 'Khóa file CV hiện tại trong kho lưu trữ';
+
+
+--
+-- Name: COLUMN student_profiles.cv_file_name; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_profiles.cv_file_name IS 'Tên file gốc sinh viên tải lên, để hiển thị';
+
+
+--
+-- Name: COLUMN student_profiles.cv_uploaded_at; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.student_profiles.cv_uploaded_at IS 'Thời điểm tải CV hiện tại lên';
+
+
+--
 -- Name: student_skills; Type: TABLE; Schema: recruitment; Owner: -
 --
 
@@ -1604,6 +2424,13 @@ CREATE TABLE recruitment.student_skills (
     student_id bigint NOT NULL,
     skill_id integer NOT NULL
 );
+
+
+--
+-- Name: TABLE student_skills; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON TABLE recruitment.student_skills IS 'Kỹ năng của sinh viên';
 
 
 --
@@ -1651,6 +2478,13 @@ CREATE TABLE review.reviews (
     CONSTRAINT reviews_direction_check CHECK (((direction)::text = ANY ((ARRAY['to_student'::character varying, 'to_employer'::character varying])::text[]))),
     CONSTRAINT reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
 );
+
+
+--
+-- Name: TABLE reviews; Type: COMMENT; Schema: review; Owner: -
+--
+
+COMMENT ON TABLE review.reviews IS 'Đánh giá sau khi làm việc giữa nhà tuyển dụng và sinh viên (hai chiều)';
 
 
 --
@@ -1989,6 +2823,14 @@ ALTER TABLE ONLY moderation.job_reports
 
 
 --
+-- Name: service_ratings service_ratings_pkey; Type: CONSTRAINT; Schema: moderation; Owner: -
+--
+
+ALTER TABLE ONLY moderation.service_ratings
+    ADD CONSTRAINT service_ratings_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: students students_pkey; Type: CONSTRAINT; Schema: moderation; Owner: -
 --
 
@@ -2002,6 +2844,14 @@ ALTER TABLE ONLY moderation.students
 
 ALTER TABLE ONLY moderation.job_reports
     ADD CONSTRAINT uq_job_reports_job_reporter UNIQUE (job_id, reporter_id);
+
+
+--
+-- Name: service_ratings uq_service_rating; Type: CONSTRAINT; Schema: moderation; Owner: -
+--
+
+ALTER TABLE ONLY moderation.service_ratings
+    ADD CONSTRAINT uq_service_rating UNIQUE (user_id, service, ref_key);
 
 
 --
@@ -2402,6 +3252,13 @@ CREATE INDEX idx_feedbacks_status ON moderation.feedbacks USING btree (status, c
 --
 
 CREATE INDEX idx_job_reports_status ON moderation.job_reports USING btree (status, created_at);
+
+
+--
+-- Name: idx_service_ratings_service; Type: INDEX; Schema: moderation; Owner: -
+--
+
+CREATE INDEX idx_service_ratings_service ON moderation.service_ratings USING btree (service, created_at DESC);
 
 
 --
@@ -3270,4 +4127,5 @@ ALTER TABLE ONLY review.works
 -- PostgreSQL database dump complete
 --
 
+\unrestrict q5ucngQplhKqG204eN5Y7gYbPYgbiMOv6IfdIOOqHuRACsUtQyhL8Ngeg4aJagf
 

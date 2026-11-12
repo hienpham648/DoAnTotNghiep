@@ -417,6 +417,60 @@ Trang `AdminSupportPage` (mục "Giải trình tài khoản bị khóa") liệt 
 
 ![Màn hình giải trình của tài khoản bị khóa](anh/qt-ho-tro)
 
+## Kiểm thử và đánh giá kết quả
+
+### Phương pháp kiểm thử
+
+Hệ thống được kiểm thử ở mức API và mức giao diện. Mức API dùng các script Python trong thư mục `backend/tests/`. Mỗi script gọi trực tiếp API Gateway như một trình duyệt thật, đăng nhập bằng token của từng vai trò, thực hiện chuỗi thao tác của một chức năng rồi đối chiếu mã trạng thái HTTP, mã lỗi nghiệp vụ và dữ liệu trả về với kết quả mong đợi. Với các bước cần kiểm tra trạng thái trong cơ sở dữ liệu (ví dụ ngày đánh giá, số lượt xem hồ sơ), script đọc thẳng PostgreSQL để đối chiếu. Các script ghi dữ liệu đều tự trả dữ liệu về như cũ sau khi chạy xong. Mức giao diện được kiểm tra bằng cách mở tự động bốn vai trò trên Chrome không giao diện ở ba bề rộng 390 px, 768 px và 1280 px, tìm trang bị tràn ngang hoặc báo lỗi trên console.
+
+Môi trường kiểm thử là máy phát triển chạy đủ 10 tiến trình Java, Kafka, Redis và PostgreSQL như mô tả ở mục môi trường triển khai. Các chức năng gọi dịch vụ ngoài (payOS, Gemini, Brevo) được kiểm thử với dịch vụ thật.
+
+### Kết quả kiểm thử theo nhóm chức năng
+
+| Nhóm chức năng | Script | Nội dung chính | Số mục | Kết quả |
+|---|---|---|---|---|
+| Đọc dữ liệu qua Gateway | `kiem_thu_doc.py` | 48 API đọc của cả 8 dịch vụ, phân quyền theo vai trò, chặn đường dẫn nội bộ | 48 | Đạt |
+| Phân trang | `kiem_thu_phan_trang.py`, `kiem_thu_phan_trang_2.py` | Phân trang ở server, tổng số dòng, đổi trang và bộ lọc | 42 | Đạt |
+| Ảnh đại diện | `kiem_thu_anh_dai_dien.py` | Kiểm tra định dạng và dung lượng, ảnh mặc định, quay về mặc định | 22 | Đạt |
+| Yêu cầu CV | `kiem_thu_yeu_cau_cv.py` | Chặn ứng tuyển khi tin yêu cầu CV mà hồ sơ chưa có | Chưa ghi số mục | Đạt |
+| Sửa tin tuyển dụng | `kiem_thu_sua_tin.py` | Sửa tin quay về chờ duyệt, khóa đổi loại tin đã tính phí, hủy mã thanh toán cũ | 58 | Đạt |
+| Gỡ tin và sửa tin | `kiem_thu_go_tin.py` | Quản trị viên gỡ tin đang hiển thị, đóng báo xấu liên quan | Chưa ghi số mục | Đạt |
+| Báo xấu tin | `kiem_thu_bao_xau.py` | Mỗi sinh viên báo một tin một lần, gỡ tin, bỏ qua | Chưa ghi số mục | Đạt |
+| Thanh toán payOS | `kiem_thu_thanh_toan.py`, `kiem_thu_lich_su_thanh_toan.py` | Tạo mã QR thật, trạng thái giao dịch, lịch sử, doanh thu | 21 trở lên | Đạt |
+| Mở khóa xem hồ sơ | `kiem_thu_mo_khoa_xem_ho_so.py` | Giới hạn 10 hồ sơ mỗi ngày, gói 24 giờ, không mua chồng | 19 | Đạt |
+| Tìm ứng viên | `kiem_thu_tim_ung_vien.py` | Hồ sơ hiển thị, xếp theo độ phù hợp, mời ứng tuyển, giới hạn lượt xem | 48 | Đạt |
+| Trạng thái hồ sơ | `kiem_thu_trang_thai_ho_so.py` | Đã xem xét, đã phỏng vấn, thư mời qua email, lượt xem hồ sơ | 35 | Đạt |
+| Rút hồ sơ | `kiem_thu_rut_ho_so.py` | Rút kèm lý do, chỉ rút một lần mỗi tin, xóa bản chụp CV | 31 | Đạt |
+| Gợi ý việc làm | `kiem_thu_goi_y.py` | Chấm điểm, nhánh AI và nhánh bảng từ khóa, không quan tâm, thống kê | 41 | Đạt |
+| Tạo CV trực tuyến | `kiem_thu_tao_cv.py` | Điền sẵn từ hồ sơ, ba mẫu ra PDF, thoát ký tự HTML, đặt làm CV | 30 | Đạt |
+| Trợ lý AI | `kiem_thu_tro_ly.py` | Gọi Gemini thật, giới hạn 40 câu mỗi ngày, tra dữ liệu | 16 | Đạt |
+| Email thông báo | `kiem_thu_email_thong_bao.py` | Gửi email thật qua Brevo, tắt bật theo người dùng | 18 | Đạt |
+| Thống kê | `kiem_thu_thong_ke.py`, `kiem_thu_theo_doi.py` | Số liệu theo kỳ đối chiếu với trang kiểm duyệt, theo dõi tuyển dụng | 54 | Đạt |
+| Ngành nghề, địa điểm, góp ý | `kiem_thu_dia_diem.py`, `kiem_thu_gop_y.py` | Thêm, đổi tên, xóa, đồng bộ sang identity-service qua Kafka | 69 | Đạt |
+| Đánh giá một chiều | `kiem_thu_danh_gia_mot_chieu.py` | Xác nhận làm xong, đánh giá, phản hồi, báo cáo, giữ lại hoặc gỡ | 28 | Đạt |
+| Minh chứng đánh giá | `kiem_thu_minh_chung_danh_gia_thap.py`, `kiem_thu_minh_chung_bao_cao.py` | Ảnh bắt buộc khi chấm 1 đến 2 sao, ảnh kèm báo cáo, quyền xem ảnh | 40 | Đạt |
+| Giải trình tài khoản bị khóa | `kiem_thu_giai_trinh.py` | Chỉ tài khoản bị khóa trao đổi được với quản trị viên | 10 | Đạt |
+| Chịu lỗi | `kiem_thu_su_co.py` | Tắt notification-service, các dịch vụ khác vẫn chạy, thông báo được giao bù khi bật lại | Chưa ghi số mục | Đạt |
+
+Bảng: Kết quả kiểm thử theo nhóm chức năng
+
+Sau khi tách backend thành 8 dịch vụ (23/10/2026), 19 script và 517 mục kiểm thử được chạy lại ngay khi hệ thống vừa khởi động và đều cho kết quả đúng. Các script ghi dữ liệu được chạy từng lần riêng, mỗi lần chạy xong đều kiểm tra dữ liệu đã được trả về như cũ.
+
+### Kiểm thử giao diện và tương thích thiết bị
+
+Nhóm mở tự động 43 trang của khách, sinh viên, nhà tuyển dụng và quản trị viên ở ba bề rộng màn hình. Kết quả cuối cùng là không còn trang nào tràn ngang hoặc báo lỗi trên console. Lần quét đầu tiên phát hiện 5 trang tràn ngang trên điện thoại do thẻ tin tìm việc và khối liên hệ ở trang công ty, đã được sửa. Chế độ sáng và tối đều được xem bằng ảnh chụp. Cách quét này chỉ phát hiện lỗi tràn và lỗi chạy, không thay được việc người thật dùng thử trên điện thoại.
+
+### Đánh giá kết quả
+
+**Đạt được.** Toàn bộ chức năng bắt buộc của đề tài chạy được qua API và giao diện cho cả ba vai trò. Các quy tắc nghiệp vụ quan trọng (không ứng tuyển một tin hai lần, không nhận vượt số lượng cần tuyển, chỉ nhà tuyển dụng đã xác minh mới đăng tin, tài khoản bị khóa chỉ được giải trình, đánh giá chỉ hiện sau khi làm xong) đều có mục kiểm thử riêng và được backend chặn ngay cả khi gọi thẳng API mà không qua giao diện. Hệ thống vẫn hoạt động khi một dịch vụ phụ ngừng chạy nhờ kiến trúc hướng sự kiện và bộ ngắt mạch.
+
+**Hạn chế của phần kiểm thử.**
+
+- Chưa có kiểm thử đơn vị JUnit và Mockito trong mã nguồn. Các script hiện kiểm thử hộp đen ở mức API.
+- Chưa có bộ kiểm thử Postman và chưa có bài đo tải. Vì vậy chưa có số liệu về số người dùng đồng thời mà hệ thống chịu được.
+- Các script phụ thuộc dữ liệu mẫu và dịch vụ ngoài đang hoạt động (payOS, Gemini, Brevo). Gói miễn phí của Brevo giới hạn 300 email mỗi ngày nên một số lần chạy phải giãn cách.
+- Chưa thử chuyển khoản thật cho gói mở khóa xem hồ sơ. Luồng này dùng cùng cơ chế với phí đăng tin, phần phí đăng tin đã được thử bằng một giao dịch thật.
+
 ## Hướng dẫn sử dụng và triển khai
 
 ### Hướng dẫn cài đặt chạy trên máy

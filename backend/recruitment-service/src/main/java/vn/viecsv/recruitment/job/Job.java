@@ -16,6 +16,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -110,6 +111,14 @@ public class Job {
     @Column(name = "paid_at")
     private Instant paidAt;
 
+    /** Ảnh đính kèm: mỗi ảnh một mục dạng "khóa file:số byte", cách nhau bằng dấu phẩy (tối đa 5 ảnh) */
+    @Column(name = "image_keys")
+    private String imageKeys;
+
+    /** Ngành học phù hợp với tin, cách nhau bằng dấu phẩy (không bắt buộc), dùng để gợi ý đúng chuyên ngành */
+    @Column(name = "target_majors")
+    private String targetMajors;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false)
@@ -171,6 +180,45 @@ public class Job {
     /** Đang tuyển và còn hạn nộp: sinh viên thấy và ứng tuyển được. */
     public boolean isOpen(LocalDate today) {
         return status == JobStatus.approved && !deadline.isBefore(today);
+    }
+
+    /** Các mục ảnh dạng "khóa file:số byte". */
+    public List<String> imageEntries() {
+        return imageKeys == null || imageKeys.isBlank() ? List.of() : List.of(imageKeys.split(","));
+    }
+
+    /** Khóa file của từng ảnh trong kho lưu trữ, đúng thứ tự. */
+    public List<String> imageKeys() {
+        return imageEntries().stream().map(e -> e.substring(0, e.lastIndexOf(':'))).toList();
+    }
+
+    /** Dung lượng từng ảnh (byte), đúng thứ tự ảnh. */
+    public List<Long> imageSizes() {
+        return imageEntries().stream().map(e -> Long.parseLong(e.substring(e.lastIndexOf(':') + 1))).toList();
+    }
+
+    public int imageCount() {
+        return imageEntries().size();
+    }
+
+    /** Tổng dung lượng ảnh (byte), dùng để tính phí đăng tin. */
+    public long imageBytes() {
+        return imageEntries().stream().mapToLong(e -> Long.parseLong(e.substring(e.lastIndexOf(':') + 1))).sum();
+    }
+
+    public void setImageEntries(List<String> entries) {
+        this.imageKeys = entries.isEmpty() ? null : String.join(",", entries);
+    }
+
+    public String getTargetMajors() { return targetMajors; }
+
+    public void setTargetMajors(String majors) {
+        this.targetMajors = majors == null || majors.isBlank() ? null : majors.trim();
+    }
+
+    public List<String> targetMajorList() {
+        return targetMajors == null ? List.of()
+                : java.util.Arrays.stream(targetMajors.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
     /** Tin đã trả phí hoặc dùng lượt miễn phí: duyệt lại sau khi sửa thì không thu phí lần nữa. */

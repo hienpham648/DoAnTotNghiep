@@ -14,6 +14,11 @@ spring:
       # Database không trả lời trong 5 giây thì báo lỗi ngay, không để yêu cầu treo
       connection-timeout: 5000
       maximum-pool-size: 8
+  servlet:
+    multipart:
+      # Ảnh đính kèm tin tuyển dụng: tối đa 5 ảnh, mỗi ảnh 5 MB (kiểm tra lại trong code)
+      max-file-size: 5MB
+      max-request-size: 27MB
   jpa:
     # Bảng do script trong thư mục backend/init-scripts/ tạo, Hibernate không tự sửa cấu trúc
     hibernate:

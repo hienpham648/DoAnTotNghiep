@@ -216,7 +216,7 @@ export default function HomePage() {
             { src: banner2, to: '/jobs/near',
               alt: 'Việc gần tôi: việc làm gần trường, chỉ vài phút đi xe. Xem việc trên bản đồ quanh bạn, chỉ đường bằng một chạm.' },
             { src: banner3, to: user?.role === 'employer' ? '/employer/jobs/new' : '/register?role=employer',
-              alt: 'Dành cho nhà tuyển dụng: tuyển sinh viên nhanh, đăng tin từ 10.000 đ. Duyệt hồ sơ, mời phỏng vấn, tìm ứng viên hợp với tin.' },
+              alt: 'Dành cho nhà tuyển dụng: tuyển sinh viên nhanh, đăng tin từ 2.000 đ. Duyệt hồ sơ, mời phỏng vấn, tìm ứng viên hợp với tin.' },
             { src: banner4, to: '/student/cv-builder',
               alt: 'Tạo CV trực tuyến: CV đẹp trong 5 phút, ứng tuyển một chạm. 3 mẫu có sẵn, điền từ hồ sơ, tải PDF miễn phí.' },
           ]} />

@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import vn.viecsv.common.SchoolEmail;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -137,7 +138,9 @@ public class CandidateService {
         }
         Comparator<StudentProfile> order = job != null
                 ? Comparator.comparingInt((StudentProfile p) -> scores.get(p.getUserId()).score()).reversed()
-                : Comparator.comparing((StudentProfile p) -> p.getCvKey() == null);
+                        .thenComparing((StudentProfile p) -> !SchoolEmail.isSchool(p.getEmail()))
+                : Comparator.comparing((StudentProfile p) -> !SchoolEmail.isSchool(p.getEmail()))
+                        .thenComparing((StudentProfile p) -> p.getCvKey() == null);
         List<StudentProfile> sorted = found.stream()
                 .sorted(order.thenComparing(StudentProfile::getUserId, Comparator.reverseOrder()))
                 .toList();
@@ -155,7 +158,7 @@ public class CandidateService {
                     skills(p), shiftNames(shifts.get(p.getUserId())), p.getCvKey() != null,
                     stat == null ? null : stat.average(), stat == null ? 0 : stat.count(),
                     s == null ? null : s.score(), s == null ? List.of() : s.reasons(), applied.contains(p.getUserId()),
-                    viewed.get(p.getUserId()));
+                    viewed.get(p.getUserId()), SchoolEmail.isSchool(p.getEmail()));
         }).toList();
         return new SearchResult(items, sorted.size(), ai, viewsLeft(companyId), passes.activeUntil(companyId));
     }
@@ -193,7 +196,7 @@ public class CandidateService {
                 p.getStudyYear(), p.getCity(), p.getDateOfBirth(), p.getBio(), skills(p),
                 shiftNames(preferences.get(studentId).shiftSet()), p.getCvFileName(),
                 stat == null ? null : stat.average(), stat == null ? 0 : stat.count(), invites, appliedJobs,
-                viewsLeft(companyId), passes.activeUntil(companyId));
+                viewsLeft(companyId), passes.activeUntil(companyId), SchoolEmail.isSchool(p.getEmail()));
     }
 
     /** CV hiện tại của sinh viên; chỉ mở được sau khi đã mở hồ sơ chi tiết (đã tính vào giới hạn mỗi ngày). */
@@ -265,6 +268,10 @@ public class CandidateService {
             String why = RecommendationService.keywordCategories(p.getMajor(), skills(p)).get(job.getCategory().getName());
             fit = why != null ? 1 : 0;
             if (why != null) reasons.add(why);
+        }
+        if (RecommendationService.matchesMajor(job, p.getMajor())) {
+            fit = 1;
+            reasons.add("Đúng chuyên ngành tin cần");
         }
         double city = job.getCity().equals(p.getCity()) ? 1 : 0;
         if (city == 1) reasons.add("Ở " + p.getCity());

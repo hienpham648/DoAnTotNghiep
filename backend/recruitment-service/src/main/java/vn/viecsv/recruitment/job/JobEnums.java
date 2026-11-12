@@ -23,20 +23,21 @@ public final class JobEnums {
     public enum JobStatus { pending, approved, rejected, closed, awaiting_payment }
 
     /**
-     * Loại tin, kèm phí đăng (đồng). Thứ tự khai báo trùng thứ tự của ENUM job_tier trong database:
-     * tin đứng sau được xếp trước trong kết quả tìm kiếm.
+     * Loại tin, kèm đơn giá mỗi ngày hiển thị (đồng, xem JobFees). Thứ tự khai báo trùng thứ tự của ENUM job_tier
+     * trong database: tin đứng sau được xếp trước trong kết quả tìm kiếm.
      */
     public enum JobTier {
-        standard(10_000), featured(15_000), urgent(20_000);
+        standard(1_000), featured(1_500), urgent(2_000);
 
-        private final int price;
+        private final int perDay;
 
-        JobTier(int price) {
-            this.price = price;
+        JobTier(int perDay) {
+            this.perDay = perDay;
         }
 
-        public int price() {
-            return price;
+        /** Đơn giá mỗi ngày tin hiển thị (đồng). */
+        public int perDay() {
+            return perDay;
         }
     }
 

@@ -37,7 +37,7 @@ public final class JobDtos {
     /**
      * @param distanceKm khoảng cách tới vị trí người tìm (chỉ có khi tìm việc gần)
      * @param tier       loại tin: standard, featured, urgent
-     * @param price      phí đăng tin của loại này (đồng)
+     * @param price      phí đăng tin nếu thanh toán hôm nay: đơn giá mỗi ngày của loại tin × số ngày hiển thị + phí ảnh (đồng)
      * @param freePost   tin dùng lượt miễn phí của tài khoản
      * @param cvRequired tin yêu cầu ứng viên có file CV; false là việc không cần CV
      */
@@ -61,17 +61,17 @@ public final class JobDtos {
                     j.getSalaryMin(), j.getSalaryMax(), j.getSalaryUnit().name(), j.getEmploymentType().name(),
                     j.getShifts().stream().sorted().map(Enum::name).toList(), j.getSlots(),
                     j.getDeadline(), j.getCreatedAt(), j.getStatus().name(), j.getRejectReason(),
-                    j.getTier().name(), j.getTier().price(), j.isFreePost(), j.isCvRequired());
+                    j.getTier().name(), JobFees.fee(j), j.isFreePost(), j.isCvRequired());
         }
     }
 
     /** Tin tuyển dụng đầy đủ, dùng cho trang chi tiết. */
     /** filled: đã nhận đủ số lượng cần tuyển (không nhận thêm đơn). */
     public record JobDetail(JobSummary job, String description, List<String> requirements, List<String> benefits,
-                            CompanyInfo company, boolean filled) {
+                            CompanyInfo company, boolean filled, int imageCount, List<String> targetMajors) {
         public static JobDetail from(Job j, boolean filled) {
             return new JobDetail(JobSummary.from(j), j.getDescription(), lines(j.getRequirements()),
-                    lines(j.getBenefits()), CompanyInfo.from(j.getCompany()), filled);
+                    lines(j.getBenefits()), CompanyInfo.from(j.getCompany()), filled, j.imageCount(), j.targetMajorList());
         }
     }
 

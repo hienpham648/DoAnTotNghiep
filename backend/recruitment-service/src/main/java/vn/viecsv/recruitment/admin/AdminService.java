@@ -24,6 +24,7 @@ import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
 import vn.viecsv.recruitment.job.JobEnums.JobStatus;
 import vn.viecsv.recruitment.job.JobEnums.JobTier;
+import vn.viecsv.recruitment.job.JobFees;
 import vn.viecsv.recruitment.job.JobRepository;
 import vn.viecsv.recruitment.job.JobSearch;
 import vn.viecsv.recruitment.notification.NotificationService;
@@ -111,7 +112,7 @@ public class AdminService {
 
     private ReviewJob reviewJob(Job j) {
         return new ReviewJob(JobSummary.from(j), j.getDescription(), j.getRequirements(), j.getBenefits(),
-                j.getPreviousVersion() != null, jobChanges.since(j));
+                j.getPreviousVersion() != null, jobChanges.since(j), j.imageCount(), j.getTargetMajors());
     }
 
     /**
@@ -129,7 +130,7 @@ public class AdminService {
             job.approve(adminId, Instant.now());
             notifications.notify(companyId, "job_approved", "Tin tuyển dụng đã được duyệt lại",
                     "\"" + job.getTitle() + "\" đang hiển thị công khai trở lại.", "/jobs/" + job.getId());
-        } else if (job.getTier() == JobTier.standard && !jobs.existsByCompany_UserIdAndFreePostTrue(companyId)) {
+        } else if (JobFees.freeEligible(job) && !jobs.existsByCompany_UserIdAndFreePostTrue(companyId)) {
             job.approveFree(adminId, Instant.now());
             notifications.notify(companyId, "job_approved", "Tin tuyển dụng đã được duyệt",
                     "\"" + job.getTitle() + "\" đang hiển thị công khai. Đây là tin miễn phí của tài khoản.",
@@ -137,7 +138,7 @@ public class AdminService {
         } else {
             job.awaitPayment(adminId, Instant.now());
             notifications.notify(companyId, "job_awaiting_payment", "Tin đã được duyệt, chờ thanh toán",
-                    "\"" + job.getTitle() + "\": thanh toán " + String.format("%,d", job.getTier().price()).replace(',', '.')
+                    "\"" + job.getTitle() + "\": thanh toán " + String.format("%,d", JobFees.fee(job)).replace(',', '.')
                             + " đ phí đăng tin để tin hiển thị.", "/employer/jobs");
         }
         return JobSummary.from(job);
