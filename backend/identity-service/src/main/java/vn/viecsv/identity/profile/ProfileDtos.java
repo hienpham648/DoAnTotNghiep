@@ -32,7 +32,8 @@ public final class ProfileDtos {
     public record ProfileResponse(String fullName, String email, String phone, LocalDate dateOfBirth, String school,
                                   String major, Integer studyYear, String city, String bio, List<String> skills,
                                   List<Slot> availability, String cvFileName,
-                                  Instant cvUploadedAt, boolean searchable, boolean schoolVerified) {
+                                  Instant cvUploadedAt, boolean searchable, boolean schoolVerified, String profileKind,
+                                  Integer graduationYear) {
     }
 
     public record SearchableRequest(boolean searchable) {
@@ -42,7 +43,7 @@ public final class ProfileDtos {
             @NotBlank(message = "Vui lòng nhập họ tên.") @Size(max = 100, message = "Họ tên tối đa 100 ký tự.")
             String fullName,
             @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự.")
-            @Pattern(regexp = "^$|^[0-9 +().-]{8,20}$", message = "Số điện thoại không hợp lệ.")
+            @ValidPhone
             String phone,
             @Past(message = "Ngày sinh không hợp lệ.")
             LocalDate dateOfBirth,
@@ -52,6 +53,10 @@ public final class ProfileDtos {
             String major,
             @Min(value = 1, message = "Năm học từ 1 đến 7.") @Max(value = 7, message = "Năm học từ 1 đến 7.")
             Integer studyYear,
+            @Pattern(regexp = "^$|^(graduate|free)$", message = "Loại tài khoản không hợp lệ.")
+            String profileKind,
+            @Min(value = 1980, message = "Năm tốt nghiệp không hợp lệ.") @Max(value = 2100, message = "Năm tốt nghiệp không hợp lệ.")
+            Integer graduationYear,
             @Size(max = 1000, message = "Giới thiệu tối đa 1000 ký tự.")
             String bio,
             @Size(max = 100, message = "Tên thành phố tối đa 100 ký tự.")
@@ -87,7 +92,8 @@ public final class ProfileDtos {
             @Email(message = "Email liên hệ không hợp lệ.") @Size(max = 255, message = "Email liên hệ quá dài.")
             String contactEmail,
             @NotBlank(message = "Vui lòng nhập số điện thoại liên hệ.")
-            @Pattern(regexp = "^$|^[0-9 +().-]{8,20}$", message = "Số điện thoại không hợp lệ.")
+            @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự.")
+            @ValidPhone
             String phone,
             @Size(max = 255, message = "Website tối đa 255 ký tự.")
             @Pattern(regexp = "^$|^(https?://)?[\\w.-]+\\.[a-zA-Z]{2,}(/\\S*)?$", message = "Website không hợp lệ, ví dụ: moclan.vn")

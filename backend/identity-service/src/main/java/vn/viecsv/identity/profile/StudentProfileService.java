@@ -55,9 +55,18 @@ public class StudentProfileService {
     @Transactional
     public ProfileResponse updateProfile(Long studentId, ProfileUpdateRequest req) {
         StudentProfile p = profile0(studentId);
-        boolean wasComplete = p.missingForApplying().isEmpty();
-        p.updateInfo(req.fullName().trim(), blankToNull(req.phone()), req.dateOfBirth(), blankToNull(req.school()),
-                blankToNull(req.major()), req.studyYear(), cities.optional(req.city()), blankToNull(req.bio()));
+        // Ngành học và năm học chỉ có với tài khoản đăng ký bằng email trường (.edu.vn), tài khoản khác thì bỏ trống
+        boolean school = vn.viecsv.common.SchoolEmail.isSchool(user(studentId).getEmail());
+        boolean wasComplete = p.missingForApplying(school).isEmpty();
+        // Sinh viên (email trường): trường, ngành, năm học. Đã tốt nghiệp: trường và năm tốt nghiệp tùy chọn.
+        // Tự do: không có trường và năm. Loại tài khoản chỉ có ở email không phải email trường.
+        String kind = school ? null : blankToNull(req.profileKind());
+        boolean free = !school && !"graduate".equals(kind);
+        p.updateInfo(req.fullName().trim(), blankToNull(req.phone()), req.dateOfBirth(),
+                free ? null : blankToNull(req.school()),
+                school || !free ? blankToNull(req.major()) : null, school ? req.studyYear() : null,
+                cities.optional(req.city()), blankToNull(req.bio()));
+        p.setKind(kind, "graduate".equals(kind) ? req.graduationYear() : null);
         // Kỹ năng: dùng lại kỹ năng đã có trong danh mục (không phân biệt hoa thường), chưa có thì thêm mới
         Set<Skill> newSkills = new LinkedHashSet<>();
         if (req.skills() != null) {
@@ -74,7 +83,7 @@ public class StudentProfileService {
         }
         events.accountChanged(user(studentId));
         // Hồ sơ vừa đủ thông tin: báo cho sinh viên biết nhà tuyển dụng đã tìm thấy hồ sơ (và cách tắt)
-        if (!wasComplete && p.missingForApplying().isEmpty() && p.isSearchable()) {
+        if (!wasComplete && p.missingForApplying(school).isEmpty() && p.isSearchable()) {
             notifications.notify("ProfileDiscoverable", studentId, "profile_discoverable",
                     "Nhà tuyển dụng đã có thể tìm thấy hồ sơ của bạn",
                     "Hồ sơ của bạn đã đủ thông tin nên hiện ở mục Tìm ứng viên của các nhà tuyển dụng đã xác minh: họ xem được "
@@ -115,7 +124,13 @@ public class StudentProfileService {
                 .toList();
         return new ProfileResponse(p.getFullName(), email, p.getPhone(), p.getDateOfBirth(), p.getSchool(),
                 p.getMajor(), p.getStudyYear(), p.getCity(), p.getBio(), skillNames, slots, p.getCvFileName(),
-                p.getCvUploadedAt(), p.isSearchable(), vn.viecsv.common.SchoolEmail.isSchool(email));
+                p.getCvUploadedAt(), p.isSearchable(), vn.viecsv.common.SchoolEmail.isSchool(email),
+                kindOf(email, p.getProfileKind()), p.getGraduationYear());
+    }
+
+    /** student (email trường), graduate, free; null khi tài khoản email thường chưa chọn. */
+    static String kindOf(String email, String kind) {
+        return vn.viecsv.common.SchoolEmail.isSchool(email) ? "student" : kind;
     }
 
     private static String blankToNull(String s) {

@@ -12,13 +12,13 @@ Hệ thống ViệcSV kết nối sinh viên cần việc làm bán thời gian 
 
 Đăng ký tài khoản (UC001). Cho phép sinh viên hoặc nhà tuyển dụng tạo tài khoản bằng email và mật khẩu, sau đó xác thực email bằng mã OTP gửi qua Brevo (UC002) để kích hoạt tài khoản.
 
-1. Người dùng chọn loại tài khoản (sinh viên hoặc nhà tuyển dụng), nhập họ tên hoặc tên doanh nghiệp, email, số điện thoại, mật khẩu và nhấn 'Đăng ký'
-2. Hệ thống kiểm tra dữ liệu hợp lệ và email chưa được đăng ký
+1. Người dùng chọn loại tài khoản (sinh viên hoặc nhà tuyển dụng), nhập họ tên hoặc tên doanh nghiệp, email, số điện thoại, mật khẩu, đồng ý với Điều khoản sử dụng và Chính sách bảo mật rồi nhấn 'Đăng ký'
+2. Hệ thống kiểm tra dữ liệu hợp lệ, email chưa được đăng ký, và email hoặc số điện thoại không thuộc một tài khoản đã xóa trong 90 ngày gần đây
 3. Hệ thống tạo tài khoản ở trạng thái chưa xác thực, băm mật khẩu bằng BCrypt, sinh mã OTP 6 chữ số, lưu mã và thời hạn
 4. Hệ thống phát sự kiện yêu cầu gửi email lên Kafka. Notification-service gửi mã OTP qua Brevo
 5. Người dùng nhập mã OTP nhận được và nhấn 'Xác thực'
 6. Hệ thống đối chiếu mã, kiểm tra thời hạn và số lần nhập sai, đánh dấu mã đã dùng và chuyển tài khoản sang trạng thái hoạt động
-7. Hệ thống tạo hồ sơ (sinh viên hoặc doanh nghiệp) kèm hình đại diện ngẫu nhiên và phát sự kiện để các dịch vụ khác cập nhật bản sao hồ sơ
+7. Hệ thống tạo hồ sơ (sinh viên hoặc doanh nghiệp) kèm hình đại diện ngẫu nhiên và phát sự kiện để các dịch vụ khác cập nhật bản sao hồ sơ. Email có đuôi .edu.vn hoặc .udn.vn được nhận là email trường nên tài khoản sinh viên có huy hiệu Sinh viên
 8. Người dùng đăng nhập bằng email và mật khẩu vừa tạo
 
 ##### Quy trình đăng nhập và khôi phục mật khẩu
@@ -41,9 +41,29 @@ Xem thông báo (UC027) và Nhắn tin trao đổi (UC028). Các dịch vụ ph�
 1. Một dịch vụ nghiệp vụ (ví dụ recruitment-service khi có hồ sơ ứng tuyển mới) phát sự kiện yêu cầu thông báo sau khi ghi dữ liệu thành công
 2. notification-service nhận sự kiện, lưu thông báo cho người nhận
 3. Với loại thông báo quan trọng và người dùng chưa tắt email, hệ thống gửi thêm email qua Brevo. Sự kiện cũ được phát lại quá 10 phút thì không gửi email
-4. Người dùng mở cái chuông để xem và bấm vào thông báo để mở đúng trang liên quan. Giao diện hỏi máy chủ định kỳ để cập nhật số thông báo chưa xem
+4. Thông báo và số thông báo chưa xem được máy chủ đẩy tới trình duyệt tức thì qua kênh WebSocket. Người dùng mở cái chuông để xem và bấm vào thông báo để mở đúng trang liên quan
 5. Khi sinh viên đã nộp hồ sơ vào tin của nhà tuyển dụng, hoặc nhà tuyển dụng đã nhận hồ sơ, hai bên mở cuộc trò chuyện từ đơn ứng tuyển và nhắn tin cho nhau
-6. chat-service kiểm tra đơn có thật và bên nhắn có quyền nhắn, lưu tin nhắn. Giao diện hỏi máy chủ định kỳ để nhận tin mới
+6. chat-service kiểm tra đơn có thật và bên nhắn có quyền nhắn, lưu tin nhắn rồi đẩy tin tới bên nhận tức thì qua WebSocket. Nếu tài khoản bên kia đã bị khóa hoặc đã xóa thì không gửi tiếp được, tin cũ vẫn đọc được
+
+##### Quy trình đánh giá dịch vụ
+
+Mọi dịch vụ người dùng sử dụng đều có chỗ đánh giá (chấm sao và nhận xét) để quản trị viên cải thiện hệ thống. Chức năng này không vẽ thành use case riêng.
+
+1. Sau khi thanh toán phí đăng tin hoặc gói mở khóa xem hồ sơ, hộp thoại thanh toán thành công mời nhà tuyển dụng chấm sao. Trang Lịch sử thanh toán cho đánh giá lại theo từng giao dịch
+2. Trợ lý AI và gợi ý việc làm có nút đánh giá, mỗi người đánh giá một lần mỗi ngày cho mỗi dịch vụ
+3. Chấm 1 hoặc 2 sao thì phải nêu lý do từ 10 ký tự
+4. Quản trị viên mở mục Phản hồi dịch vụ, xem điểm trung bình, số đánh giá thấp của từng dịch vụ và đọc nhận xét
+
+##### Quy trình xóa tài khoản
+
+Sinh viên và nhà tuyển dụng tự xóa tài khoản, không cần quản trị viên duyệt. Chức năng này không vẽ thành use case riêng.
+
+1. Người dùng mở mục Xóa tài khoản. Hệ thống kiểm tra việc dang dở và nếu còn thì liệt kê lý do chưa xóa được: sinh viên còn công việc đang làm, nhà tuyển dụng còn tin đang hiển thị, chờ duyệt hoặc chờ thanh toán hoặc còn sinh viên đang làm việc, hoặc tài khoản đang bị khóa
+2. Khi không còn vướng gì, người dùng nhập lý do và nhấn 'Gửi mã xác nhận'. Hệ thống gửi mã OTP 6 chữ số về email
+3. Người dùng nhập mã. Hệ thống kiểm tra lại các điều kiện, ghi dấu băm một chiều của email và số điện thoại để chặn đăng ký lại 90 ngày, lưu lý do rồi ẩn danh tài khoản
+4. Hồ sơ, CV, ảnh đại diện, số điện thoại và thông tin doanh nghiệp bị xóa, tên đổi thành 'Người dùng đã xóa' hoặc 'Doanh nghiệp đã xóa', đơn ứng tuyển đang chờ tự rút
+5. Đánh giá đã viết, tin nhắn và giao dịch đã thanh toán được giữ lại nhưng không còn chỉ ra là ai. Các dịch vụ khác nhận sự kiện để cập nhật bản sao hồ sơ
+6. Quản trị viên nhận thông báo kèm lý do và xem danh sách tài khoản đã xóa ở mục Tài khoản đã xóa
 
 #### Quy trình dành cho sinh viên
 
@@ -51,12 +71,12 @@ Xem thông báo (UC027) và Nhắn tin trao đổi (UC028). Các dịch vụ ph�
 
 Quản lý hồ sơ cá nhân (UC006), Đăng tải CV (UC007) và Tạo CV trực tuyến (UC008).
 
-1. Sinh viên mở trang Hồ sơ, nhập số điện thoại, trường, ngành học, năm học, thành phố đang ở và các thông tin tùy chọn (ngày sinh, giới thiệu, kỹ năng)
+1. Sinh viên mở trang Hồ sơ và điền đủ mọi mục: họ tên, số điện thoại, ngày sinh, thành phố đang ở, giới thiệu bản thân và ít nhất một kỹ năng. Tài khoản email trường điền thêm trường, ngành học, năm học. Tài khoản email khác chọn Đã tốt nghiệp (điền trường, ngành đã học, năm tốt nghiệp) hoặc Tự do (không có các mục này)
 2. Hệ thống lưu hồ sơ và phát sự kiện để recruitment-service và các dịch vụ khác cập nhật bản sao
 3. Sinh viên tải lên CV dạng PDF. Hệ thống kiểm tra kích thước và nhận dạng đúng là PDF rồi lưu vào kho file
 4. Hoặc sinh viên mở trang Tạo CV, chọn một trong ba mẫu, bổ sung học vấn, kinh nghiệm, hoạt động, chứng chỉ. Nội dung được điền sẵn từ hồ sơ
 5. Hệ thống dựng bản xem trước và khi sinh viên chọn 'Dùng làm CV của tôi' thì tạo file PDF và thay CV hiện tại
-6. Khi hồ sơ đủ các mục bắt buộc và sinh viên bật cho phép nhà tuyển dụng tìm thấy hồ sơ, hồ sơ xuất hiện trong mục Tìm ứng viên của nhà tuyển dụng
+6. Khi hồ sơ đủ các mục bắt buộc và sinh viên bật cho phép nhà tuyển dụng tìm thấy hồ sơ, hồ sơ xuất hiện trong mục Tìm ứng viên của nhà tuyển dụng. Lần đầu hồ sơ đủ thông tin, trang hiện hộp thoại báo rõ nhà tuyển dụng sẽ xem được hồ sơ, CV, số điện thoại, email để sinh viên đồng ý hoặc tắt hiển thị
 
 ##### Quy trình tìm việc, ứng tuyển và theo dõi hồ sơ
 
@@ -64,7 +84,7 @@ Tìm kiếm việc làm (UC009), Tìm việc gần tôi (UC010), Xem gợi ý vi
 
 1. Sinh viên tìm việc theo từ khóa, ngành nghề, thành phố, mức lương, hình thức làm việc, ca làm việc, yêu cầu CV. Hoặc chọn 'Việc gần tôi' để tìm theo bán kính quanh vị trí trên bản đồ. Hoặc xem trang 'Việc làm phù hợp' do hệ thống chấm điểm
 2. Sinh viên mở một tin, xem thông tin và có thể lưu việc làm hoặc báo xấu tin
-3. Sinh viên nhấn 'Ứng tuyển' và nhập lời nhắn
+3. Sinh viên xem mức lương, số giờ mỗi ca, số buổi mỗi tuần và dòng ước tính thu nhập mỗi tuần, rồi nhấn 'Ứng tuyển' và nhập lời nhắn
 4. Hệ thống kiểm tra hồ sơ sinh viên đã đủ mục bắt buộc, tin còn hạn và chưa đủ người, sinh viên chưa ứng tuyển tin này, và nếu tin yêu cầu CV thì sinh viên đã có CV
 5. Hệ thống lưu đơn ứng tuyển kèm bản chụp CV tại thời điểm nộp và thông báo cho nhà tuyển dụng
 6. Sinh viên theo dõi trạng thái trong mục Việc đã ứng tuyển: Đã ứng tuyển, Nhà tuyển dụng đã xem, Đã được xem xét, Đã phỏng vấn, Được nhận hoặc Chưa phù hợp
@@ -77,27 +97,28 @@ Tìm kiếm việc làm (UC009), Tìm việc gần tôi (UC010), Xem gợi ý vi
 Quy trình xuyên suốt gồm Quản lý hồ sơ doanh nghiệp (UC018), Đăng tin tuyển dụng (UC019), Thanh toán phí đăng tin (UC020), Kiểm duyệt tin tuyển dụng (UC036), Duyệt hồ sơ ứng tuyển (UC024), Mời phỏng vấn qua email (UC025), Xác nhận hoàn thành công việc (UC030) và Đánh giá sau khi làm việc (UC031).
 
 1. Nhà tuyển dụng hoàn thiện hồ sơ doanh nghiệp (mã số thuế hoặc CCCD, địa chỉ, thành phố, người phụ trách, số điện thoại) và chờ quản trị viên xác minh (UC035)
-2. Sau khi được xác minh, nhà tuyển dụng đăng tin: nhập vị trí, mô tả, mức lương, ca làm việc, số lượng cần tuyển, hạn nộp, vị trí bản đồ và chọn loại tin (thường, nổi bật hoặc tuyển gấp)
+2. Sau khi được xác minh, nhà tuyển dụng đăng tin: nhập vị trí, mô tả, mức lương, ca làm việc, số giờ mỗi ca, số buổi mỗi tuần, số lượng cần tuyển, hạn nộp, vị trí bản đồ, ngành học phù hợp, tối đa 5 ảnh và chọn loại tin (thường, nổi bật hoặc tuyển gấp). Form tự hiện ước tính thu nhập mỗi tuần và phí đăng tin theo hạn nộp, loại tin, dung lượng ảnh
 3. Tin ở trạng thái chờ duyệt. Quản trị viên xem nội dung rồi duyệt hoặc từ chối kèm lý do
-4. Nếu là tin thường đầu tiên của tài khoản, tin được đăng miễn phí và hiển thị ngay. Ngược lại tin chuyển sang trạng thái chờ thanh toán
+4. Nếu là tin thường đầu tiên của tài khoản, hiển thị tối đa 7 ngày và không đăng ảnh thì tin được đăng miễn phí và hiển thị ngay. Ngược lại tin chuyển sang trạng thái chờ thanh toán, phí bằng đơn giá mỗi ngày nhân số ngày hiển thị cộng phí ảnh (mỗi ảnh 1.000 đồng cho mỗi MB, làm tròn lên)
 5. Nhà tuyển dụng quét mã QR do payOS tạo để chuyển khoản. Khi tiền về, payment-service phát sự kiện đã thanh toán và recruitment-service cho tin hiển thị công khai
 6. Sinh viên ứng tuyển. Nhà tuyển dụng mở danh sách ứng viên của tin, xem đủ hồ sơ và CV
 7. Nhà tuyển dụng gắn trạng thái Đã xem xét, Đã phỏng vấn. Có thể gửi email mời phỏng vấn qua Brevo kèm thông tin liên hệ để hai bên tự hẹn cách phỏng vấn
 8. Nhà tuyển dụng chọn Tuyển dụng hoặc Từ chối. Khi tuyển dụng, hệ thống khóa dòng tin, kiểm tra chưa đủ số lượng rồi ghi nhận. Sinh viên được báo kết quả
 9. recruitment-service phát sự kiện đã nhận hồ sơ. Review-service ghi nhận một lần làm việc
-10. Sau thời gian làm việc, nhà tuyển dụng bấm 'Xác nhận đã làm xong'. Nếu không bấm, sau 14 ngày kể từ lúc nhận, lần làm việc tự được coi là đã làm xong
-11. Từ lúc làm xong, nhà tuyển dụng có 14 ngày để đánh giá sinh viên (số sao, hai tiêu chí đúng giờ và thái độ, nhận xét). Đánh giá hiện ngay cho sinh viên
-12. Sinh viên có thể viết phản hồi dưới đánh giá hoặc báo cáo đánh giá sai (từ 3 sao trở xuống) kèm ảnh minh chứng. Quản trị viên xem xét và quyết định gỡ hoặc giữ lại (UC032, UC039)
+10. Khi sinh viên làm xong hoặc nghỉ việc (làm bao lâu cũng được), một trong hai bên bấm 'Đã làm xong'. Bên kia nhận thông báo và có 7 ngày để bấm theo, quá hạn thì hệ thống tự coi như đã xác nhận
+11. Sau khi hai bên đã xác nhận, mỗi bên có 7 ngày để đánh giá bên kia (số sao, hai tiêu chí, nhận xét). Nhà tuyển dụng chấm sinh viên đúng giờ và thái độ, sinh viên chấm nhà tuyển dụng trả lương đúng hẹn và công việc đúng mô tả. Chấm 1 hoặc 2 sao phải có nhận xét từ 30 ký tự và 1 đến 3 ảnh minh chứng
+12. Đánh giá được ẩn cho tới khi cả hai bên cùng đánh giá xong. Hết 7 ngày mà mới có một bên viết thì đánh giá của bên đó vẫn hiện, bên chưa viết thì thôi
+13. Người bị đánh giá có thể viết phản hồi dưới đánh giá hoặc báo cáo đánh giá sai (từ 3 sao trở xuống) kèm ảnh minh chứng. Quản trị viên xem xét và quyết định gỡ hoặc giữ lại (UC032, UC039)
 
 ##### Quy trình sửa và đóng tin tuyển dụng
 
 Quản lý tin tuyển dụng (UC021), Sửa tin tuyển dụng (UC022) và Đóng tin tuyển dụng (UC023).
 
 1. Nhà tuyển dụng mở danh sách tin, lọc theo trạng thái và chọn 'Sửa' hoặc 'Đóng tin'
-2. Khi sửa, hệ thống kiểm tra nội dung như lúc đăng, chặn đổi loại tin và hạn nộp nếu tin đã tính phí, chặn giảm số lượng thấp hơn số người đã nhận
-3. Sau khi sửa, tin quay về trạng thái chờ duyệt. Quản trị viên thấy các mục đã thay đổi so với bản đã xem
-4. Tin đã tính phí được duyệt lại thì hiển thị ngay, không thu phí lần nữa
-5. Khi đóng tin đang chờ thanh toán, hệ thống hủy mã thanh toán đang chờ ở payOS để không ai trả tiền cho tin đã đóng
+2. Chỉ sửa được tin đang chờ duyệt, bị từ chối hoặc chờ thanh toán. Tin đã thanh toán hoặc đã dùng lượt miễn phí thì không sửa được nữa (mã JOB_FEE_LOCKED), muốn đổi nội dung thì đóng tin và đăng tin mới. Khi sửa, hệ thống kiểm tra nội dung như lúc đăng và chặn giảm số lượng thấp hơn số người đã nhận
+3. Sau khi sửa, tin quay về trạng thái chờ duyệt. Quản trị viên thấy các mục đã thay đổi so với bản đã xem. Tin đang chờ thanh toán được sửa thì phí tính lại theo nội dung mới
+4. Khi đóng tin đang chờ thanh toán, hệ thống hủy mã thanh toán đang chờ ở payOS để không ai trả tiền cho tin đã đóng
+5. Phí đã thanh toán không được hoàn lại khi nhà tuyển dụng tự đóng tin hoặc khi tin bị quản trị viên đóng do vi phạm
 
 ##### Quy trình tìm ứng viên có giới hạn và mở khóa trả phí
 
@@ -121,7 +142,7 @@ Kiểm duyệt tin tuyển dụng (UC036), Gỡ tin vi phạm (UC037), Báo cáo
 2. moderation-service lưu báo xấu và thông báo cho quản trị viên. Nhà tuyển dụng không biết ai báo
 3. Quản trị viên mở mục Báo xấu, xem các lượt báo của từng tin
 4. Quản trị viên chọn 'Gỡ tin' và nhập lý do, hoặc chọn 'Bỏ qua'
-5. Khi gỡ tin, moderation-service gọi recruitment-service chuyển tin sang trạng thái bị từ chối. Mọi báo xấu đang chờ của tin được đóng. Nhà tuyển dụng nhận lý do. Sinh viên đã báo được báo kết quả
+5. Khi gỡ tin, moderation-service gọi recruitment-service đóng hẳn tin. Tin không sửa và không gửi duyệt lại được, phí đã thanh toán không được hoàn lại. Mọi báo xấu đang chờ của tin được đóng. Nhà tuyển dụng nhận lý do. Sinh viên đã báo được báo kết quả
 6. Quản trị viên cũng có thể gỡ thẳng tin đang hiển thị ở trang Kiểm duyệt tin mà không cần có người báo xấu
 
 ##### Quy trình quản lý người dùng và xác minh nhà tuyển dụng
@@ -153,7 +174,7 @@ Xem thống kê, báo cáo (UC041).
 |---|---|---|
 | BR01 | Loại tài khoản | Chỉ có hai loại đăng ký là sinh viên và nhà tuyển dụng. Tài khoản quản trị viên không đăng ký công khai |
 | BR02 | Email duy nhất | Email chưa xác thực hoặc đã đăng ký không được đăng ký lại. Hệ thống báo 'Email này đã được đăng ký' |
-| BR03 | Thông tin đăng ký | Họ tên hoặc tên doanh nghiệp tối đa 100 ký tự. Số điện thoại bắt buộc, gồm 8 đến 20 ký tự số hoặc ký tự + ( ) . -. Mật khẩu từ 8 đến 72 ký tự (BCrypt chỉ dùng 72 byte đầu) |
+| BR03 | Thông tin đăng ký | Họ tên hoặc tên doanh nghiệp tối đa 100 ký tự. Số điện thoại bắt buộc: số Việt Nam gồm 10 số đầu 03, 05, 07, 08, 09 (số cố định 11 số đầu 02), số nước ngoài ghi dạng +mã nước với 8 đến 15 chữ số. Được dùng khoảng trắng, dấu chấm, gạch ngang, ngoặc để dễ đọc. Quy tắc áp dụng cho cả hồ sơ sinh viên và hồ sơ doanh nghiệp. Mật khẩu từ 8 đến 72 ký tự (BCrypt chỉ dùng 72 byte đầu) |
 | BR04 | Mã OTP | Mã gồm 6 chữ số, hết hạn sau 5 phút, dùng một lần |
 | BR05 | Giới hạn nhập OTP | Nhập sai quá 5 lần thì mã bị hủy. Người dùng phải bấm 'Gửi lại mã' để nhận mã mới |
 | BR06 | Giãn cách gửi lại OTP | Gửi lại mã phải cách lần trước ít nhất 60 giây. Nếu sớm hơn hệ thống trả mã 429 kèm số giây phải chờ |
@@ -181,12 +202,15 @@ Xem thống kê, báo cáo (UC041).
 
 | Mã | Quy tắc | Mô tả |
 |---|---|---|
-| BR17 | Hồ sơ sinh viên đủ để ứng tuyển | Sinh viên phải có số điện thoại, trường, ngành học, năm học và thành phố đang ở mới ứng tuyển được. Thiếu thì hệ thống trả mã PROFILE_INCOMPLETE kèm danh sách mục còn thiếu |
+| BR17 | Hồ sơ sinh viên đủ để ứng tuyển | Sinh viên phải điền đủ mọi mục: họ tên, số điện thoại, ngày sinh, thành phố đang ở, giới thiệu bản thân và ít nhất một kỹ năng, cùng các mục theo loại tài khoản (BR73) mới ứng tuyển được. CV không bắt buộc trừ tin yêu cầu CV. Thiếu thì hệ thống trả mã PROFILE_INCOMPLETE kèm danh sách mục còn thiếu |
 | BR18 | Hồ sơ doanh nghiệp đủ để xác minh | Doanh nghiệp phải có mã số thuế hoặc CCCD, địa chỉ, thành phố, người phụ trách, số điện thoại mới được quản trị viên xem xét xác minh |
 | BR19 | Định dạng mã số thuế | Mã số thuế gồm 10 chữ số (có thể kèm dấu - và 3 chữ số chi nhánh) hoặc số CCCD gồm 12 chữ số. Mã số thuế không được trùng với doanh nghiệp khác |
 | BR20 | Xác minh lại | Doanh nghiệp đã xác minh mà đổi tên hoặc mã số thuế thì quay về trạng thái chờ duyệt |
 | BR21 | Chỉ doanh nghiệp đã xác minh mới đăng tin | Doanh nghiệp chưa xác minh đăng tin bị chặn với mã COMPANY_NOT_VERIFIED |
 | BR22 | Cho phép tìm thấy hồ sơ | Hồ sơ sinh viên mặc định cho phép nhà tuyển dụng tìm thấy. Sinh viên tắt được bất cứ lúc nào. Hồ sơ chưa đủ mục bắt buộc hoặc tài khoản bị khóa thì không hiện |
+| BR73 | Loại tài khoản sinh viên | Email có đuôi .edu.vn hoặc .udn.vn là Sinh viên (huy hiệu xanh lá), bắt buộc trường, ngành học, năm học từ 1 đến 7. Email khác chọn Đã tốt nghiệp (huy hiệu xanh dương, bắt buộc trường, ngành đã học, năm tốt nghiệp từ 1980 đến 2100) hoặc Tự do (huy hiệu xám, không có trường, ngành, năm). Chưa chọn thì còn thiếu 'loại tài khoản'. Đuôi email được suy ra từ email đã xác thực OTP nên không lưu thêm cột |
+| BR74 | Ưu tiên sinh viên | Mục Tìm ứng viên và danh sách ứng viên của từng tin luôn xếp Sinh viên trước, rồi Đã tốt nghiệp, rồi Tự do. Trong cùng loại mới xếp theo mức phù hợp với tin. Hai loại Đã tốt nghiệp và Tự do do người dùng tự chọn nên không được kiểm chứng |
+| BR75 | Gợi ý cho tài khoản không có ngành học | Tài khoản Tự do không có ngành học nên phần so khớp dùng kỹ năng và giới thiệu bản thân thay thế, với hai mốc quy đổi độ gần riêng |
 | BR23 | Tạo CV trực tuyến | Có 3 mẫu CV. Mỗi mục nhiều dòng (học vấn, kinh nghiệm, hoạt động, chứng chỉ) tối đa 12 dòng, tối đa 30 kỹ năng. Chữ người dùng nhập được thoát ký tự HTML trước khi dựng PDF |
 
 <!-- NGUON: backend/identity-service/.../user/StudentProfile.java (missingForApplying); user/Company.java (missingForVerification, updateProfile); profile/ProfileDtos.java (dòng 77, regex mã số thuế); profile/CompanyProfileService.java (dòng 44-45); recruitment-service/.../employer/EmployerService.java (dòng 160-165); identity-service/.../cvbuilder/CvContent.java -->
@@ -204,8 +228,10 @@ Xem thống kê, báo cáo (UC041).
 | BR28 | Vị trí bản đồ | Nếu nhập tọa độ thì phải có đủ vĩ độ và kinh độ hợp lệ |
 | BR29 | Kiểm duyệt trước khi hiển thị | Tin mới đăng ở trạng thái chờ duyệt. Chỉ tin đã duyệt và đã thanh toán (hoặc dùng lượt miễn phí) mới hiển thị công khai |
 | BR30 | Tin hiển thị | Tin hiển thị khi đã duyệt, còn hạn nộp và chưa nhận đủ số người. Tin đã tuyển đủ vẫn mở được trang chi tiết để người đã ứng tuyển xem lại |
-| BR31 | Sửa tin | Sửa tin xong luôn quay về chờ duyệt. Tin đã tính phí không đổi được loại tin và hạn nộp (mã JOB_FEE_LOCKED). Số lượng cần tuyển không giảm xuống dưới số người đã nhận. Tin đã đóng không sửa được |
+| BR31 | Sửa tin | Chỉ sửa được tin chờ duyệt, bị từ chối hoặc chờ thanh toán, sửa xong luôn quay về chờ duyệt. Tin đã tính phí (đã thanh toán hoặc dùng lượt miễn phí) không sửa được nữa (mã JOB_FEE_LOCKED). Số lượng cần tuyển không giảm xuống dưới số người đã nhận. Tin đã đóng không sửa được |
 | BR32 | Đóng tin | Chỉ đóng được tin đang tuyển hoặc đang chờ thanh toán |
+| BR76 | Thời gian làm và ước tính thu nhập | Số buổi làm mỗi tuần từ 1 đến 7, ghi dạng từ đến và số đầu không lớn hơn số sau. Số giờ mỗi ca từ 0,5 đến 12 và bắt buộc khi trả lương theo giờ. Thu nhập ước tính mỗi tuần: theo giờ bằng lương nhân số giờ mỗi ca nhân số buổi, theo ca bằng lương nhân số buổi, theo tháng thì không tính. Mức thấp lấy lương thấp nhất nhân số buổi ít nhất, mức cao lấy lương cao nhất nhân số buổi nhiều nhất, làm tròn tới nghìn đồng |
+| BR77 | Ảnh của tin | Mỗi tin đính kèm tối đa 5 ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MB. Web tự thu nhỏ ảnh trước khi tải lên. Thêm hoặc bỏ ảnh chỉ làm được khi tin đang chờ duyệt |
 | BR33 | Lượt xem tin | Một người xem lại cùng tin trong 30 phút chỉ tính một lượt. Chủ tin và quản trị viên xem không tính |
 
 <!-- NGUON: backend/recruitment-service/.../employer/EmployerDtos.java (dòng 54-93); EmployerService.java (dòng 160-232, 258-261, 366-375); job/JobEnums.java; job/JobViews.java (WINDOW) -->
@@ -214,12 +240,13 @@ Xem thống kê, báo cáo (UC041).
 
 | Mã | Quy tắc | Mô tả |
 |---|---|---|
-| BR34 | Bảng phí đăng tin | Tin thường 10.000 đ, tin nổi bật 15.000 đ, tin tuyển gấp 20.000 đ |
-| BR35 | Tin thường miễn phí đầu tiên | Mỗi tài khoản được đăng miễn phí một tin thường, là tin thường đầu tiên được quản trị viên duyệt. Tin bị từ chối không mất lượt miễn phí |
+| BR34 | Công thức phí đăng tin | Phí bằng đơn giá mỗi ngày theo loại tin nhân số ngày hiển thị, cộng phí ảnh. Đơn giá: tin thường 1.000 đ, tin nổi bật 1.500 đ, tin tuyển gấp 2.000 đ mỗi ngày. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp, cả hai đầu, tối đa 90 ngày. Phí ảnh: mỗi ảnh 1.000 đồng cho mỗi MB, làm tròn lên theo từng ảnh (ảnh dưới 1 MB tính 1 MB), không đăng ảnh thì không tính. Phí thấp nhất 2.000 đ |
+| BR35 | Tin thường miễn phí đầu tiên | Mỗi tài khoản được đăng miễn phí một tin thường, là tin thường đầu tiên được quản trị viên duyệt, nếu tin hiển thị tối đa 7 ngày và không đăng ảnh. Tin bị từ chối không mất lượt miễn phí |
 | BR36 | Duyệt trước, thu phí sau | Tin được duyệt nội dung rồi mới chuyển sang chờ thanh toán. Thanh toán xong tin mới hiển thị nên không phải hoàn tiền cho tin bị từ chối |
 | BR37 | Hiệu lực mã thanh toán | Mã thanh toán payOS có hiệu lực 15 phút. Giao dịch đang chờ mà mã đã quá hạn được hỏi lại payOS để chốt là đã trả hay hết hạn |
 | BR38 | Không trả tiền cho tin đã đóng | Đóng hoặc đổi loại tin đang chờ thanh toán thì mã thanh toán đang chờ bị hủy ở payOS |
-| BR39 | Thứ tự hiển thị | Kết quả tìm việc xếp tin tuyển gấp, rồi tin nổi bật, rồi tin thường. Tin mới đăng đã trả phí hoặc dùng lượt miễn phí được duyệt lại thì hiển thị ngay, không thu phí lần nữa |
+| BR78 | Không hoàn phí, không hóa đơn | Mọi khoản phí đã thanh toán (phí đăng tin, gói mở khóa xem hồ sơ) không được hoàn lại trong mọi trường hợp: tin bị đóng do vi phạm, nhà tuyển dụng tự đóng tin, tài khoản bị khóa, gói chưa dùng hết, chuyển khoản sai. Tin bị từ chối khi kiểm duyệt thì không mất phí vì chỉ thu sau khi duyệt. Hệ thống không xuất hóa đơn. Quy định này ghi trong Điều khoản sử dụng và nhắc ngay trong hộp thoại thanh toán |
+| BR39 | Thứ tự hiển thị | Kết quả tìm việc xếp tin tuyển gấp, rồi tin nổi bật, rồi tin thường. Việc xếp theo loại tin không phụ thuộc số ngày hiển thị |
 
 <!-- NGUON: backend/recruitment-service/.../job/JobEnums.java (JobTier); admin/AdminService.java (approveJob, dòng 118-143); payment-service/.../payment/PaymentService.java (LINK_TTL, dòng 250); employer/EmployerService.java (dòng 195-233) -->
 
@@ -255,25 +282,25 @@ Xem thống kê, báo cáo (UC041).
 
 | Mã | Quy tắc | Mô tả |
 |---|---|---|
-| BR54 | Lần làm việc | Một lần làm việc phát sinh khi nhà tuyển dụng nhận một hồ sơ. Mỗi lần làm việc nhà tuyển dụng đánh giá sinh viên một lần, gửi rồi không sửa (lỗi 409 'Bạn đã đánh giá cho lần làm việc này rồi') |
-| BR55 | Điều kiện được đánh giá | Chỉ đánh giá được khi nhà tuyển dụng đã xác nhận làm xong, hoặc sau 14 ngày kể từ lúc nhận hồ sơ thì tự coi là đã làm xong |
-| BR56 | Thời hạn đánh giá | Nhà tuyển dụng có 14 ngày kể từ lúc làm xong để đánh giá. Hết hạn không viết được nữa (mã REVIEW_CLOSED) |
-| BR57 | Đánh giá một chiều | Chỉ nhà tuyển dụng đánh giá sinh viên, sinh viên không đánh giá nhà tuyển dụng. Đánh giá hiện ngay cho sinh viên khi gửi |
-| BR58 | Nội dung đánh giá | Chấm 1 đến 5 sao cho điểm chung và hai tiêu chí (hai tiêu chí chấm sinh viên: đúng giờ, thái độ). Nhận xét tối đa 1000 ký tự |
-| BR59 | Đánh giá thấp | Chấm từ 2 sao trở xuống thì nhận xét tối thiểu 30 ký tự (COMMENT_REQUIRED). Nhà tuyển dụng chấm sinh viên từ 2 sao trở xuống phải kèm 1 đến 3 ảnh minh chứng (EVIDENCE_REQUIRED). Sinh viên chấm thấp gửi ảnh được nhưng không bắt buộc |
-| BR60 | Ảnh minh chứng | Tối đa 3 ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MB. Ảnh kèm đánh giá thấp chỉ người viết, người bị đánh giá và quản trị viên xem được |
-| BR61 | Phản hồi của sinh viên | Sinh viên viết một phản hồi từ 5 đến 500 ký tự dưới đánh giá về mình, không sửa được |
-| BR62 | Báo cáo đánh giá | Sinh viên báo cáo đánh giá sai với nội dung 10 đến 1000 ký tự, kèm tối đa 3 ảnh. Chỉ báo cáo được đánh giá từ 3 sao trở xuống (mã REPORT_NOT_ALLOWED nếu từ 4 sao). Mỗi đánh giá báo cáo một lần. Quản trị viên gỡ hoặc giữ lại, đánh giá bị gỡ không còn hiển thị và không tính điểm |
-| BR63 | Điểm đánh giá | Điểm trung bình tính trên các đánh giá đang hiển thị, kể cả khi chỉ có một đánh giá. Đánh giá về sinh viên chỉ chính sinh viên, nhà tuyển dụng và quản trị viên xem được |
+| BR54 | Lần làm việc | Một lần làm việc phát sinh khi nhà tuyển dụng nhận một hồ sơ. Mỗi lần làm việc, mỗi bên đánh giá bên kia một lần, gửi rồi không sửa (lỗi 409 'Bạn đã đánh giá cho lần làm việc này rồi') |
+| BR55 | Hai bên cùng xác nhận đã làm xong | Việc làm bao lâu cũng được. Nhà tuyển dụng hoặc sinh viên bấm 'Đã làm xong' trước thì bên kia có 7 ngày để bấm theo. Quá hạn thì hệ thống tự coi như đã xác nhận để một bên không chặn được việc đánh giá. Chưa đủ điều kiện thì không đánh giá được (mã WORK_NOT_CONFIRMED) |
+| BR56 | Thời hạn đánh giá | Sau khi hai bên đã xác nhận, mỗi bên có 7 ngày để đánh giá. Hết hạn không viết được nữa (mã REVIEW_CLOSED) |
+| BR57 | Đánh giá hai chiều và ẩn tới khi đủ hai bên | Nhà tuyển dụng đánh giá sinh viên (đúng giờ, thái độ), sinh viên đánh giá nhà tuyển dụng (trả lương đúng hẹn, công việc đúng mô tả). Đánh giá ẩn cho tới khi cả hai cùng viết xong. Hết 7 ngày mà mới có một bên viết thì đánh giá của bên đó hiện, bên chưa viết thì thôi. Thông báo gửi cho người bị đánh giá không ghi số sao |
+| BR58 | Nội dung đánh giá | Chấm 1 đến 5 sao cho điểm chung và hai tiêu chí. Nhận xét tối đa 1000 ký tự |
+| BR59 | Đánh giá thấp | Chấm từ 2 sao trở xuống thì nhận xét tối thiểu 30 ký tự (COMMENT_REQUIRED) và phải kèm 1 đến 3 ảnh minh chứng (EVIDENCE_REQUIRED), áp dụng cho cả hai bên. Chấm từ 3 sao thì không cần ảnh |
+| BR60 | Ảnh minh chứng | Tối đa 3 ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MB. Ảnh minh chứng kèm đánh giá thấp công khai cùng đánh giá: ảnh kèm đánh giá về nhà tuyển dụng ai cũng xem được ở trang công ty, ảnh kèm đánh giá về sinh viên mọi nhà tuyển dụng xem được. Ảnh kèm báo cáo chỉ quản trị viên và người báo cáo xem được |
+| BR61 | Phản hồi | Người bị đánh giá viết một phản hồi từ 5 đến 500 ký tự dưới đánh giá đã công bố về mình, không sửa được |
+| BR62 | Báo cáo đánh giá | Người bị đánh giá báo cáo đánh giá sai với nội dung 10 đến 1000 ký tự, kèm tối đa 3 ảnh. Chỉ báo cáo được đánh giá đã công bố từ 3 sao trở xuống (mã REPORT_NOT_ALLOWED nếu từ 4 sao). Mỗi đánh giá báo cáo một lần. Quản trị viên gỡ hoặc giữ lại, đánh giá bị gỡ không còn hiển thị và không tính điểm |
+| BR63 | Điểm đánh giá và người xem | Điểm trung bình tính trên các đánh giá đang hiển thị, kể cả khi chỉ có một đánh giá. Đánh giá về nhà tuyển dụng công khai ở trang công ty và không ghi tên sinh viên. Đánh giá về sinh viên do chính sinh viên, mọi nhà tuyển dụng và quản trị viên xem được |
 
-<!-- NGUON: backend/review-service/.../work/Work.java (AUTO_DONE_AFTER, REVIEW_WINDOW); review/ReviewService.java (dòng 60-90, 148-154, 243-274, 305-313, 360-377, 445-465); review/ReviewVisibility.java -->
+<!-- NGUON: backend/review-service/.../work/Work.java (CONFIRM_WAIT, REVIEW_WINDOW, doneAt, reviewDeadline); review/ReviewService.java (dòng 60-90, 148-154, 243-274, 305-313, 360-377, 445-465); review/ReviewVisibility.java -->
 
 #### Quy tắc về báo xấu, góp ý và danh mục
 
 | Mã | Quy tắc | Mô tả |
 |---|---|---|
 | BR64 | Báo xấu tin | Lý do báo xấu từ 10 đến 1000 ký tự. Mỗi sinh viên báo một tin một lần (ràng buộc UNIQUE theo tin và người báo) |
-| BR65 | Gỡ tin | Quản trị viên gỡ tin phải nhập lý do từ 5 đến 500 ký tự. Gỡ tin thì mọi báo xấu đang chờ của tin được đóng và người báo được thông báo kết quả |
+| BR65 | Gỡ tin | Quản trị viên gỡ tin phải nhập lý do từ 5 đến 500 ký tự. Tin bị gỡ được đóng hẳn, không sửa hay gửi duyệt lại được và phí đã thanh toán không hoàn lại. Mọi báo xấu đang chờ của tin được đóng và người báo được thông báo kết quả |
 | BR66 | Góp ý của nhà tuyển dụng | Nội dung góp ý từ 10 đến 1000 ký tự, tên đề xuất tối đa 100 ký tự. Mỗi tài khoản có tối đa 5 góp ý đang chờ xử lý |
 | BR67 | Danh mục ngành nghề, địa điểm | Tên danh mục không trùng. Ngành nghề hoặc địa điểm đang được tin hoặc hồ sơ sử dụng thì không xóa được, chỉ đổi tên. Góp ý được tiếp nhận thì mục mới vào danh mục ngay |
 
@@ -291,6 +318,18 @@ Xem thống kê, báo cáo (UC041).
 
 <!-- NGUON: backend/assistant-service/.../AssistantService.java (limit, CONVERSATION_TTL); AssistantController.java (Size max 1000); assistant-service/src/main/resources/application.yml (daily-limit); api-gateway application.yml (route assistant); recruitment-service/.../student/RecommendationService.java; GeminiEmbeddings.java -->
 
+#### Quy tắc về xóa tài khoản và đánh giá dịch vụ
+
+| Mã | Quy tắc | Mô tả |
+|---|---|---|
+| BR79 | Xóa tài khoản bằng mã xác nhận | Sinh viên và nhà tuyển dụng tự xóa tài khoản, không cần quản trị viên duyệt. Phải nhập lý do từ 10 đến 500 ký tự rồi nhập mã OTP 6 chữ số gửi về email. Tài khoản quản trị viên không xóa bằng chức năng này |
+| BR80 | Điều kiện chưa cho xóa | Sinh viên còn công việc đang làm (hai bên chưa cùng xác nhận đã làm xong). Nhà tuyển dụng còn tin đang hiển thị, chờ duyệt hoặc chờ thanh toán, hoặc còn sinh viên đang làm việc. Tài khoản đang bị khóa. Mã ACCOUNT_BUSY kèm lý do. Kiểm tra cả lúc gửi mã lẫn lúc nhập mã |
+| BR81 | Ẩn danh khi xóa | Xóa hồ sơ, CV, ảnh đại diện, số điện thoại, thông tin doanh nghiệp. Tên đổi thành 'Người dùng đã xóa' hoặc 'Doanh nghiệp đã xóa'. Đơn ứng tuyển đang chờ tự rút. Đánh giá đã viết, tin nhắn và giao dịch được giữ lại nhưng không chỉ ra là ai. Tài khoản không đăng nhập được, quản trị viên không mở khóa được |
+| BR82 | Chặn đăng ký lại 90 ngày | Email và số điện thoại của tài khoản đã xóa không đăng ký lại được trong 90 ngày (mã RECENTLY_DELETED kèm ngày được đăng ký lại). Hệ thống chỉ giữ mã băm SHA-256 một chiều của email và số điện thoại (số điện thoại được chuẩn hóa nên 0905 và +84905 là một số), để chặn việc xóa tài khoản rồi tạo lại ngay nhằm né đánh giá hoặc xử lý vi phạm |
+| BR83 | Đánh giá dịch vụ | Nhà tuyển dụng đánh giá đăng tin trả phí và gói mở khóa theo từng giao dịch, sinh viên và nhà tuyển dụng đánh giá trợ lý AI, sinh viên đánh giá gợi ý việc làm, mỗi dịch vụ dùng hằng ngày được đánh giá một lần mỗi ngày. Chấm 1 hoặc 2 sao phải nêu lý do từ 10 ký tự (COMMENT_REQUIRED). Quản trị viên xem điểm trung bình và nhận xét từng dịch vụ |
+
+<!-- NGUON: backend/identity-service/.../account/AccountDeletionService.java, AccountBlockers.java, DeletedAccounts.java; identity-service/.../user/StudentProfile.java (anonymize), Company.java (anonymize); backend/moderation-service/.../rating/ServiceRatingService.java -->
+
 ## Yêu cầu chức năng / phi chức năng của ứng dụng
 
 ### Yêu cầu chức năng
@@ -307,10 +346,12 @@ Các yêu cầu chức năng được nhóm theo tác nhân. Mỗi yêu cầu c�
 | FR-CM04 | Quên mật khẩu bằng OTP qua email | UC004 |
 | FR-CM05 | Đổi mật khẩu khi đang đăng nhập | UC005 |
 | FR-CM06 | Xem thông báo ở cái chuông và nhận email cho việc quan trọng. Bật hoặc tắt email thông báo | UC027 |
-| FR-CM07 | Nhắn tin giữa sinh viên và nhà tuyển dụng theo đơn ứng tuyển | UC028 |
+| FR-CM07 | Nhắn tin giữa sinh viên và nhà tuyển dụng theo đơn ứng tuyển, tin nhắn và thông báo hiện tức thì qua WebSocket | UC028 |
 | FR-CM08 | Hỏi đáp với trợ lý AI (Gemini) về tìm việc và tuyển dụng | UC029 |
-| FR-CM09 | Nhà tuyển dụng đánh giá sinh viên sau khi làm việc, sinh viên phản hồi và báo cáo đánh giá sai | UC031, UC032 |
+| FR-CM09 | Hai bên cùng xác nhận đã làm xong, đánh giá lẫn nhau (ẩn tới khi cả hai viết xong), phản hồi và báo cáo đánh giá sai | UC030, UC031, UC032 |
 | FR-CM10 | Tài khoản bị khóa nhắn tin giải trình với quản trị viên | Không có use case riêng |
+| FR-CM11 | Tự xóa tài khoản bằng mã xác nhận qua email, ẩn danh dữ liệu và chặn đăng ký lại 90 ngày | Không có use case riêng |
+| FR-CM12 | Đánh giá dịch vụ: đăng tin trả phí, gói mở khóa, trợ lý AI, gợi ý việc làm | Không có use case riêng |
 
 Bảng: Yêu cầu chức năng dùng chung
 
@@ -318,19 +359,20 @@ Bảng: Yêu cầu chức năng dùng chung
 
 | Mã | Yêu cầu | Use case |
 |---|---|---|
-| FR-SV01 | Quản lý hồ sơ cá nhân và ảnh đại diện. Bật hoặc tắt cho nhà tuyển dụng tìm thấy hồ sơ | UC006 |
+| FR-SV01 | Quản lý hồ sơ cá nhân (ba loại Sinh viên, Đã tốt nghiệp, Tự do) và ảnh đại diện. Bật hoặc tắt cho nhà tuyển dụng tìm thấy hồ sơ | UC006 |
 | FR-SV02 | Tải lên, xem, thay, xóa CV dạng PDF | UC007 |
 | FR-SV03 | Tạo CV trực tuyến với 3 mẫu, xem trước, lưu nháp và xuất PDF | UC008 |
 | FR-SV04 | Tìm việc theo từ khóa, ngành nghề, thành phố, lương, hình thức làm việc, ca, yêu cầu CV. Phân trang | UC009 |
 | FR-SV05 | Tìm việc gần tôi trên bản đồ theo bán kính | UC010 |
 | FR-SV06 | Xem việc làm phù hợp kèm điểm và lý do. Không quan tâm. Tùy chỉnh ca muốn làm | UC011 |
-| FR-SV07 | Xem chi tiết tin, mức độ phù hợp với bản thân | UC012 |
+| FR-SV07 | Xem chi tiết tin, mức độ phù hợp với bản thân và ước tính thu nhập mỗi tuần | UC012 |
 | FR-SV08 | Lưu việc làm và xem danh sách việc đã lưu | UC013 |
 | FR-SV09 | Báo xấu tin tuyển dụng | UC014 |
 | FR-SV10 | Ứng tuyển kèm lời nhắn và bản chụp CV | UC015 |
 | FR-SV11 | Theo dõi trạng thái hồ sơ ứng tuyển | UC016 |
 | FR-SV12 | Rút hồ sơ ứng tuyển kèm lý do | UC017 |
 | FR-SV13 | Xem nhà tuyển dụng đã xem hồ sơ và lời mời ứng tuyển nhận được | Không có use case riêng |
+| FR-SV14 | Bấm đã làm xong, đánh giá nhà tuyển dụng, xem đánh giá về mình | UC030, UC031 |
 
 Bảng: Yêu cầu chức năng của sinh viên
 
@@ -339,15 +381,15 @@ Bảng: Yêu cầu chức năng của sinh viên
 | Mã | Yêu cầu | Use case |
 |---|---|---|
 | FR-NTD01 | Quản lý hồ sơ doanh nghiệp, ảnh đại diện và gửi hồ sơ chờ xác minh | UC018 |
-| FR-NTD02 | Đăng tin tuyển dụng chọn loại tin, ca, lương, vị trí bản đồ | UC019 |
+| FR-NTD02 | Đăng tin tuyển dụng chọn loại tin, ca, lương, số giờ mỗi ca, số buổi mỗi tuần, vị trí bản đồ, ngành học phù hợp, ảnh đính kèm. Xem phí và ước tính thu nhập ngay trên form | UC019 |
 | FR-NTD03 | Thanh toán phí đăng tin qua mã QR payOS | UC020 |
 | FR-NTD04 | Quản lý danh sách tin, lọc theo trạng thái | UC021 |
-| FR-NTD05 | Sửa tin tuyển dụng và gửi duyệt lại | UC022 |
+| FR-NTD05 | Sửa tin chờ duyệt, bị từ chối hoặc chờ thanh toán và gửi duyệt lại (tin đã thanh toán không sửa được) | UC022 |
 | FR-NTD06 | Đóng tin tuyển dụng | UC023 |
 | FR-NTD07 | Xem danh sách ứng viên, hồ sơ đầy đủ và CV của từng tin. Gắn trạng thái, tuyển dụng hoặc từ chối | UC024 |
 | FR-NTD08 | Gửi email mời phỏng vấn qua Brevo | UC025 |
 | FR-NTD09 | Theo dõi quá trình tuyển dụng: lượt xem, hồ sơ nhận được, tiến độ từng tin | UC026 |
-| FR-NTD10 | Xác nhận hoàn thành công việc | UC030 |
+| FR-NTD10 | Xác nhận hoàn thành công việc, đánh giá sinh viên, xem đánh giá của sinh viên về doanh nghiệp | UC030, UC031 |
 | FR-NTD11 | Tìm ứng viên, xem hồ sơ chi tiết, mời ứng tuyển, mở khóa xem hồ sơ 24 giờ trả phí | Không có use case riêng |
 | FR-NTD12 | Xem lịch sử thanh toán, tiếp tục thanh toán giao dịch đang chờ | Không có use case riêng |
 | FR-NTD13 | Gửi góp ý và đề xuất ngành nghề, địa điểm mới cho quản trị viên | Không có use case riêng |
@@ -362,7 +404,7 @@ Bảng: Yêu cầu chức năng của nhà tuyển dụng
 | FR-QT02 | Khóa, mở khóa tài khoản và khóa tin nhắn, bắt buộc nhập lý do khi khóa | UC034 |
 | FR-QT03 | Xác minh hoặc từ chối hồ sơ nhà tuyển dụng | UC035 |
 | FR-QT04 | Duyệt hoặc từ chối tin tuyển dụng, xem các mục nhà tuyển dụng đã sửa | UC036 |
-| FR-QT05 | Gỡ tin đang hiển thị kèm lý do | UC037 |
+| FR-QT05 | Gỡ tin vi phạm kèm lý do, tin bị đóng hẳn và không hoàn phí | UC037 |
 | FR-QT06 | Xử lý báo xấu theo từng tin: gỡ tin hoặc bỏ qua | UC038 |
 | FR-QT07 | Xử lý đánh giá bị báo cáo: gỡ hoặc giữ lại | UC039 |
 | FR-QT08 | Quản lý danh mục ngành nghề và địa điểm | UC040 |
@@ -370,6 +412,8 @@ Bảng: Yêu cầu chức năng của nhà tuyển dụng
 | FR-QT10 | Xem danh sách giao dịch, doanh thu, lọc theo trạng thái | Không có use case riêng |
 | FR-QT11 | Tiếp nhận hoặc từ chối góp ý của nhà tuyển dụng, thêm danh mục từ góp ý | Không có use case riêng |
 | FR-QT12 | Xem giải trình của tài khoản bị khóa và trả lời | Không có use case riêng |
+| FR-QT13 | Xem danh sách tài khoản đã tự xóa kèm lý do | Không có use case riêng |
+| FR-QT14 | Xem điểm trung bình và nhận xét đánh giá từng dịch vụ | Không có use case riêng |
 
 Bảng: Yêu cầu chức năng của quản trị viên
 
@@ -403,17 +447,17 @@ Chịu lỗi một phần: mỗi dịch vụ giữ bản sao dữ liệu cần d
 
 Dự phòng dịch vụ ngoài: khi Gemini lỗi, phần gợi ý quay về bảng từ khóa. Gửi email lỗi chỉ ghi log và thông báo ở cái chuông vẫn có.
 
-Sao lưu: có script sao lưu database và thư mục file tải lên (deploy/sao_luu.sh, giữ 14 bản). Hiện sao lưu lưu trên cùng máy chủ, sao lưu ra ngoài máy là việc dự kiến làm sau.
+Sao lưu: script deploy/sao_luu.sh chạy mỗi đêm, sao lưu database rồi đẩy bản sao ra Amazon S3 ngoài máy chủ, giữ 14 bản gần nhất. Tệp tải lên đã nằm sẵn trên Amazon S3 nên không cần sao lưu cùng máy chủ.
 
 <!-- NGUON: backend/api-gateway/.../ResilienceConfig.java (dòng 55-70); common-lib/.../client/InternalClient.java; docs/04-microservice.md mục 4, 7; deploy/sao_luu.sh; docs/00-tong-quan.md -->
 
 #### Khả dụng đa thiết bị và tương thích
 
-Giao diện web React dùng Tailwind CSS, bố cục co giãn trên máy tính, máy tính bảng và điện thoại. Nhóm đã mở tự động các trang chính ở ba bề rộng 390, 768 và 1280 pixel để kiểm tra tràn ngang và lỗi, nhưng chưa kiểm thử trên thiết bị thật. Hỗ trợ chế độ sáng và tối. Hệ thống không có ứng dụng di động gốc. Tin nhắn và thông báo hiện được cập nhật bằng cách giao diện hỏi máy chủ định kỳ (3 giây khi mở cuộc trò chuyện, 20 giây cho số chưa đọc), chưa dùng WebSocket.
+Giao diện web React dùng Tailwind CSS, bố cục co giãn trên máy tính, máy tính bảng và điện thoại. Nhóm đã mở tự động các trang chính ở ba bề rộng 390, 768 và 1280 pixel để kiểm tra tràn ngang và lỗi, nhưng chưa kiểm thử trên thiết bị thật. Hỗ trợ chế độ sáng và tối. Hệ thống không có ứng dụng di động gốc. Tin nhắn và thông báo được đẩy tới trình duyệt tức thì qua WebSocket.
 
 #### Bảo trì và vận hành
 
-Mỗi dịch vụ là một module Maven độc lập, dùng chung thư viện common-lib (lỗi API, cấu hình bảo mật, sự kiện, lưu file, gọi nội bộ). Cấu trúc database do script SQL trong thư mục backend/init-scripts/microservice tạo ra, Hibernate không tự sửa cấu trúc. Hệ thống đóng gói bằng Docker: một Dockerfile dùng chung cho các dịch vụ Java và docker-compose.prod.yml chạy 14 container (PostgreSQL, Kafka, Redis, Eureka, API Gateway, 8 dịch vụ và web). Mỗi dịch vụ có điểm kiểm tra sức khỏe (health). Hiện chưa có giám sát tập trung, chỉ có health check của từng dịch vụ và log của container.
+Mỗi dịch vụ là một module Maven độc lập, dùng chung thư viện common-lib (lỗi API, cấu hình bảo mật, sự kiện, lưu file, gọi nội bộ). Cấu trúc database do script SQL trong thư mục backend/init-scripts/microservice tạo ra, Hibernate không tự sửa cấu trúc. Hệ thống đóng gói bằng Docker: một Dockerfile dùng chung cho các dịch vụ Java và docker-compose.prod.yml chạy các container (PostgreSQL, Kafka, Redis, Eureka, API Gateway, 8 dịch vụ và Caddy cho tên miền API). Giao diện web triển khai riêng trên Vercel. Mỗi dịch vụ có điểm kiểm tra sức khỏe (health). Mỗi lần đẩy mã lên nhánh chính, GitHub Actions chạy kiểm thử và build, rồi cập nhật máy chủ tự động. Hệ thống chưa có giám sát tập trung, chỉ có health check của từng dịch vụ và nhật ký của container.
 
 <!-- NGUON: docker-compose.prod.yml; backend/Dockerfile; backend/identity-service/src/main/resources/application.yml (ddl-auto none, management); frontend/package.json; docs/00-tong-quan.md -->
 
@@ -430,11 +474,11 @@ Hệ thống gồm 41 use case thuộc ba tác nhân, tổng hợp theo nhóm tr
 | Doanh nghiệp và tin tuyển dụng (nhà tuyển dụng) | Quản lý hồ sơ doanh nghiệp. Đăng tin tuyển dụng. Thanh toán phí đăng tin. Quản lý, sửa, đóng tin | UC018 đến UC023 |
 | Xử lý hồ sơ và theo dõi (nhà tuyển dụng) | Duyệt hồ sơ ứng tuyển. Mời phỏng vấn qua email. Theo dõi quá trình tuyển dụng. Xác nhận hoàn thành công việc | UC024 đến UC026, UC030 |
 | Giao tiếp và hỗ trợ | Xem thông báo. Nhắn tin trao đổi. Hỏi đáp với trợ lý AI | UC027 đến UC029 |
-| Đánh giá | Đánh giá sau khi làm việc. Báo cáo đánh giá sai | UC031, UC032 |
+| Đánh giá | Xác nhận hoàn thành. Đánh giá hai chiều sau khi làm việc. Báo cáo đánh giá sai | UC030 đến UC032 |
 | Quản trị người dùng | Quản lý người dùng. Khóa, mở khóa tài khoản. Xác minh nhà tuyển dụng | UC033 đến UC035 |
 | Kiểm duyệt và danh mục | Kiểm duyệt tin. Gỡ tin vi phạm. Xử lý tin bị báo cáo. Xử lý khiếu nại về đánh giá. Quản lý ngành nghề, địa điểm | UC036 đến UC040 |
 | Thống kê | Xem thống kê, báo cáo | UC041 |
-| Chức năng không vẽ use case riêng | Tìm ứng viên và mời ứng tuyển. Mở khóa xem hồ sơ 24 giờ. Góp ý của nhà tuyển dụng và xử lý góp ý. Lịch sử thanh toán và xem giao dịch. Xuất CSV, in PDF thống kê. Tùy chỉnh gợi ý. Xem nhà tuyển dụng đã xem hồ sơ. Phản hồi đánh giá. Giải trình khi tài khoản bị khóa | Mô tả trong luồng của use case gần nhất |
+| Chức năng không vẽ use case riêng | Tìm ứng viên và mời ứng tuyển. Mở khóa xem hồ sơ 24 giờ. Góp ý của nhà tuyển dụng và xử lý góp ý. Lịch sử thanh toán và xem giao dịch. Xuất CSV, in PDF thống kê. Tùy chỉnh gợi ý. Xem nhà tuyển dụng đã xem hồ sơ. Phản hồi đánh giá. Giải trình khi tài khoản bị khóa. Xóa tài khoản. Đánh giá dịch vụ | Mô tả trong luồng của use case gần nhất |
 
 Bảng: Các chức năng chính của hệ thống
 
@@ -444,7 +488,7 @@ Bảng: Các chức năng chính của hệ thống
 
 #### Frontend (Presentation Layer)
 
-Tầng giao diện là ứng dụng web một trang (SPA) viết bằng React 19, TypeScript, Vite 8 và Tailwind CSS 4. Điều hướng bằng React Router, gọi API bằng Axios, trạng thái đăng nhập và việc đã lưu quản lý bằng Context API. Bản đồ dùng Leaflet với nền OpenStreetMap, tìm địa chỉ bằng Photon. Mã QR thanh toán vẽ bằng thư viện qrcode.react. Các trang chia theo vai trò: công khai, đăng nhập, sinh viên, nhà tuyển dụng, quản trị viên.
+Tầng giao diện là ứng dụng web một trang (SPA) viết bằng React 19, TypeScript, Vite 8 và Tailwind CSS 4. Điều hướng bằng React Router, gọi API bằng Axios, trạng thái đăng nhập và việc đã lưu quản lý bằng Context API. Bản đồ dùng Leaflet với nền OpenStreetMap, tìm địa chỉ bằng Photon. Mã QR thanh toán vẽ bằng thư viện qrcode.react. Tin nhắn và thông báo nhận tức thì qua kết nối WebSocket (STOMP trên SockJS). Giao diện được lưu và phân phối bởi Vercel, gọi thẳng tới API qua một tên miền riêng. Các trang chia theo vai trò: công khai, đăng nhập, sinh viên, nhà tuyển dụng, quản trị viên.
 
 #### Backend (Business Layer)
 
@@ -452,11 +496,11 @@ Tầng nghiệp vụ gồm tám dịch vụ Spring Boot: identity-service (tài 
 
 #### Tầng dữ liệu (Data Layer)
 
-Một máy chủ PostgreSQL 18 với database viecsv, mỗi dịch vụ sở hữu một schema riêng (identity, recruitment, chat, notification, payment, review, moderation. Assistant-service không có database). Không có khóa ngoại giữa hai schema: dịch vụ cần dữ liệu của dịch vụ khác thì giữ bản sao cập nhật qua sự kiện hoặc hỏi qua REST nội bộ. Redis lưu bộ đếm giới hạn yêu cầu, hạn mức theo ngày, lọc lượt xem và danh sách tài khoản bị khóa. File CV, ảnh đại diện, ảnh minh chứng lưu trong thư mục uploads qua interface FileStorage.
+Một máy chủ PostgreSQL 18 với database viecsv, mỗi dịch vụ sở hữu một schema riêng (identity, recruitment, chat, notification, payment, review, moderation. Assistant-service không có database). Không có khóa ngoại giữa hai schema: dịch vụ cần dữ liệu của dịch vụ khác thì giữ bản sao cập nhật qua sự kiện hoặc hỏi qua REST nội bộ. Redis lưu bộ đếm giới hạn yêu cầu, hạn mức theo ngày, lọc lượt xem và danh sách tài khoản bị khóa. File CV, ảnh đại diện, ảnh tin tuyển dụng và ảnh minh chứng lưu trên Amazon S3 qua interface FileStorage (một lớp cài đặt lưu lên S3, đổi nơi lưu không phải sửa mã nghiệp vụ).
 
 #### Tích hợp dịch vụ (Integration Layer)
 
-Giao tiếp bất đồng bộ giữa các dịch vụ dùng Apache Kafka (các chủ đề như identity.user, identity.student, identity.company, recruitment.city, recruitment.work, payment.paid, notification.requested, email.requested). Giao tiếp đồng bộ dùng REST nội bộ qua lớp InternalClient (hỏi Eureka, có thời gian chờ và ngắt mạch). Dịch vụ bên ngoài gồm Brevo (email), payOS (thanh toán VietQR), Google Gemini (trợ lý AI và so khớp ngữ nghĩa) và OpenStreetMap, Photon (bản đồ). Web được phục vụ bằng Caddy, tự lấy HTTPS khi có tên miền và chuyển các yêu cầu /api tới API Gateway.
+Giao tiếp bất đồng bộ giữa các dịch vụ dùng Apache Kafka (các chủ đề như identity.user, identity.student, identity.company, recruitment.city, recruitment.work, payment.paid, notification.requested, email.requested). Giao tiếp đồng bộ dùng REST nội bộ qua lớp InternalClient (hỏi Eureka, có thời gian chờ và ngắt mạch). Dịch vụ bên ngoài gồm Brevo (email), payOS (thanh toán VietQR), Google Gemini (trợ lý AI và so khớp ngữ nghĩa) và OpenStreetMap, Photon (bản đồ). Phần backend nằm sau Caddy, tự lấy HTTPS cho tên miền API và chuyển các yêu cầu /api, /ws tới API Gateway. API Gateway bật CORS cho địa chỉ giao diện trên Vercel. Kênh WebSocket do chat-service và notification-service cung cấp, trình duyệt kết nối thẳng tới tên miền API để không bị bộ chuyển tiếp của Vercel cắt.
 
 <!-- NGUON: docs/04-microservice.md mục 1-5; docker-compose.prod.yml; frontend/package.json; backend/pom.xml -->
 
@@ -464,7 +508,7 @@ Giao tiếp bất đồng bộ giữa các dịch vụ dùng Apache Kafka (các 
 
 #### Backend
 
-Java 21, Spring Boot 4.0.8, Spring Cloud 2025.1.3 (Gateway, Netflix Eureka, bộ ngắt mạch Resilience4j), Spring Security (OAuth2 Resource Server, JWT), Spring Data JPA và Hibernate, Spring Kafka, Spring Data Redis. Thư viện OpenHTMLtoPDF để tạo PDF cho CV. Xây dựng bằng Maven.
+Java 21, Spring Boot 4.0.8, Spring Cloud 2025.1.3 (Gateway, Netflix Eureka, bộ ngắt mạch Resilience4j), Spring Security (OAuth2 Resource Server, JWT), Spring Data JPA và Hibernate, Spring Kafka, Spring Data Redis, Spring WebSocket (STOMP), AWS SDK cho Amazon S3. Thư viện OpenHTMLtoPDF để tạo PDF cho CV. Xây dựng bằng Maven.
 
 #### Frontend
 
@@ -472,7 +516,7 @@ React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, Axios, Leaflet và
 
 #### Hạ tầng và dịch vụ
 
-PostgreSQL 18, Redis 7, Apache Kafka 3.9, Docker và Docker Compose (14 container), Caddy. Dịch vụ ngoài: Brevo, payOS, Google Gemini.
+PostgreSQL 18, Redis 7, Apache Kafka 3.9, Docker và Docker Compose, Caddy. Triển khai: giao diện trên Vercel, backend và cơ sở dữ liệu trên một máy Amazon EC2 8 GB vùng Singapore, tệp tải lên và bản sao lưu trên Amazon S3, tích hợp và triển khai liên tục bằng GitHub Actions. Dịch vụ ngoài: Brevo, payOS, Google Gemini.
 
 #### API và giao tiếp
 
@@ -489,9 +533,11 @@ Giao diện gọi REST dạng JSON qua API Gateway với tiền tố /api, kèm 
 - Trợ lý AI dùng công cụ chỉ đọc để tra dữ liệu thật, có giới hạn hạn mức mỗi ngày.
 - Toàn vẹn khi nhận ứng viên: khóa dòng tin trong transaction để không nhận vượt số lượng.
 - Tạo CV trực tuyến: cùng một HTML dùng cho bản xem trước và file PDF, nhúng phông tiếng Việt.
-- Đánh giá một chiều của nhà tuyển dụng về sinh viên, phản hồi của sinh viên và báo cáo kèm ảnh minh chứng.
+- Đánh giá hai chiều có hai bên cùng xác nhận đã làm xong, đánh giá ẩn tới khi cả hai viết xong, chấm thấp phải kèm ảnh minh chứng, có phản hồi và báo cáo.
+- Xóa tài khoản bằng mã xác nhận, ẩn danh dữ liệu và chặn đăng ký lại 90 ngày bằng mã băm một chiều.
+- Tin nhắn và thông báo tức thì qua WebSocket, tệp lưu trên Amazon S3, triển khai giao diện trên Vercel và backend trên Amazon EC2, tích hợp và triển khai liên tục bằng GitHub Actions.
 - Việc gần tôi trên bản đồ, gom các ghim trùng vị trí.
-- Đóng gói Docker, chạy toàn hệ thống bằng một tệp Docker Compose.
+- Đóng gói Docker, chạy toàn bộ backend bằng một tệp Docker Compose.
 
 ### Lý do chọn công nghệ
 

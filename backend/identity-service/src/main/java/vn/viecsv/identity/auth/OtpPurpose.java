@@ -5,5 +5,6 @@ package vn.viecsv.identity.auth;
  */
 public enum OtpPurpose {
     verify_email,
-    reset_password
+    reset_password,
+    delete_account
 }

@@ -144,13 +144,13 @@
     "type": "alt",
     "sections": [
      {
-      "guard": "Tin đã đóng hoặc không phải của mình",
+      "guard": "Tin đã đóng, đã thanh toán hoặc không phải của mình",
       "items": [
        {
         "msg": {
          "from": "S",
          "to": "C",
-         "text": "4.1: 400 hoặc 404",
+         "text": "4.1: 400 (đóng hoặc JOB_FEE_LOCKED) hoặc 404",
          "kind": "return"
         }
        },
@@ -165,7 +165,7 @@
       ]
      },
      {
-      "guard": "Tin còn sửa được",
+      "guard": "Tin chưa thanh toán, còn sửa được",
       "items": [
        {
         "msg": {
@@ -284,13 +284,13 @@
                    "type": "alt",
                    "sections": [
                     {
-                     "guard": "Đổi loại tin hoặc hạn nộp khi đã tính phí, hoặc hạn nộp sai",
+                     "guard": "Hạn nộp không sau hôm nay",
                      "items": [
                       {
                        "msg": {
                         "from": "S",
                         "to": "C",
-                        "text": "9.1: 400 JOB_FEE_LOCKED hoặc 400",
+                        "text": "9.1: 400 Hạn nộp phải sau hôm nay",
                         "kind": "return"
                        }
                       },

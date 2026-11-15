@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, BriefcaseBusiness, Building2, Eye, FileCheck2, FilePen, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, Target, ThumbsUp, UserRound, UserSearch, Users } from 'lucide-react'
+import { BarChart3, Bookmark, BriefcaseBusiness, Building2, Eye, FileCheck2, FilePen, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, Target, ThumbsUp, UserRound, UserSearch, UserX, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AssistantWidget from './components/AssistantWidget'
@@ -8,6 +8,8 @@ import { useAuth } from './context/AuthContext'
 import { ROLE_HOME } from './lib/labels'
 import { session } from './lib/session'
 import ChangePasswordPage from './pages/account/ChangePasswordPage'
+import DeleteAccountPage from './pages/account/DeleteAccountPage'
+import AdminDeletionRequestsPage from './pages/admin/AdminDeletionRequestsPage'
 import ReviewsPage from './pages/account/ReviewsPage'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage'
@@ -60,6 +62,7 @@ const STUDENT_NAV: NavItem[] = [
   { to: '/student/profile', label: 'Hồ sơ của tôi', icon: UserRound },
   { to: '/student/cv-builder', label: 'Tạo CV', icon: FilePen },
   { to: '/student/password', label: 'Đổi mật khẩu', icon: KeyRound },
+  { to: '/student/delete-account', label: 'Xóa tài khoản', icon: UserX },
 ]
 
 const EMPLOYER_NAV: NavItem[] = [
@@ -73,6 +76,7 @@ const EMPLOYER_NAV: NavItem[] = [
   { to: '/employer/profile', label: 'Hồ sơ doanh nghiệp', icon: Building2 },
   { to: '/employer/feedback', label: 'Góp ý', icon: Lightbulb },
   { to: '/employer/password', label: 'Đổi mật khẩu', icon: KeyRound },
+  { to: '/employer/delete-account', label: 'Xóa tài khoản', icon: UserX },
 ]
 
 const ADMIN_NAV: NavItem[] = [
@@ -87,6 +91,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin/cities', label: 'Địa điểm', icon: MapPin },
   { to: '/admin/feedback', label: 'Góp ý', icon: Lightbulb },
   { to: '/admin/users', label: 'Người dùng', icon: Users },
+  { to: '/admin/deletion-requests', label: 'Tài khoản đã xóa', icon: UserX },
   { to: '/admin/support', label: 'Giải trình tài khoản bị khóa', icon: LifeBuoy, badge: 'adminSupport' },
   { to: '/admin/password', label: 'Đổi mật khẩu', icon: KeyRound },
 ]
@@ -152,6 +157,7 @@ export default function App() {
         <Route path="cv-builder" element={<CvBuilderPage />} />
         <Route path="support" element={<Navigate to="/jobs" replace />} />
         <Route path="password" element={<ChangePasswordPage />} />
+        <Route path="delete-account" element={<DeleteAccountPage />} />
       </Route>
 
       <Route path="employer" element={<RequireRole role="employer"><EmployerLayout items={EMPLOYER_NAV} /></RequireRole>}>
@@ -174,6 +180,7 @@ export default function App() {
         <Route path="support" element={<Navigate to="/employer" replace />} />
         <Route path="feedback" element={<FeedbackPage />} />
         <Route path="password" element={<ChangePasswordPage />} />
+        <Route path="delete-account" element={<DeleteAccountPage />} />
       </Route>
 
       <Route path="admin" element={<RequireRole role="admin"><DashboardLayout items={ADMIN_NAV} /></RequireRole>}>
@@ -189,6 +196,7 @@ export default function App() {
         <Route path="cities" element={<AdminCitiesPage />} />
         <Route path="feedback" element={<AdminFeedbackPage />} />
         <Route path="users" element={<AdminUsersPage />} />
+        <Route path="deletion-requests" element={<AdminDeletionRequestsPage />} />
         <Route path="support" element={<AdminSupportPage />} />
         <Route path="support/:id" element={<AdminSupportPage />} />
         <Route path="password" element={<ChangePasswordPage />} />

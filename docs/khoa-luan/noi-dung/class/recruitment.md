@@ -48,7 +48,7 @@ Các bảng của gợi ý việc làm và tìm ứng viên (`job_preferences`, 
 | 16 | employment_type | employment_type | NOT NULL, mặc định part_time (bán thời gian) hoặc seasonal (thời vụ) |
 | 17 | cv_required | boolean | NOT NULL, mặc định false, true là ứng viên phải có file CV |
 | 18 | view_count | integer | NOT NULL, mặc định 0, số lượt xem trang chi tiết (lọc xem lại trong 30 phút) |
-| 19 | tier | job_tier | NOT NULL, mặc định standard (10.000 đ), featured (15.000 đ), urgent (20.000 đ) |
+| 19 | tier | job_tier | NOT NULL, mặc định standard (1.000 đ mỗi ngày), featured (1.500 đ mỗi ngày), urgent (2.000 đ mỗi ngày) |
 | 20 | free_post | boolean | NOT NULL, mặc định false, tin dùng lượt miễn phí, mỗi nhà tuyển dụng tối đa một tin (chỉ mục duy nhất uq_jobs_one_free_post) |
 | 21 | paid_at | timestamptz | Lúc nhận tiền phí đăng tin |
 | 22 | status | job_status | NOT NULL, mặc định pending, các giá trị pending, awaiting_payment, approved, rejected, closed |
@@ -57,11 +57,15 @@ Các bảng của gợi ý việc làm và tìm ứng viên (`job_preferences`, 
 | 25 | reviewed_at | timestamptz | Lúc duyệt hoặc từ chối |
 | 26 | previous_version | text | Nội dung tin (JSON) trước khi sửa, để quản trị viên đối chiếu khi duyệt lại |
 | 27 | created_at, updated_at | timestamptz | NOT NULL, mặc định now() |
-| 28 | shifts | tập job_shift | Ca làm việc, lưu ở bảng phụ job_shifts(job_id, shift), khóa chính (job_id, shift), ON DELETE CASCADE, giá trị morning, afternoon, evening, night |
+| 29 | image_keys | varchar(1000) | Khóa các ảnh đính kèm (tối đa 5, JPG, PNG, WebP), mỗi ảnh tính phí theo MB làm tròn lên |
+| 30 | target_majors | varchar(300) | Ngành học phù hợp, cách nhau bằng dấu phẩy, dùng so với ngành của sinh viên |
+| 31 | hours_per_shift | double | Số giờ mỗi ca (0,5 đến 12), bắt buộc khi trả lương theo giờ |
+| 32 | days_min, days_max | smallint | Số buổi mỗi tuần (từ, đến, 1 đến 7), dùng ước tính thu nhập mỗi tuần |
+| 33 | shifts | tập job_shift | Ca làm việc, lưu ở bảng phụ job_shifts(job_id, shift), khóa chính (job_id, shift), ON DELETE CASCADE, giá trị morning, afternoon, evening, night |
 
 Bảng: Đặc tả thực thể Job
 
-Phương thức chính: `isOpen(today)` (đã duyệt và còn hạn nộp), `isPaidFor()` (đã trả phí hoặc dùng lượt miễn phí), `update(...)`, `approve(adminId, now)`, `awaitPayment(adminId, now)`, `markPaid(now)`, `reject(adminId, reason, now)`, `resubmit()`, `close()`.
+Phí đăng tin do `JobFees` tính: đơn giá mỗi ngày nhân số ngày hiển thị (tối đa 90 ngày) cộng phí ảnh (mỗi ảnh 1.000 đồng cho mỗi MB, làm tròn lên theo từng ảnh (ảnh dưới 1 MB tính 1 MB), không đăng ảnh thì không tính), thấp nhất 2.000 đồng. Tin đã tính phí bị khóa sửa (`JOB_FEE_LOCKED`), tin bị gỡ vì vi phạm chuyển sang `closed` và không hoàn phí (`removeForViolation`). `weeklyIncome()` trả mức thu nhập mỗi tuần thấp và cao. Phương thức chính: `isOpen(today)` (đã duyệt và còn hạn nộp), `isPaidFor()` (đã trả phí hoặc dùng lượt miễn phí), `update(...)`, `approve(adminId, now)`, `awaitPayment(adminId, now)`, `markPaid(now)`, `reject(adminId, reason, now)`, `resubmit()`, `close()`.
 
 <!-- NGUON: backend/recruitment-service/.../job/Job.java, JobEnums.java; backend/init-scripts/microservice/schema.sql, 08_job_location.sql, 14_cities.sql; backend/init-scripts/microservice/03, 05, 08, 13, 14 -->
 
@@ -143,16 +147,17 @@ Ghi chú: jobs.city, companies.city, student_profiles.city có khóa ngoại t�
 | 4 | phone | varchar(20) | Chỉ để nhà tuyển dụng liên hệ |
 | 5 | email | varchar(255) | Email đăng nhập, thêm khi tạo bản sao |
 | 6 | date_of_birth | date | |
-| 7 | school | varchar(200) | |
-| 8 | major | varchar(150) | Ngành học, dùng để gợi ý việc làm |
-| 9 | study_year | smallint | CHECK từ 1 đến 7 |
+| 7 | school | varchar(200) | Trường (loại student, graduate) |
+| 8 | major | varchar(150) | Ngành học, dùng để gợi ý việc làm. Loại free để trống, khi đó so bằng kỹ năng và giới thiệu bản thân |
+| 9 | study_year | smallint | CHECK từ 1 đến 7, chỉ loại student |
 | 10 | city | varchar(100) | Khóa ngoại tới cities(name), ON UPDATE CASCADE |
 | 11 | bio | text | Giới thiệu bản thân |
 | 12 | cv_url | varchar(500) | Khóa file CV hiện tại trong kho lưu trữ |
 | 13 | cv_file_name | varchar(255) | Tên file CV hiển thị |
 | 14 | cv_uploaded_at | timestamptz | Lúc tải CV |
-| 15 | searchable | boolean | NOT NULL, mặc định false trong bản sao, đúng khi sinh viên bật cho nhà tuyển dụng tìm thấy và tài khoản đang hoạt động (identity-service tính sẵn) |
-| 16 | skills | tập Skill | Bảng nối student_skills(student_id, skill_id), khóa chính kép, ON DELETE CASCADE |
+| 15 | profile_kind, graduation_year | varchar(10), smallint | Loại hồ sơ student, graduate, free và năm tốt nghiệp (loại graduate), sao từ identity-service |
+| 16 | searchable | boolean | NOT NULL, mặc định false trong bản sao, đúng khi sinh viên bật cho nhà tuyển dụng tìm thấy và tài khoản đang hoạt động (identity-service tính sẵn) |
+| 17 | skills | tập Skill | Bảng nối student_skills(student_id, skill_id), khóa chính kép, ON DELETE CASCADE |
 
 Bảng: Đặc tả thực thể StudentProfile
 

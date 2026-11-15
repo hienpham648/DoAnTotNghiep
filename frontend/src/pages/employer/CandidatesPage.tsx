@@ -1,8 +1,8 @@
-import { Check, Eye, FileText, LockOpen, MapPin, Star, Target } from 'lucide-react'
+import { Check, Eye, FileText, Lock, LockOpen, MapPin, Star, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PaymentDialog from '../../components/PaymentDialog'
-import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading, SchoolBadge } from '../../components/ui'
+import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading, KindBadge, educationLine } from '../../components/ui'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 import { formatDateTime } from '../../components/PaymentTable'
@@ -73,12 +73,17 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
         className="card flex h-full flex-col p-4 transition-colors hover:border-brand-500"
       >
         <div className="flex items-start gap-3">
-          <Avatar role="student" userId={c.studentId} name={c.fullName} size="lg" />
+          {/* Chưa mở hồ sơ thì chưa hiện ảnh, tên chỉ còn chữ cái đầu (backend đã giấu tên, trường, đánh giá) */}
+          {c.viewedAt ? (
+            <Avatar role="student" userId={c.studentId} name={c.fullName} size="lg" />
+          ) : (
+            <Avatar role="student" name="Ứng viên" size="lg" />
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <p className="truncate font-semibold text-slate-900">{c.fullName}</p>
-                {c.schoolVerified && <SchoolBadge />}
+                <KindBadge kind={c.profileKind} />
               </div>
               {c.viewedAt && (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-400" title={`Bạn đã xem ngày ${formatDate(c.viewedAt)}`}>
@@ -89,7 +94,7 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
             <p className="truncate text-sm text-slate-600">
               {[c.major, c.studyYear ? `năm ${c.studyYear}` : null].filter(Boolean).join(' · ')}
             </p>
-            <p className="truncate text-sm text-slate-500">{c.school}</p>
+            {c.viewedAt && <p className="truncate text-sm text-slate-500">{c.profileKind === 'graduate' ? educationLine(c) : c.profileKind === 'free' ? '' : c.school}</p>}
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
               {c.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{c.city}</span>}
               {c.reviewCount > 0 && c.rating != null && (
@@ -124,7 +129,9 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string }) {
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
           <ShiftStrip shifts={c.shifts} />
-          <span className="text-sm font-medium text-brand-700">Xem hồ sơ</span>
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-700">
+            {c.viewedAt ? 'Xem hồ sơ' : <><Lock className="h-3.5 w-3.5" />Mở hồ sơ</>}
+          </span>
         </div>
       </Link>
     </li>

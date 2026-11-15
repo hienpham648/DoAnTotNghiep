@@ -65,7 +65,7 @@ Hệ thống mới được xây dựng nhằm đạt các mục tiêu sau:
 #### Điều kiện ràng buộc
 
 - Nhóm gồm hai sinh viên, thời gian thực hiện giới hạn trong một học kỳ khóa luận.
-- Hệ thống chạy và trình diễn bằng Docker Compose, dự kiến triển khai trên một máy chủ đám mây có 8 GB bộ nhớ.
+- Hệ thống được đóng gói bằng Docker Compose. Giao diện web triển khai trên Vercel, phần backend và cơ sở dữ liệu triển khai trên một máy chủ Amazon EC2 có 8 GB bộ nhớ ở vùng Singapore.
 - Thanh toán phí đăng tin dùng cổng payOS qua chuyển khoản mã VietQR. Email dùng dịch vụ Brevo với hạn mức miễn phí. Trợ lý AI và gợi ý việc làm dùng Google Gemini với hạn mức miễn phí, có thể trả lỗi khi quá tải.
 - Bản đồ dùng Leaflet với dữ liệu OpenStreetMap, miễn phí và không cần khóa truy cập.
 - Giao diện và nội dung phục vụ người dùng tiếng Việt.
@@ -81,10 +81,14 @@ Sinh viên tạo hồ sơ cá nhân, tải lên hoặc tạo CV trực tuyến, 
 Điểm đặc trưng của đề tài gồm các nội dung sau:
 
 - Tin tuyển dụng phải qua kiểm duyệt của quản trị viên và nhà tuyển dụng phải được xác minh trước khi đăng tin.
-- Nhà tuyển dụng trả phí đăng tin qua payOS. Quản trị viên duyệt tin trước, thu phí sau nên không phải hoàn tiền.
+- Nhà tuyển dụng trả phí đăng tin qua payOS, tính theo thời gian tin hiển thị và dung lượng ảnh đính kèm. Quản trị viên duyệt tin trước, thu phí sau nên tin bị từ chối không mất phí.
 - Gợi ý việc làm thông minh kết hợp ngành học, thành phố và ca làm việc. Phần so khớp ngành học dùng embedding của Google Gemini để hiểu nghĩa của văn bản.
 - Trợ lý AI (Gemini) trả lời câu hỏi của sinh viên và nhà tuyển dụng bằng dữ liệu thật của hệ thống.
-- Nhà tuyển dụng đánh giá sinh viên sau khi làm việc (một chiều), đánh giá hiện ngay cho sinh viên, kèm phản hồi của sinh viên và báo cáo đánh giá sai.
+- Đánh giá hai chiều sau khi làm việc: hai bên cùng xác nhận đã làm xong, rồi nhà tuyển dụng đánh giá sinh viên và sinh viên đánh giá nhà tuyển dụng. Đánh giá được ẩn cho tới khi cả hai cùng viết xong hoặc hết hạn, chấm thấp phải kèm ảnh minh chứng, có phản hồi và báo cáo đánh giá sai.
+- Ba loại tài khoản sinh viên: Sinh viên (đăng ký bằng email trường, được gắn huy hiệu và được ưu tiên), Đã tốt nghiệp và Tự do.
+- Tin tuyển dụng có số giờ mỗi ca, số buổi mỗi tuần và dòng ước tính thu nhập mỗi tuần để sinh viên so sánh.
+- Mọi dịch vụ của hệ thống (đăng tin trả phí, mở khóa xem hồ sơ, trợ lý AI, gợi ý việc làm) đều có chỗ để người dùng đánh giá và góp ý.
+- Người dùng tự xóa tài khoản bằng mã xác nhận qua email, dữ liệu cá nhân được ẩn danh và email, số điện thoại bị chặn đăng ký lại trong 90 ngày.
 
 Hệ thống được thiết kế theo kiến trúc microservices hướng sự kiện. Giao diện React gọi API qua Spring Cloud Gateway tới tám dịch vụ Spring Boot (identity, recruitment, chat, notification, payment, review, moderation, assistant). Mỗi dịch vụ có một schema PostgreSQL riêng. Apache Kafka truyền sự kiện bất đồng bộ giữa các dịch vụ, Eureka là danh bạ dịch vụ, Redis dùng để giới hạn tần suất yêu cầu, đếm lượt và lọc trùng.
 
@@ -96,7 +100,7 @@ Giao diện web đơn trang (React, TypeScript, Tailwind CSS) hiển thị tiế
 
 #### Về chức năng nghiệp vụ
 
-Hệ thống hỗ trợ trọn vòng đời tuyển dụng bán thời gian: đăng ký bằng OTP qua email, hồ sơ và CV, tìm việc và gợi ý, ứng tuyển và theo dõi trạng thái, duyệt hồ sơ và mời phỏng vấn, nhắn tin, thông báo (cái chuông và email), xác nhận hoàn thành công việc và đánh giá sinh viên.
+Hệ thống hỗ trợ trọn vòng đời tuyển dụng bán thời gian: đăng ký bằng OTP qua email, hồ sơ và CV, tìm việc và gợi ý, ứng tuyển và theo dõi trạng thái, duyệt hồ sơ và mời phỏng vấn, nhắn tin tức thì, thông báo (cái chuông và email), xác nhận hoàn thành công việc, đánh giá hai chiều và xóa tài khoản.
 
 #### Về quản trị và kiểm duyệt hệ thống
 
@@ -125,7 +129,9 @@ Hệ thống có ba tác nhân: **Sinh viên**, **Nhà tuyển dụng** và **Qu
 - Quên mật khẩu bằng OTP qua email (UC004)
 - Đổi mật khẩu (UC005)
 - Xem thông báo ở cái chuông và email (UC027)
-- Nhắn tin trao đổi giữa sinh viên và nhà tuyển dụng (UC028)
+- Nhắn tin trao đổi giữa sinh viên và nhà tuyển dụng, tin nhắn hiện tức thì (UC028)
+- Hỏi đáp với trợ lý AI (UC029)
+- Xóa tài khoản bằng mã xác nhận qua email, có điều kiện kiểm tra việc dang dở
 
 ##### Sinh viên
 
@@ -134,7 +140,7 @@ Hệ thống có ba tác nhân: **Sinh viên**, **Nhà tuyển dụng** và **Qu
 - Xem gợi ý việc làm thông minh (UC011)
 - Xem tin tuyển dụng, lưu việc làm, báo cáo tin vi phạm, ứng tuyển (UC012, UC013, UC014, UC015)
 - Theo dõi hồ sơ ứng tuyển và rút hồ sơ (UC016, UC017)
-- Xem đánh giá của nhà tuyển dụng về mình, phản hồi và báo cáo đánh giá sai (UC031, UC032)
+- Xác nhận đã làm xong, đánh giá nhà tuyển dụng, xem đánh giá về mình, phản hồi và báo cáo đánh giá sai (UC030, UC031, UC032)
 
 ##### Nhà tuyển dụng
 
@@ -143,7 +149,7 @@ Hệ thống có ba tác nhân: **Sinh viên**, **Nhà tuyển dụng** và **Qu
 - Quản lý, sửa và đóng tin tuyển dụng (UC021, UC022, UC023)
 - Duyệt hồ sơ ứng tuyển, mời phỏng vấn qua email (UC024, UC025)
 - Theo dõi quá trình tuyển dụng (UC026)
-- Xác nhận hoàn thành công việc, đánh giá sinh viên (UC030, UC031)
+- Xác nhận hoàn thành công việc, đánh giá sinh viên, xem đánh giá của sinh viên về doanh nghiệp (UC030, UC031)
 
 ##### Quản trị viên
 
@@ -164,6 +170,8 @@ Ngoài các chức năng bắt buộc của đề tài, nhóm đã thực hiện
 - Tạo CV trực tuyến, xuất PDF (UC008).
 - Tìm ứng viên và mời ứng tuyển cho nhà tuyển dụng: mỗi ngày xem tối đa 10 hồ sơ mới, muốn xem thêm thì mua gói mở khóa 24 giờ với giá 10.000 đồng qua payOS. Sinh viên bật hoặc tắt cho phép hiển thị hồ sơ.
 - Góp ý của nhà tuyển dụng (đề xuất ngành nghề, địa điểm), xem lịch sử thanh toán, xem nhà tuyển dụng đã xem hồ sơ.
+- Đánh giá dịch vụ: người dùng chấm sao và nhận xét cho đăng tin trả phí, gói mở khóa xem hồ sơ, trợ lý AI và gợi ý việc làm. Quản trị viên xem điểm trung bình từng dịch vụ để cải thiện.
+- Truyền tin nhắn và thông báo tức thì bằng WebSocket, lưu tệp trên Amazon S3, triển khai giao diện trên Vercel và backend trên Amazon EC2, tích hợp và triển khai liên tục bằng GitHub Actions, sao lưu cơ sở dữ liệu hằng đêm ra ngoài máy chủ.
 
 Các chức năng bổ sung không vẽ thành use case riêng trên sơ đồ tổng quát, được mô tả như luồng con của use case gần nhất ở Chương 3.
 
@@ -174,8 +182,8 @@ Các chức năng bổ sung không vẽ thành use case riêng trên sơ đồ t
 - Không đăng nhập bằng Google hoặc mạng xã hội, không xác thực bằng OTP qua SMS. Số điện thoại chỉ là thông tin liên hệ trong hồ sơ.
 - Không xác thực hai yếu tố (MFA), không dùng WebRTC.
 - Không quản lý hợp đồng lao động, chấm công và trả lương giữa nhà tuyển dụng và sinh viên.
-- Hệ thống không hoàn tiền tự động khi tin đã thanh toán bị quản trị viên gỡ.
-- Hiện tin nhắn và thông báo được cập nhật bằng cách trình duyệt hỏi máy chủ định kỳ (polling), chưa phải truyền tức thì. Tệp CV, ảnh đại diện và ảnh minh chứng lưu trong thư mục của máy chủ.
+- Phí đã thanh toán không được hoàn lại trong mọi trường hợp và hệ thống không xuất hóa đơn. Tin đã thanh toán không sửa được nữa, tin vi phạm bị quản trị viên đóng hẳn.
+- Loại tài khoản Đã tốt nghiệp và Tự do do người dùng tự chọn nên hệ thống không kiểm chứng được. Chỉ huy hiệu Sinh viên được kiểm chứng bằng email trường.
 - Chức năng trợ lý AI và gợi ý việc làm phụ thuộc hạn mức của Google Gemini. Khi hết hạn mức hoặc lỗi, trợ lý báo bận và gợi ý việc làm tự quay về bảng từ khóa ngành học.
 - Hạn mức email miễn phí của Brevo là 300 email mỗi ngày.
 
@@ -183,11 +191,9 @@ Các chức năng bổ sung không vẽ thành use case riêng trên sơ đồ t
 
 Các hạng mục sau nằm ngoài phạm vi hiện tại, chỉ được nhắc ở hướng phát triển:
 
-- Truyền tin nhắn và thông báo tức thì bằng WebSocket thay cho hỏi định kỳ.
-- Lưu tệp trên dịch vụ đám mây (Cloudinary hoặc Amazon S3) thay cho thư mục trên máy chủ.
-- Giám sát và ghi nhật ký tập trung (Prometheus, Grafana).
-- Tích hợp và triển khai liên tục (CI/CD) bằng GitHub Actions, sao lưu cơ sở dữ liệu ra ngoài máy chủ.
+- Giám sát và ghi nhật ký tập trung (Prometheus, Grafana). Hiện hệ thống có kiểm tra tình trạng của từng dịch vụ và xem nhật ký bằng lệnh của Docker.
 - Ứng dụng di động, phỏng vấn trực tuyến, lọc cộng tác để gợi ý việc làm.
+- Đánh giá định kỳ theo từng giai đoạn cho việc làm bán thời gian dài hạn, gia hạn tin và hoàn phí theo số ngày còn lại, xuất hóa đơn điện tử, kiểm chứng bằng tốt nghiệp.
 
 ### Các định nghĩa, thuật ngữ, từ viết tắt
 
@@ -225,8 +231,12 @@ Các hạng mục sau nằm ngoài phạm vi hiện tại, chỉ được nhắc
 | Embedding | Vector số biểu diễn nghĩa của văn bản. Hai văn bản gần nghĩa có vector gần nhau, dùng để so khớp ngành học với tin tuyển dụng. |
 | Cosine | Độ đo mức gần nhau giữa hai vector, dùng để so embedding. |
 | Gợi ý việc làm | Danh sách tin xếp theo mức phù hợp với sinh viên, tính từ ngành học, thành phố và ca làm việc. |
-| Polling | Trình duyệt hỏi máy chủ theo chu kỳ để lấy dữ liệu mới. |
-| WebSocket | Kênh hai chiều thời gian thực giữa trình duyệt và máy chủ (dự kiến, chưa thực hiện). |
+| WebSocket | Kênh hai chiều thời gian thực giữa trình duyệt và máy chủ, dùng đẩy tin nhắn và thông báo tới trình duyệt ngay khi có. |
+| STOMP, SockJS | Giao thức nhắn tin chạy trên WebSocket và thư viện dự phòng khi trình duyệt hoặc mạng không hỗ trợ WebSocket. |
+| Amazon S3 | Dịch vụ lưu tệp của Amazon, dùng lưu CV, ảnh đại diện, ảnh tin tuyển dụng và ảnh minh chứng. |
+| Amazon EC2 | Máy chủ ảo của Amazon, nơi chạy toàn bộ phần backend và cơ sở dữ liệu. |
+| Vercel | Nền tảng lưu và phân phối giao diện web, tự dựng lại giao diện từ kho mã trên GitHub. |
+| GitHub Actions | Công cụ tích hợp và triển khai liên tục (CI/CD) của GitHub, chạy kiểm thử và cập nhật máy chủ tự động. |
 | Docker, Docker Compose | Công cụ đóng gói ứng dụng thành container và chạy nhiều container cùng lúc. |
 | Caddy | Máy chủ web dùng phục vụ giao diện và tự cấp HTTPS khi có tên miền. |
 | DTO | Data Transfer Object, đối tượng trao đổi dữ liệu giữa các tầng. |

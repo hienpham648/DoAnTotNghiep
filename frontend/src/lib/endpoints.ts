@@ -15,6 +15,8 @@ import type {
   ReviewJob,
   ReviewBoard,
   ReviewEngagement,
+  DeletionRequestRow,
+  DeletionStatus,
   ReviewSummary,
   CategoryRow,
   CityRow,
@@ -80,7 +82,14 @@ export interface ApplicationProgress {
 export const studentApi = {
   // Báo xấu tin tuyển dụng cho quản trị viên (mỗi tin một lần)
   reportState: (jobId: number) => get<{ reported: boolean }>(`/student/jobs/${jobId}/report`),
-  reportJob: (jobId: number, reason: string) => post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, { reason }),
+  // Kèm tối đa 3 ảnh minh chứng (không bắt buộc): phần "report" là JSON, phần "images" là ảnh
+  reportJob: (jobId: number, reason: string, images: File[] = []) => {
+    if (images.length === 0) return post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, { reason })
+    const form = new FormData()
+    form.append('report', new Blob([JSON.stringify({ reason })], { type: 'application/json' }))
+    images.forEach(f => form.append('images', f))
+    return post<{ reported: boolean }>(`/student/jobs/${jobId}/report`, form)
+  },
   profile: () => get<StudentProfile>('/student/profile'),
   updateProfile: (body: Omit<StudentProfile, 'email' | 'cvFileName' | 'cvUploadedAt' | 'searchable' | 'schoolVerified'>) =>
     put<StudentProfile>('/student/profile', body),
@@ -142,6 +151,9 @@ export interface JobCreateBody {
   longitude: number | null
   // Ngành học phù hợp, cách nhau bằng dấu phẩy (không bắt buộc)
   targetMajors: string | null
+  hoursPerShift: number | null
+  daysMin: number
+  daysMax: number
 }
 
 export interface CandidateParams {
@@ -246,9 +258,22 @@ export const adminSupportApi = {
   unread: () => get<{ count: number }>('/admin/support/unread').then(r => r.count),
 }
 
+// Yêu cầu xóa tài khoản (sinh viên, nhà tuyển dụng)
+export const accountApi = {
+  deletionStatus: () => get<DeletionStatus>('/account/deletion'),
+  // Bước 1: kiểm tra và gửi mã xác nhận về email. Bước 2: nhập mã là xóa
+  sendDeletionOtp: (reason: string) => post<{ waitSeconds: number }>('/account/deletion/otp', { reason }),
+  confirmDeletion: (code: string, reason: string) => post<void>('/account/deletion/confirm', { code, reason }),
+}
+
 export const adminApi = {
+  // Các tài khoản đã tự xóa, kèm lý do
+  deletedAccounts: () => get<DeletionRequestRow[]>('/admin/deletion-requests'),
   // Báo xấu tin tuyển dụng: gỡ tin (kèm lý do cho nhà tuyển dụng) hoặc bỏ qua (kèm ghi chú cho sinh viên)
   reports: (status: ReportStatus) => get<JobReport[]>('/admin/reports', { status }),
+  // Ảnh minh chứng sinh viên gửi kèm báo xấu, chỉ quản trị viên xem được
+  reportImage: (reportId: number, index: number) =>
+    api.get<Blob>(`/admin/reports/${reportId}/images/${index}`, { responseType: 'blob' }).then(r => r.data),
   // Giao dịch thanh toán của mọi nhà tuyển dụng; status bỏ trống là mọi trạng thái
   payments: (status?: PaymentStatus) => get<PaymentList>('/admin/payments', { status }),
   // Đánh giá bị người bị đánh giá báo cáo: xem theo tình trạng, gỡ hoặc giữ lại
@@ -318,9 +343,9 @@ export const reviewApi = {
     images.forEach(f => form.append('images', f))
     return post<Review>(`/${role}/reviews`, form)
   },
-  // Nhà tuyển dụng xác nhận sinh viên đã làm xong
-  confirm: (body: { applicationId: number | null; pickId: number | null }) =>
-    post<ReviewEngagement>('/employer/reviews/confirm', body),
+  // Bấm "Đã làm xong" (nhà tuyển dụng hoặc sinh viên)
+  confirm: (role: 'student' | 'employer', body: { applicationId: number | null; pickId: number | null }) =>
+    post<ReviewEngagement>(`/${role}/reviews/confirm`, body),
   // Người bị đánh giá phản hồi công khai dưới một đánh giá về mình, viết một lần
   reply: (role: 'student' | 'employer', id: number, content: string) => post<Review>(`/${role}/reviews/${id}/reply`, { content }),
   // Người bị đánh giá báo cáo một đánh giá từ 3 sao trở xuống là sai sự thật: tường thuật và tối đa 3 ảnh minh chứng

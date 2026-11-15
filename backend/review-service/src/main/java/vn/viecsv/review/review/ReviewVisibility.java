@@ -14,7 +14,8 @@ import vn.viecsv.review.work.Work;
 
 /**
  * Đánh giá hai chiều: nhà tuyển dụng đánh giá sinh viên (to_student) và sinh viên đánh giá nhà tuyển dụng (to_employer).
- * Mỗi đánh giá được công bố ngay khi gửi (người bị đánh giá thấy liền để phản hồi hoặc báo cáo), không chờ bên kia.
+ * Đánh giá ẩn tới khi cả hai bên cùng đánh giá, hoặc hết hạn đánh giá (khi đó hiện của bên đã viết), để không ai
+ * đọc đánh giá của bên kia rồi mới viết.
  *
  * Đánh giá bị quản trị viên gỡ thì không hiển thị (xét riêng ở visible()).
  */
@@ -44,7 +45,11 @@ public class ReviewVisibility {
     /** Đánh giá đã được công bố (người bị đánh giá và người khác xem được). Không xét việc bị gỡ. */
     public static boolean published(Review r, Set<Long> bothSides, Instant now) {
         Work w = r.getWork();
-        return !w.isNotWorked();
+        if (w.isNotWorked()) {
+            return false;
+        }
+        Instant deadline = w.reviewDeadline();
+        return bothSides.contains(w.getId()) || (deadline != null && !now.isBefore(deadline));
     }
 
     /** Các đánh giá đang hiển thị: đã công bố và chưa bị gỡ. */

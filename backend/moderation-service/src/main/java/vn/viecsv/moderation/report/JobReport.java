@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.List;
 import vn.viecsv.moderation.user.Student;
 
 /**
@@ -56,6 +57,10 @@ public class JobReport {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Khóa các ảnh minh chứng (tối đa 3) trong kho file, cách nhau bằng dấu phẩy. Null khi không gửi ảnh. */
+    @Column(name = "image_keys")
+    private String imageKeys;
+
     protected JobReport() {
     }
 
@@ -71,6 +76,15 @@ public class JobReport {
         this.handledBy = adminId;
         this.adminNote = note;
         this.handledAt = now;
+    }
+
+    public void attachImages(List<String> keys) {
+        this.imageKeys = keys.isEmpty() ? null : String.join(",", keys);
+    }
+
+    /** Khóa các ảnh minh chứng, theo thứ tự sinh viên đã chọn. */
+    public List<String> imageKeyList() {
+        return imageKeys == null || imageKeys.isBlank() ? List.of() : List.of(imageKeys.split(","));
     }
 
     public Long getId() { return id; }

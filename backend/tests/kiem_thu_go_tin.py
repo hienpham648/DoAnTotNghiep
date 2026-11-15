@@ -15,6 +15,10 @@ import sys
 import time
 
 from kiem_thu_doc import call, check, token
+from datetime import date as _date, timedelta as _td
+
+# Hạn nộp tính từ hôm nay (tin hiển thị tối đa 90 ngày)
+D1, D2, D3 = ((_date.today() + _td(days=n)).isoformat() for n in (30, 40, 50))
 
 PSQL = r'Z:\AppLaptop\PostgreSQL\bin\psql.exe'
 fails = 0
@@ -64,9 +68,9 @@ try:
     TITLE = 'Nhân viên phát tờ rơi cuối tuần (tin kiểm thử)'
     job = t('nhà tuyển dụng đăng tin', 'POST', '/api/employer/jobs', em, {
         'title': TITLE, 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
-        'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour',
+        'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
         'employmentType': 'part_time', 'tier': 'standard', 'cvRequired': False, 'shifts': ['morning'], 'slots': 2,
-        'deadline': '2030-01-01', 'description': 'Phát tờ rơi tại các cổng trường vào thứ Bảy, Chủ nhật.', 'requirements': '', 'benefits': ''}, expect=201)
+        'deadline': D1, 'description': 'Phát tờ rơi tại các cổng trường vào thứ Bảy, Chủ nhật.', 'requirements': '', 'benefits': ''}, expect=201)
     job_id = job['id']
     t('chưa duyệt thì không gỡ được', 'POST', '/api/admin/jobs/%d/remove' % job_id, ad, {'reason': 'Tin vi phạm quy định'}, expect=400)
     r = t('quản trị viên duyệt', 'POST', '/api/admin/jobs/%d/approve' % job_id, ad)
@@ -81,7 +85,7 @@ try:
     t('sinh viên không gọi được', 'POST', '/api/admin/jobs/%d/remove' % job_id, st, {'reason': 'Tin vi phạm quy định'}, expect=403)
     t('tin không tồn tại', 'POST', '/api/admin/jobs/99999999/remove', ad, {'reason': 'Tin vi phạm quy định'}, expect=404)
     removed = t('quản trị viên gỡ tin', 'POST', '/api/admin/jobs/%d/remove' % job_id, ad, {'reason': 'Tin yêu cầu ứng viên đóng tiền giữ chỗ.'})
-    expect('tin thành "bị từ chối" kèm lý do', removed['status'] == 'rejected' and 'giữ chỗ' in (removed.get('rejectReason') or ''), removed['status'])
+    expect('tin bị đóng hẳn kèm lý do', removed['status'] == 'closed' and 'giữ chỗ' in (removed.get('rejectReason') or ''), removed['status'])
     expect('không còn trong danh sách tìm việc', not [j for j in call('GET', '/api/jobs?q=%s' % 'ki%E1%BB%83m%20th%E1%BB%AD')[1] if j['id'] == job_id])
     t('gỡ lần hai thì báo lỗi', 'POST', '/api/admin/jobs/%d/remove' % job_id, ad, {'reason': 'Tin vi phạm quy định'}, expect=400)
     wait_note('nhà tuyển dụng nhận thông báo kèm lý do', em, 'job_removed', 'giữ chỗ')
@@ -89,7 +93,9 @@ try:
     pending = [x for x in call('GET', '/api/admin/reports?status=pending', ad)[1] if x['job']['id'] == job_id]
     expect('báo xấu đang chờ của tin đó đã được đóng', not pending, len(pending))
     mine = [j for j in call('GET', '/api/employer/jobs', em)[1] if j['job']['id'] == job_id]
-    expect('nhà tuyển dụng vẫn thấy tin để sửa và gửi lại', mine and mine[0]['job']['status'] == 'rejected')
+    expect('nhà tuyển dụng thấy tin đã đóng', mine and mine[0]['job']['status'] == 'closed')
+    status, v = call('PUT', '/api/employer/jobs/%d' % job_id, em, {'title': 'Sửa lại sau khi bị gỡ'})
+    expect('tin bị gỡ không sửa được để gửi lại', status == 400, status)
 
 finally:
     if job_id:

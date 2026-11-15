@@ -2,7 +2,7 @@
 
 #### Sơ đồ lớp
 
-identity-service quản lý tài khoản, hồ sơ ba vai trò, mã OTP, phiên đăng nhập (refresh token), danh mục thành phố, kỹ năng và bản nháp CV trực tuyến. Các lớp thực thể JPA nằm trong gói `user` và `auth`. Bản nháp CV truy cập bằng SQL thuần qua lớp `CvDrafts`. Sơ đồ chia làm hai hình: hình thứ nhất cho tài khoản và hồ sơ, hình thứ hai cho xác thực và CV trực tuyến. Mỗi hồ sơ (sinh viên, doanh nghiệp, quản trị viên) dùng chung khóa chính với tài khoản `User` (quan hệ 1-1). Các cột tham chiếu tài khoản trong `EmailOtp`, `RefreshToken` được ánh xạ thành thuộc tính `userId` kiểu `Long`, không dùng quan hệ JPA.
+identity-service quản lý tài khoản, hồ sơ ba vai trò, mã OTP, phiên đăng nhập (refresh token), danh mục thành phố, kỹ năng, bản nháp CV trực tuyến và việc xóa tài khoản (gói `account`: `AccountDeletionService`, `AccountBlockers` hỏi review-service và recruitment-service xem còn việc dang dở không, `DeletedAccounts` lưu mã băm để chặn đăng ký lại 90 ngày). Các lớp thực thể JPA nằm trong gói `user` và `auth`. Bản nháp CV truy cập bằng SQL thuần qua lớp `CvDrafts`. Sơ đồ chia làm hai hình: hình thứ nhất cho tài khoản và hồ sơ, hình thứ hai cho xác thực và CV trực tuyến. Mỗi hồ sơ (sinh viên, doanh nghiệp, quản trị viên) dùng chung khóa chính với tài khoản `User` (quan hệ 1-1). Các cột tham chiếu tài khoản trong `EmailOtp`, `RefreshToken` được ánh xạ thành thuộc tính `userId` kiểu `Long`, không dùng quan hệ JPA.
 
 ![Sơ đồ lớp của identity-service: tài khoản và hồ sơ](hinh/class-identity-1)
 
@@ -30,8 +30,11 @@ identity-service quản lý tài khoản, hồ sơ ba vai trò, mã OTP, phiên 
 | 14 | avatar_key | varchar(255) | Khóa file ảnh đại diện trong kho lưu file. NULL là dùng hình có sẵn |
 | 15 | avatar_type | varchar(30) | Kiểu ảnh: image/jpeg, image/png hoặc image/webp |
 | 16 | default_avatar | smallint | Số thứ tự hình có sẵn gán ngẫu nhiên lúc đăng ký |
-| 17 | created_at | timestamptz | NOT NULL, mặc định now() |
-| 18 | updated_at | timestamptz | NOT NULL, mặc định now(), tự cập nhật bằng trigger (không ánh xạ trong lớp User) |
+| 17 | terms_accepted_at | timestamptz | Lúc đồng ý Điều khoản sử dụng và Chính sách bảo mật khi đăng ký (tài khoản cũ để trống) |
+| 18 | terms_version | varchar(20) | Phiên bản văn bản đã đồng ý |
+| 19 | deleted_at | timestamptz | Lúc tài khoản bị xóa (ẩn danh). Khác NULL là tài khoản đã xóa, không đăng nhập, không mở khóa được |
+| 20 | created_at | timestamptz | NOT NULL, mặc định now() |
+| 21 | updated_at | timestamptz | NOT NULL, mặc định now(), tự cập nhật bằng trigger (không ánh xạ trong lớp User) |
 
 Bảng: Đặc tả thực thể User
 
@@ -48,16 +51,18 @@ Ghi chú: ràng buộc UNIQUE (id, role) (uq_users_id_role) để các bảng h�
 | 3 | full_name | varchar(100) | NOT NULL |
 | 4 | phone | varchar(20) | Chỉ để nhà tuyển dụng liên hệ |
 | 5 | date_of_birth | date | |
-| 6 | school | varchar(200) | |
-| 7 | major | varchar(150) | Ngành học |
-| 8 | study_year | smallint | CHECK từ 1 đến 7 |
+| 6 | school | varchar(200) | Bắt buộc với loại student và graduate, loại free để trống |
+| 7 | major | varchar(150) | Ngành học (loại graduate là ngành đã học), loại free để trống |
+| 8 | study_year | smallint | CHECK từ 1 đến 7, chỉ loại student |
 | 9 | city | varchar(100) | Khóa ngoại tới cities(name), ON UPDATE CASCADE |
 | 10 | bio | text | Giới thiệu bản thân |
 | 11 | cv_url | varchar(500) | Khóa file CV hiện tại trong kho lưu file |
 | 12 | cv_file_name | varchar(255) | Tên file CV để hiển thị |
 | 13 | cv_uploaded_at | timestamptz | Thời điểm tải CV |
-| 14 | searchable | boolean | NOT NULL, mặc định TRUE. Cho phép nhà tuyển dụng tìm thấy hồ sơ |
-| 15 | created_at, updated_at | timestamptz | NOT NULL, mặc định now(). Updated_at tự cập nhật bằng trigger |
+| 14 | profile_kind | varchar(10) | Loại hồ sơ: student (email trường .edu.vn, .udn.vn, suy ra từ email), graduate (đã tốt nghiệp), free (tự do). Hai loại sau do người dùng tự chọn |
+| 15 | graduation_year | smallint | Năm tốt nghiệp, chỉ dùng cho loại graduate |
+| 16 | searchable | boolean | NOT NULL, mặc định TRUE. Cho phép nhà tuyển dụng tìm thấy hồ sơ |
+| 17 | created_at, updated_at | timestamptz | NOT NULL, mặc định now(). Updated_at tự cập nhật bằng trigger |
 
 Bảng: Đặc tả thực thể StudentProfile
 
@@ -156,7 +161,7 @@ Ghi chú: đây là bản sao của danh mục do recruitment-service quản lý
 |---|---|---|---|
 | 1 | id | bigint | Khóa chính, tự sinh |
 | 2 | user_id | bigint | NOT NULL, khóa ngoại tới users(id), ON DELETE CASCADE |
-| 3 | purpose | otp_purpose | NOT NULL. Verify_email, reset_password |
+| 3 | purpose | otp_purpose | NOT NULL. Verify_email, reset_password, delete_account |
 | 4 | code_hash | varchar(255) | NOT NULL. Mã OTP băm bằng BCrypt |
 | 5 | expires_at | timestamptz | NOT NULL. CHECK expires_at > created_at |
 | 6 | attempts | smallint | NOT NULL, mặc định 0. CHECK từ 0 đến 5 |
@@ -199,6 +204,17 @@ Bảng: Đặc tả bảng cv_drafts
 
 <!-- NGUON: backend/identity-service/.../cvbuilder/CvDrafts.java, CvContent.java; backend/init-scripts/microservice/29_tao_cv.sql -->
 
+##### Bảng account_deletion_requests và deleted_accounts
+
+| Bảng | Cột chính | Ghi chú |
+|---|---|---|
+| account_deletion_requests | id, user_id, reason (varchar 500), status, admin_note, created_at, decided_at, decided_by, done_at | Mỗi lần xóa ghi một dòng trạng thái done kèm lý do người dùng nhập. Truy cập bằng entity `DeletionRequest` |
+| deleted_accounts | id, email_hash (char 64), phone_hash (char 64), deleted_at | Mã băm SHA-256 của email và số điện thoại (số chuẩn hóa 0... và +84... như nhau), chặn đăng ký lại 90 ngày. Entity `DeletedAccount` |
+
+Bảng: Đặc tả bảng xóa tài khoản
+
+<!-- NGUON: backend/identity-service/.../account/DeletionRequest.java, DeletedAccount.java, DeletedAccounts.java, AccountDeletionService.java; backend/init-scripts/microservice/41_xoa_tai_khoan.sql -->
+
 ##### Các kiểu liệt kê
 
 | Kiểu | Giá trị |
@@ -207,7 +223,7 @@ Bảng: Đặc tả bảng cv_drafts
 | UserStatus (user_status) | unverified, active, locked |
 | VerificationStatus (verification_status) | pending, verified, rejected |
 | WorkShift (work_shift) | morning, afternoon, evening, night |
-| OtpPurpose (otp_purpose) | verify_email, reset_password |
+| OtpPurpose (otp_purpose) | verify_email, reset_password, delete_account |
 
 Bảng: Các kiểu liệt kê của identity-service
 

@@ -193,3 +193,8 @@
 .dark .leaflet-popup-content a {
   color: var(--color-brand-700);
 }
+
+/* Khi in (báo cáo, hóa đơn...): nền trang trắng, không in màu nền xám của web */
+@media print {
+  html, body { background: #fff !important; }
+}

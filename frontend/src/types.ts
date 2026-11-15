@@ -86,6 +86,13 @@ export interface Job {
   freePost: boolean
   // Tin yêu cầu ứng viên có file CV; false là việc không cần CV
   cvRequired: boolean
+  // Số giờ mỗi ca, số buổi mỗi tuần (từ, đến); tin cũ để trống
+  hoursPerShift: number | null
+  daysMin: number | null
+  daysMax: number | null
+  // Ước tính thu nhập mỗi tuần (đồng), null khi trả lương theo tháng hoặc thiếu số liệu
+  weeklyMin: number | null
+  weeklyMax: number | null
 }
 
 /** Một trang kết quả tìm việc. total: tổng số tin khớp trên mọi trang; page bắt đầu từ 1. */
@@ -207,9 +214,14 @@ export interface JobInvite {
 }
 
 /** Một sinh viên trong mục Tìm ứng viên. score: mức phù hợp với tin đang chọn (null khi không chọn tin) */
+export type ProfileKind = 'student' | 'graduate' | 'free'
+
 export interface CandidateCard {
   studentId: number
   schoolVerified: boolean
+  // student (email trường), graduate (đã tốt nghiệp), free (tự do); null khi chưa chọn
+  profileKind: ProfileKind | null
+  graduationYear: number | null
   fullName: string
   school: string | null
   major: string | null
@@ -238,6 +250,9 @@ export interface CandidateSearch {
 export interface CandidateDetail {
   studentId: number
   schoolVerified: boolean
+  // student (email trường), graduate (đã tốt nghiệp), free (tự do); null khi chưa chọn
+  profileKind: ProfileKind | null
+  graduationYear: number | null
   fullName: string
   email: string | null
   phone: string | null
@@ -310,6 +325,9 @@ export interface StudentProfile {
   searchable: boolean
   // Đăng ký bằng email trường (.edu.vn): được gắn huy hiệu Sinh viên
   schoolVerified: boolean
+  // student (email trường), graduate (đã tốt nghiệp), free (tự do); null khi chưa chọn
+  profileKind: ProfileKind | null
+  graduationYear: number | null
 }
 
 // Bảng giá đăng tin; freePostAvailable: tài khoản còn lượt đăng tin thường miễn phí
@@ -321,13 +339,12 @@ export interface Pricing {
 }
 
 /**
- * Quy tắc tính phí: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh vượt mức miễn phí.
- * freeImageBytes: dung lượng ảnh miễn phí, vượt thì tính imagePricePerMb mỗi MB (làm tròn lên).
+ * Quy tắc tính phí: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh.
+ * imagePricePerMb: giá mỗi MB ảnh, làm tròn lên theo từng ảnh (ảnh dưới 1 MB tính 1 MB). Không đăng ảnh thì không tính.
  */
 export interface FeeRules {
   maxDays: number
   freePostMaxDays: number
-  freeImageBytes: number
   imagePricePerMb: number
   maxImages: number
   maxImageBytes: number
@@ -366,6 +383,9 @@ export interface MyJob {
 export interface Applicant {
   id: number
   schoolVerified: boolean
+  // student (email trường), graduate (đã tốt nghiệp), free (tự do); null khi chưa chọn
+  profileKind: ProfileKind | null
+  graduationYear: number | null
   status: ApplicationStatus
   message: string | null
   feedback: string | null
@@ -432,7 +452,8 @@ export interface AdminDashboard {
   applications: number
   pendingJobs: Job[]
   applicationsByCategory: { name: string; count: number }[]
-  companiesToVerify: Company[]
+  // Kèm mã số thuế (hoặc CCCD) và email đăng nhập, chỉ quản trị viên nhận được
+  companiesToVerify: { company: Company; taxCode: string | null; loginEmail: string | null }[]
   awaitingPaymentJobs: number
   // Số giao dịch đã thanh toán và tổng tiền thu được (đồng); null khi dịch vụ thanh toán tạm ngừng
   paidPayments: number | null
@@ -523,6 +544,8 @@ export interface JobReport {
   reporterName: string
   reporterEmail: string | null
   reportsOnJob: number
+  // Số ảnh minh chứng sinh viên gửi kèm
+  images: number
 }
 
 /** Một góp ý của nhà tuyển dụng gửi quản trị viên. suggestedName: tên ngành nghề / địa điểm đề xuất. */
@@ -580,7 +603,7 @@ export interface Review {
   // Phản hồi công khai của người bị đánh giá
   reply: string | null
   repliedAt: string | null
-  // Đánh giá hiện ngay khi nhà tuyển dụng gửi nên published luôn là true (publishAt giữ lại cho dữ liệu cũ)
+  // Đã công bố: cả hai bên cùng đánh giá xong, hoặc hết hạn đánh giá. Chưa công bố thì publishAt là lúc sẽ tự hiện
   published: boolean
   publishAt: string | null
   // Đã bị quản trị viên gỡ
@@ -610,7 +633,7 @@ export interface ReviewSummary {
 
 /**
  * Một lần làm việc chưa được mình đánh giá: đơn ứng tuyển đã được nhận (application) hoặc lần chốt ứng viên (pick).
- * ready: nhà tuyển dụng đã xác nhận làm xong, hai bên đánh giá được.
+ * Hai bên cùng bấm "Đã làm xong" (một bên bấm thì bên kia có 7 ngày, quá hạn tự tính) rồi có 7 ngày để đánh giá.
  */
 export interface ReviewEngagement {
   kind: 'application' | 'pick'
@@ -621,12 +644,14 @@ export interface ReviewEngagement {
   since: string
   // Đánh giá được ngay (đã làm xong, còn hạn)
   ready: boolean
-  // Nhà tuyển dụng đã bấm xác nhận làm xong
+  // Mình đã bấm "Đã làm xong"
   confirmed: boolean
-  // Lúc làm xong; chưa tới thì là ngày tự coi là làm xong nếu nhà tuyển dụng không xác nhận
-  doneAt: string
-  // Hạn cuối để đánh giá
-  deadline: string
+  // Bên kia đã bấm "Đã làm xong"
+  partnerConfirmed: boolean
+  // Lúc làm xong; mới một bên bấm thì là lúc bên kia hết hạn bấm theo; chưa ai bấm thì null
+  doneAt: string | null
+  // Hạn cuối để đánh giá (null khi chưa ai bấm)
+  deadline: string | null
   // Bên kia đã đánh giá (chưa cho xem nội dung)
   partnerReviewed: boolean
 }
@@ -787,4 +812,35 @@ export interface ServiceRatingSummary {
 export interface ServiceRatingOverview {
   summary: ServiceRatingSummary[]
   items: ServiceRatingRow[]
+}
+
+/** Yêu cầu xóa tài khoản của chính mình. */
+export interface DeletionRequest {
+  id: number
+  reason: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'done'
+  adminNote: string | null
+  createdAt: string
+  decidedAt: string | null
+}
+
+/** Trang "Xóa tài khoản": yêu cầu gần nhất và các lý do đang chặn việc xóa. */
+export interface DeletionStatus {
+  request: DeletionRequest | null
+  blockers: string[]
+}
+
+/** Một yêu cầu xóa tài khoản ở trang của quản trị viên. */
+export interface DeletionRequestRow {
+  id: number
+  userId: number
+  role: 'student' | 'employer' | null
+  name: string | null
+  email: string | null
+  reason: string
+  status: DeletionRequest['status']
+  adminNote: string | null
+  createdAt: string
+  decidedAt: string | null
+  blockers: string[]
 }

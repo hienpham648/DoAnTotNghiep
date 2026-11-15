@@ -31,15 +31,15 @@ public class NotificationMailer {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationMailer.class);
 
-    /** Các loại thông báo có gửi email: kết quả ứng tuyển, việc cần người dùng làm tiếp, kết quả kiểm duyệt, thanh toán. */
+    /** Các loại thông báo có gửi email: kết quả ứng tuyển, việc cần người dùng làm tiếp, kết quả kiểm duyệt, tin chờ thanh toán. */
     static final Set<String> IMPORTANT = Set.of(
             // sinh viên
-            "application_accepted", "application_rejected", "job_invited", "picked", "work_confirmed", "post_approved", "post_rejected",
-            // nhà tuyển dụng
-            "new_application", "job_approved", "job_rejected", "job_awaiting_payment", "job_removed", "payment_success",
+            "application_accepted", "application_rejected", "job_invited",
+            // nhà tuyển dụng (hồ sơ mới và thanh toán thành công chỉ báo ở cái chuông)
+            "job_approved", "job_rejected", "job_awaiting_payment", "job_removed",
             "company_verified", "company_rejected",
             // cả hai
-            "account_unlocked", "work_self_confirmed", "work_disputed", "dispute_resolved");
+            "account_unlocked", "work_confirmed", "work_done");
 
     /** Sự kiện xảy ra lâu hơn khoảng này thì coi là sự kiện cũ được phát lại, không gửi email */
     private static final Duration FRESH = Duration.ofMinutes(10);

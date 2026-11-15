@@ -46,7 +46,8 @@ public class JobChanges {
         Map<String, String> before = json.readValue(job.getPreviousVersion(), MAP);
         List<Change> changes = new ArrayList<>();
         fields(job).forEach((field, now) -> {
-            String old = before.get(field);
+            // Bản chụp cũ chưa có mục mới thì coi như trống
+            String old = before.getOrDefault(field, "");
             if (!Objects.equals(old, now)) {
                 changes.add(new Change(field, old, now));
             }
@@ -75,6 +76,8 @@ public class JobChanges {
         m.put("requirements", j.getRequirements() == null ? "" : j.getRequirements());
         m.put("benefits", j.getBenefits() == null ? "" : j.getBenefits());
         m.put("targetMajors", j.getTargetMajors() == null ? "" : j.getTargetMajors());
+        m.put("hoursPerShift", j.getHoursPerShift() == null ? "" : String.valueOf(j.getHoursPerShift()));
+        m.put("daysPerWeek", j.getDaysMin() == null ? "" : j.getDaysMin() + "-" + j.getDaysMax());
         return m;
     }
 }

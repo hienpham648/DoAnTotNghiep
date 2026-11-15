@@ -8,6 +8,7 @@ import { JOB_TIER } from '../lib/labels'
 import type { PaymentInfo } from '../types'
 import { ServiceRatingBox } from './ServiceRating'
 import { ErrorBox, Loading } from './ui'
+import { LegalLink } from '../pages/public/LegalPage'
 
 // Hỏi server mỗi 4 giây xem tiền đã về chưa
 const POLL_MS = 4000
@@ -164,6 +165,10 @@ export default function PaymentDialog({ jobId, candidatePass, paymentId, onClose
             </dl>
             <p className="text-xs text-slate-500">
               Nếu tự nhập tay, hãy nhập đúng số tiền và nội dung chuyển khoản để hệ thống nhận ra giao dịch.
+            </p>
+            <p className="text-xs text-slate-600">
+              Thanh toán là bạn đồng ý <b>phí không được hoàn lại</b>, kể cả khi tin bị đóng do vi phạm hoặc bạn tự đóng tin sớm.{' '}
+              <LegalLink doc="terms" focus="khong-hoan-phi" className="text-brand-700 underline">Xem điều khoản</LegalLink>
             </p>
             {payment.checkoutUrl && (
               <a href={payment.checkoutUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">

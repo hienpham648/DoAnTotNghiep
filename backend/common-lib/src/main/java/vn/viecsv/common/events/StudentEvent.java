@@ -15,7 +15,8 @@ import java.util.List;
 public record StudentEvent(Long userId, String email, String fullName, String phone, LocalDate dateOfBirth,
                            String school, String major, String city, Integer studyYear, String bio,
                            String cvKey, String cvFileName, Instant cvUploadedAt,
-                           List<String> skills, List<Slot> availability, Boolean searchable) {
+                           List<String> skills, List<Slot> availability, Boolean searchable,
+                           String profileKind, Integer graduationYear) {
 
     /** Một ca rảnh: day 1 = Thứ Hai ... 7 = Chủ nhật; shift: morning, afternoon, evening, night. */
     public record Slot(int day, String shift) {

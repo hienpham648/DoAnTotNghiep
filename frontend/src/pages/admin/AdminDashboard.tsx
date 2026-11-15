@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, ExternalLink } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorBox, Loading, PageHeader, StatStrip } from '../../components/ui'
@@ -6,43 +6,127 @@ import { errorMessage } from '../../lib/api'
 import { adminApi } from '../../lib/endpoints'
 import { formatDate, formatMoney } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
-import type { Company } from '../../types'
+import type { AdminDashboard } from '../../types'
 
-// UC25: xác minh hoặc từ chối nhà tuyển dụng (từ chối phải có lý do)
-function VerifyRow({ company, onDone }: { company: Company; onDone: () => void }) {
+// UC25: xác minh hoặc từ chối nhà tuyển dụng (từ chối phải có lý do).
+// Hiện đủ thông tin cần đối chiếu, quan trọng nhất là mã số thuế hoặc số CCCD của chủ cửa hàng.
+type ToVerify = AdminDashboard['companiesToVerify'][number]
+
+/** Mã 10 số hoặc 10 số kèm -3 số chi nhánh là mã số thuế, 12 số là CCCD. */
+function idKind(code: string | null) {
+  const s = (code ?? '').trim()
+  if (/^\d{12}$/.test(s)) return 'cccd'
+  if (/^\d{10}(-\d{3})?$/.test(s)) return 'mst'
+  return 'other'
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="break-words text-sm text-slate-900">{children || <span className="text-slate-400">Chưa có</span>}</dd>
+    </div>
+  )
+}
+
+function VerifyRow({ item, onDone }: { item: ToVerify; onDone: () => void }) {
+  const { company, taxCode, loginEmail } = item
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [open, setOpen] = useState(false)
+  const kind = idKind(taxCode)
 
-  async function run(action: () => Promise<unknown>) {
+  // Lệnh đi tới identity-service, còn danh sách này đọc từ bản sao ở recruitment-service, cập nhật qua Kafka
+  // sau khoảng một hai giây. Vì vậy báo kết quả ngay tại dòng, chờ một lúc rồi mới tải lại danh sách.
+  const [done, setDone] = useState<'verified' | 'rejected' | null>(null)
+
+  async function run(result: 'verified' | 'rejected', action: () => Promise<unknown>) {
     setError('')
     setBusy(true)
     try {
       await action()
-      onDone()
+      setDone(result)
+      setTimeout(onDone, 2500)
     } catch (err) {
       setError(errorMessage(err))
       setBusy(false)
     }
   }
 
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(taxCode ?? '')
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch { /* trình duyệt không cho chép thì thôi */ }
+  }
+
+  if (done) {
+    return (
+      <li className="flex items-center gap-2 px-5 py-3 text-sm">
+        <Check className={`h-4 w-4 shrink-0 ${done === 'verified' ? 'text-emerald-600' : 'text-red-600'}`} />
+        <span><b>{company.name}</b> {done === 'verified' ? 'đã được xác minh.' : 'đã bị từ chối.'}</span>
+      </li>
+    )
+  }
+
   return (
-    <li className="px-5 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <li>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left hover:bg-slate-50"
+      >
+        <span className="font-semibold text-slate-900">{company.name}</span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+      <div className="space-y-3 px-5 pb-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm text-slate-500">{[company.industry, company.size && `${company.size} nhân viên`].filter(Boolean).join(' · ')}</p>
+        <Link to={`/companies/${company.id}`} className="text-sm font-medium text-brand-700 hover:underline">Trang công ty</Link>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 border-brand-500 bg-slate-50 px-4 py-3">
         <div>
-          <Link to={`/companies/${company.id}`} className="font-medium text-slate-900 hover:text-brand-700">{company.name}</Link>
-          <p className="text-sm text-slate-500">{[company.address, company.city].filter(Boolean).join(', ') || 'Chưa có địa chỉ'}</p>
+          <p className="text-xs text-slate-500">{kind === 'cccd' ? 'Số CCCD của chủ cửa hàng' : 'Mã số thuế'}</p>
+          <p className="font-mono text-lg font-bold tracking-wider text-slate-900">{taxCode || 'Chưa có'}</p>
         </div>
-        {!rejecting && (
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void run(() => adminApi.verifyCompany(company.id))}>Xác minh</button>
-            <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => setRejecting(true)}>Từ chối</button>
+        {taxCode && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void copy()} className="btn btn-outline btn-sm">
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Đã chép' : 'Chép'}
+            </button>
+            {kind === 'mst' && (
+              <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                <ExternalLink className="h-4 w-4" />Tra cứu mã số thuế
+              </a>
+            )}
           </div>
         )}
       </div>
-      {rejecting && (
-        <div className="mt-3 flex flex-wrap gap-2">
+
+      <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+        <Field label="Người phụ trách">{company.contactName}</Field>
+        <Field label="Số điện thoại">{company.phone}</Field>
+        <Field label="Email liên hệ">{company.contactEmail}</Field>
+        <Field label="Email đăng nhập">{loginEmail}</Field>
+        <Field label="Địa chỉ">{[company.address, company.city].filter(Boolean).join(', ')}</Field>
+        <Field label="Website">{company.website}</Field>
+      </dl>
+      {company.description && <p className="line-clamp-3 text-sm text-slate-600">{company.description}</p>}
+
+      {!rejecting ? (
+        <div className="flex gap-2">
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void run('verified', () => adminApi.verifyCompany(company.id))}>Xác minh</button>
+          <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => setRejecting(true)}>Từ chối</button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
           <input
             id={`vr-${company.id}`}
             aria-label="Lý do từ chối"
@@ -50,15 +134,17 @@ function VerifyRow({ company, onDone }: { company: Company; onDone: () => void }
             maxLength={500}
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder="Lý do, ví dụ: không cung cấp mã số thuế"
+            placeholder="Lý do, ví dụ: mã số thuế không khớp tên doanh nghiệp"
           />
-          <button type="button" className="btn btn-danger btn-sm" disabled={busy || !reason.trim()} onClick={() => void run(() => adminApi.rejectCompany(company.id, reason.trim()))}>
+          <button type="button" className="btn btn-danger btn-sm" disabled={busy || !reason.trim()} onClick={() => void run('rejected', () => adminApi.rejectCompany(company.id, reason.trim()))}>
             Xác nhận từ chối
           </button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setRejecting(false)}>Hủy</button>
         </div>
       )}
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      </div>
+      )}
     </li>
   )
 }
@@ -124,7 +210,7 @@ export default function AdminDashboard() {
           <Panel title="Nhà tuyển dụng chờ xác minh" count={d.companiesToVerify.length}>
             {d.companiesToVerify.length ? (
               <ul className="divide-y divide-slate-100">
-                {d.companiesToVerify.map(c => <VerifyRow key={c.id} company={c} onDone={dash.reload} />)}
+                {d.companiesToVerify.map(c => <VerifyRow key={c.company.id} item={c} onDone={dash.reload} />)}
               </ul>
             ) : (
               <p className="px-5 pb-5 text-sm text-slate-500">Không có nhà tuyển dụng nào chờ xác minh.</p>

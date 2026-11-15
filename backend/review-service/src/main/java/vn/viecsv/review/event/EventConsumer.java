@@ -66,7 +66,7 @@ public class EventConsumer {
             return;
         }
         works.save(new Work(Work.APPLICATION, e.applicationId(), company(e.companyId(), e.companyName()),
-                student(e.studentId(), e.studentName()), e.context(), e.since(), Instant.now()));
+                student(e.studentId(), e.studentName()), e.context(), e.since(), Instant.now(), e.employmentType()));
     }
 
     /** Bản sao sinh viên; chưa có (sự kiện hồ sơ chưa tới) thì tạo bằng tên đang biết. */

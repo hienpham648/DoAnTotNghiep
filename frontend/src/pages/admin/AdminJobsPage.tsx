@@ -123,7 +123,7 @@ function ReviewCard({ review, onDone }: { review: ReviewJob; onDone: () => void 
                 </button>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => { setRemoving(false); setReason('') }}>Hủy</button>
               </div>
-              <p className="text-xs text-slate-500">Tin sẽ không còn hiển thị. Nhà tuyển dụng nhận lý do và có thể sửa tin rồi gửi duyệt lại.</p>
+              <p className="text-xs text-slate-500">Tin bị đóng hẳn, nhà tuyển dụng nhận lý do. Phí đã thanh toán không được hoàn lại.</p>
             </div>
           ) : (
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setRemoving(true)}>Gỡ tin</button>

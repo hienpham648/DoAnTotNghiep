@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.common.web.Paging;
 import vn.viecsv.recruitment.admin.AdminDtos.CategoryCount;
+import vn.viecsv.recruitment.admin.AdminDtos.CompanyToVerify;
 import vn.viecsv.recruitment.admin.AdminDtos.Dashboard;
 import vn.viecsv.recruitment.admin.AdminDtos.ReviewJob;
 import vn.viecsv.recruitment.job.ApplicationRepository;
@@ -78,10 +79,10 @@ public class AdminService {
         List<CategoryCount> byCategory = applications.countByCategory(ApplicationStatus.cancelled).stream()
                 .map(r -> new CategoryCount((String) r[0], (Long) r[1]))
                 .toList();
-        List<CompanyInfo> toVerify = companies.findAll().stream()
+        List<CompanyToVerify> toVerify = companies.findAll().stream()
                 // Hồ sơ còn thiếu thông tin thì chưa đưa vào danh sách chờ quản trị viên duyệt
                 .filter(c -> c.getVerificationStatus() == VerificationStatus.pending && c.isProfileComplete())
-                .map(CompanyInfo::from)
+                .map(c -> new CompanyToVerify(CompanyInfo.from(c), c.getTaxCode(), c.getEmail()))
                 .toList();
         return new Dashboard(
                 students.count(),

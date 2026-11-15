@@ -95,6 +95,10 @@ print('1. Sinh viên đánh giá nhà tuyển dụng (ý 4)')
 COMPANY, STUDENT_A, STUDENT_B = 1109, 1027, 1028
 APP_A, APP_B = 10111, 10117
 sql("delete from review.reviews where work_id in (1027, 1028) and direction = 'to_employer'")
+# Hai bên cùng đã bấm "Đã làm xong" hôm nay (luồng từ 13/11/2026), chạy xong trả mốc như cũ
+OLD_DONE = sql("select string_agg(id || '|' || coalesce(employer_done_at::text, '') || '|' || coalesce(student_done_at::text, ''), ';') "
+               "from review.works where id in (1027, 1028)")
+sql("update review.works set employer_done_at = now(), student_done_at = now() where id in (1027, 1028)")
 sa, sb, em = token(STUDENT_A, 'student'), token(STUDENT_B, 'student'), token(COMPANY, 'employer')
 s, b = call('GET', '/api/student/reviews', sa)
 pend = [p for p in b['pending'] if p['id'] == APP_A]
@@ -119,6 +123,11 @@ s, v = call('POST', '/api/student/reviews', token(1001, 'student'), body(APP_A, 
 expect('sinh viên khác không đánh giá hộ được', s == 404, s)
 
 print('1b. Trang công ty và phản hồi, báo cáo')
+# Nhà tuyển dụng chưa đánh giá lại nên đánh giá của sinh viên còn ẩn. Lùi mốc cho hết hạn đánh giá để đánh giá hiện ra
+s, b = call('GET', '/api/employer/reviews', em)
+expect('đánh giá của sinh viên còn ẩn khi nhà tuyển dụng chưa đánh giá lại',
+       all(r['id'] not in (review_a, review_b) for r in b['received']['items']))
+sql("update review.works set employer_done_at = now() - interval '15 days', student_done_at = now() - interval '15 days' where id in (1027, 1028)")
 s, c = call('GET', '/api/companies/%d/reviews' % COMPANY)
 expect('trang công ty công khai có đánh giá', s == 200 and c['count'] >= 2, (s, c.get('count')))
 expect('không hiện tên sinh viên viết', all(r['authorName'] is None for r in c['items']))
@@ -142,6 +151,10 @@ expect('quản trị viên thấy báo cáo của nhà tuyển dụng', s == 200
 s, v = call('POST', '/api/admin/reviews/%d/keep' % review_b, ad, {'reason': 'Đã xem minh chứng.'})
 expect('quản trị viên giữ lại đánh giá', s == 200 and v.get('reportState') == 'kept', (s, v))
 sql("delete from review.reviews where id in (%s, %s)" % (review_a, review_b))
+for part in OLD_DONE.split(';'):
+    wid, e_done, s_done = part.split('|')
+    sql("update review.works set employer_done_at = %s, student_done_at = %s where id = %s" % (
+        "'%s'" % e_done if e_done else 'null', "'%s'" % s_done if s_done else 'null', wid))
 sql("delete from notification.notifications where created_at > now() - interval '15 minutes' and type like 'review%'")
 
 # ---------------------------------------------------------------- 2. Đánh giá dịch vụ
@@ -194,7 +207,7 @@ cats = call('GET', '/api/categories')[1]
 major = sql("select major from identity.student_profiles where user_id = 1019")
 job_body = lambda days, tier, majors: {
     'title': 'Tin thử phí theo ngày', 'categoryId': cats[0]['id'], 'city': 'Hà Nội', 'address': '12 Phố Thử Nghiệm',
-    'salaryMin': 25000, 'salaryMax': 30000, 'salaryUnit': 'hour', 'employmentType': 'part_time', 'tier': tier,
+    'salaryMin': 25000, 'salaryMax': 30000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5, 'employmentType': 'part_time', 'tier': tier,
     'cvRequired': False, 'shifts': ['evening'], 'slots': 2, 'deadline': (date.today() + timedelta(days=days)).isoformat(),
     'description': 'Tin tạo để kiểm thử cách tính phí.', 'requirements': '', 'benefits': '', 'latitude': None,
     'longitude': None, 'targetMajors': majors}

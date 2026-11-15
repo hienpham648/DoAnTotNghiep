@@ -203,7 +203,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-start gap-1">
                         <Badge tone={s.tone}>{s.label}</Badge>
-                        {u.chatLocked && <Badge tone="red">Khóa tin nhắn</Badge>}
+                        {u.status === 'locked' && u.chatLocked && <Badge tone="red">Khóa tin nhắn</Badge>}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -212,7 +212,7 @@ export default function AdminUsersPage() {
                           {/* Người dùng chỉ nhắn được với quản trị viên khi tài khoản đang bị khóa (trang giải trình),
                               nên hai nút này chỉ hiện với tài khoản bị khóa; đang khóa tin nhắn thì vẫn hiện để mở lại */}
                           {u.status === 'locked' && <MessageButton userId={u.id} />}
-                          {(u.status === 'locked' || u.chatLocked) && <ChatLockCell user={u} onDone={users.reload} />}
+                          {u.status === 'locked' && <ChatLockCell user={u} onDone={users.reload} />}
                           <LockCell user={u} onDone={users.reload} />
                         </div>
                       )}

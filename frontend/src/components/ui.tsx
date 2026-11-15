@@ -21,16 +21,34 @@ export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   )
 }
 
-/** Huy hiệu "Sinh viên": tài khoản đăng ký và xác thực bằng email trường (đuôi .edu.vn). */
-export function SchoolBadge() {
+/**
+ * Huy hiệu loại tài khoản: Sinh viên (đăng ký bằng email trường .edu.vn), Đã tốt nghiệp hoặc Tự do
+ * (email cá nhân, người dùng tự chọn). Chưa chọn thì không có huy hiệu.
+ */
+export function KindBadge({ kind }: { kind: 'student' | 'graduate' | 'free' | null | undefined }) {
+  if (!kind) return null
+  const meta = {
+    student: { label: 'Sinh viên', title: 'Đăng ký bằng email trường', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+    graduate: { label: 'Đã tốt nghiệp', title: 'Đã tốt nghiệp một trường đại học hoặc cao đẳng', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
+    free: { label: 'Tự do', title: 'Người tìm việc tự do, không thuộc trường nào', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
+  }[kind]
   return (
     <span
-      title="Đăng ký bằng email trường (.edu.vn)"
-      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200"
+      title={meta.title}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${meta.cls}`}
     >
-      <BadgeCheck className="h-3.5 w-3.5" />Sinh viên
+      <BadgeCheck className="h-3.5 w-3.5" />{meta.label}
     </span>
   )
+}
+
+/** Dòng học vấn ngắn gọn theo loại tài khoản (sinh viên: ngành, năm, trường; đã tốt nghiệp: trường, năm tốt nghiệp). */
+export function educationLine(p: { profileKind: string | null; major: string | null; studyYear: number | null; school: string | null; graduationYear: number | null }) {
+  if (p.profileKind === 'graduate') {
+    return [p.major, p.school, p.graduationYear ? `tốt nghiệp ${p.graduationYear}` : 'đã tốt nghiệp'].filter(Boolean).join(' · ')
+  }
+  if (p.profileKind === 'free') return 'Tự do'
+  return [p.major, p.studyYear ? `năm ${p.studyYear}` : null, p.school].filter(Boolean).join(' · ')
 }
 
 export function Chip({ children }: { children: ReactNode }) {

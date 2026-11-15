@@ -19,9 +19,10 @@ import vn.viecsv.review.user.Student;
  * hoặc lần chốt ứng viên (kind = pick, chức năng đã bỏ, chỉ còn dữ liệu cũ).
  * Lần làm việc mới do recruitment-service báo qua sự kiện recruitment.work khi nhà tuyển dụng nhận một hồ sơ.
  *
- * Làm xong: lúc nhà tuyển dụng xác nhận, chậm nhất là {@link #AUTO_DONE_AFTER} sau khi nhận (nhà tuyển dụng không
- * xác nhận thì tự coi là làm xong). Từ lúc làm xong, nhà tuyển dụng có {@link #REVIEW_WINDOW}
- * để đánh giá sinh viên.
+ * Làm xong: cả hai bên bấm "Đã làm xong", không giới hạn thời gian làm việc (việc làm lâu dài thì bấm khi nghỉ).
+ * Một bên bấm trước thì bên kia có {@link #CONFIRM_WAIT} để bấm theo, quá hạn thì tự coi như đã bấm (để một bên không
+ * chặn được việc đánh giá bằng cách không bấm). Từ lúc làm xong, hai bên có {@link #REVIEW_WINDOW} để đánh giá nhau.
+ * Cột employment_type (hình thức làm việc) còn giữ nhưng không dùng nữa.
  */
 @Entity
 @Table(name = "works")
@@ -30,10 +31,10 @@ public class Work {
     public static final String APPLICATION = "application";
     public static final String PICK = "pick";
 
-    /** Nhà tuyển dụng không xác nhận sau chừng này kể từ lúc nhận thì tự coi là đã làm xong. */
-    public static final Duration AUTO_DONE_AFTER = Duration.ofDays(14);
-    /** Hạn đánh giá tính từ lúc làm xong. */
-    public static final Duration REVIEW_WINDOW = Duration.ofDays(14);
+    /** Một bên đã xác nhận làm xong, bên kia không xác nhận sau chừng này thì tự coi như đã xác nhận. */
+    public static final Duration CONFIRM_WAIT = Duration.ofDays(7);
+    /** Hạn đánh giá tính từ lúc làm xong (cả hai bên đã xác nhận). */
+    public static final Duration REVIEW_WINDOW = Duration.ofDays(7);
 
     private static final String NOT_WORKED = "not_worked";
 
@@ -47,6 +48,10 @@ public class Work {
     /** Mã đơn ứng tuyển / mã lần chốt bên recruitment-service */
     @Column(name = "source_id", nullable = false)
     private Long sourceId;
+
+    /** Hình thức làm việc của tin lúc nhận: part_time hoặc seasonal (null ở lần làm việc cũ) */
+    @Column(name = "employment_type")
+    private String employmentType;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id")
@@ -67,8 +72,8 @@ public class Work {
     @Column(name = "employer_done_at")
     private Instant employerDoneAt;
 
-    /** Dữ liệu cũ: sinh viên tự xác nhận làm xong (chức năng đã bỏ ngày 30/10/2026) */
-    @Column(name = "student_done_at", updatable = false)
+    /** Lúc sinh viên bấm "Đã làm xong" */
+    @Column(name = "student_done_at")
     private Instant studentDoneAt;
 
     /** Dữ liệu cũ: kết luận tranh chấp "đã làm xong" (chức năng đã bỏ); not_worked thì không được đánh giá */
@@ -82,7 +87,8 @@ public class Work {
     }
 
     public Work(String kind, Long sourceId, Company company, Student student, String context, Instant since,
-                Instant now) {
+                Instant now, String employmentType) {
+        this.employmentType = employmentType;
         this.kind = kind;
         this.sourceId = sourceId;
         this.company = company;
@@ -92,28 +98,43 @@ public class Work {
         this.createdAt = now;
     }
 
-    public void confirmDone(Instant now) {
-        employerDoneAt = now;
-    }
-
-    /** Lúc tự coi là làm xong nếu nhà tuyển dụng không xác nhận. */
-    public Instant autoDoneAt() {
-        return since.plus(AUTO_DONE_AFTER);
-    }
-
-    /** Lúc làm xong: nhà tuyển dụng xác nhận (hoặc sinh viên tự xác nhận ở dữ liệu cũ), chậm nhất là autoDoneAt. */
-    public Instant doneAt() {
-        Instant done = autoDoneAt();
-        for (Instant t : new Instant[] {employerDoneAt, studentDoneAt}) {
-            if (t != null && t.isBefore(done)) {
-                done = t;
-            }
+    /** Nhà tuyển dụng (employer = true) hoặc sinh viên bấm "Đã làm xong". Bấm lại không đổi gì. */
+    public void confirmDone(boolean employer, Instant now) {
+        if (employer && employerDoneAt == null) {
+            employerDoneAt = now;
+        } else if (!employer && studentDoneAt == null) {
+            studentDoneAt = now;
         }
-        return done;
+    }
+
+    /** Bên này (employer = true là nhà tuyển dụng) đã bấm "Đã làm xong" chưa. */
+    public boolean confirmedBy(boolean employer) {
+        return (employer ? employerDoneAt : studentDoneAt) != null;
+    }
+
+    /** Lúc bên bấm trước bấm "Đã làm xong"; null khi chưa ai bấm. */
+    public Instant firstConfirmedAt() {
+        if (employerDoneAt == null) {
+            return studentDoneAt;
+        }
+        return studentDoneAt == null || employerDoneAt.isBefore(studentDoneAt) ? employerDoneAt : studentDoneAt;
+    }
+
+    /**
+     * Lúc làm xong: cả hai đã bấm thì là lúc bên sau bấm; mới một bên bấm thì là lúc bên kia hết hạn bấm theo
+     * (tự coi như đã bấm); chưa ai bấm thì null.
+     */
+    public Instant doneAt() {
+        if (employerDoneAt != null && studentDoneAt != null) {
+            return employerDoneAt.isAfter(studentDoneAt) ? employerDoneAt : studentDoneAt;
+        }
+        Instant first = firstConfirmedAt();
+        return first == null ? null : first.plus(CONFIRM_WAIT);
     }
 
     public boolean isDone(Instant now) {
-        return !now.isBefore(doneAt());
+        Instant done = doneAt();
+        return done != null && !now.isBefore(done);
     }
 
     /** Dữ liệu cũ: quản trị viên đã xác định sinh viên chưa đi làm, lần làm việc không được đánh giá. */
@@ -121,9 +142,10 @@ public class Work {
         return NOT_WORKED.equals(disputeResult);
     }
 
-    /** Hạn cuối để đánh giá: 14 ngày sau khi làm xong. */
+    /** Hạn cuối để đánh giá: 7 ngày sau khi làm xong; null khi chưa có ai bấm "Đã làm xong". */
     public Instant reviewDeadline() {
-        return doneAt().plus(REVIEW_WINDOW);
+        Instant done = doneAt();
+        return done == null ? null : done.plus(REVIEW_WINDOW);
     }
 
     public boolean isReviewOpen(Instant now) {
@@ -138,4 +160,5 @@ public class Work {
     public String getContext() { return context; }
     public Instant getSince() { return since; }
     public Instant getEmployerDoneAt() { return employerDoneAt; }
+    public Instant getStudentDoneAt() { return studentDoneAt; }
 }

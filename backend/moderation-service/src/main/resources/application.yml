@@ -14,6 +14,11 @@ spring:
       # Database không trả lời trong 5 giây thì báo lỗi ngay, không để yêu cầu treo
       connection-timeout: 5000
       maximum-pool-size: 6
+  servlet:
+    multipart:
+      # Ảnh minh chứng khi báo xấu: tối đa 3 ảnh, mỗi ảnh 5 MB (kiểm tra lại trong code)
+      max-file-size: 5MB
+      max-request-size: 17MB
   jpa:
     # Bảng do script trong thư mục backend/init-scripts/ tạo, Hibernate không tự sửa cấu trúc
     hibernate:
@@ -41,6 +46,9 @@ server:
   port: ${SERVER_PORT:8087}
 
 app:
+  storage:
+    # Kho lưu file dùng chung của các dịch vụ (ảnh minh chứng kèm báo xấu). Tương đối so với thư mục chạy dịch vụ.
+    dir: ${STORAGE_DIR:../uploads}
   jwt:
     # Khóa bí mật kiểm tra token, đặt trong backend/local.properties (app.jwt.secret), tối thiểu 32 ký tự
     secret: ${JWT_SECRET:}

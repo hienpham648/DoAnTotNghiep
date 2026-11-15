@@ -1,5 +1,6 @@
 package vn.viecsv.identity.auth;
 
+import vn.viecsv.identity.profile.ValidPhone;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -31,7 +32,8 @@ public final class AuthDtos {
 
             // Cùng quy tắc với số điện thoại trong hồ sơ sinh viên và hồ sơ doanh nghiệp
             @NotBlank(message = "Vui lòng nhập số điện thoại.")
-            @Pattern(regexp = "^[0-9 +().-]{8,20}$", message = "Số điện thoại không hợp lệ.")
+            @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự.")
+            @ValidPhone
             String phone,
 
             @NotBlank(message = "Vui lòng nhập mật khẩu.")

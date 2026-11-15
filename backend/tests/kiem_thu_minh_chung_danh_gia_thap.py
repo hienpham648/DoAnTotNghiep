@@ -84,9 +84,9 @@ def sql(statement):
 
 
 work_id, admin, other_employer, other_student = (int(x) for x in sys.argv[1:5])
-row = sql('select source_id, company_id, student_id, coalesce(employer_done_at::text, \'\') from review.works '
+row = sql('select source_id, company_id, student_id, coalesce(employer_done_at::text, \'\'), coalesce(student_done_at::text, \'\') from review.works '
           'where id = %d and kind = \'application\'' % work_id).split('|')
-app_id, employer, student, old_done = int(row[0]), int(row[1]), int(row[2]), row[3]
+app_id, employer, student, old_done, old_sdone = int(row[0]), int(row[1]), int(row[2]), row[3], row[4]
 em, st, ad = token(employer, 'employer'), token(student, 'student'), token(admin, 'admin')
 em2, st2 = token(other_employer, 'employer'), token(other_student, 'student')
 started = sql('select now()')
@@ -95,7 +95,8 @@ COMMENT = 'Bạn nghỉ hai ca liền không báo trước, quản lý ca gọi 
 body = {'applicationId': app_id, 'pickId': None, 'rating': 2, 'criterion1': 1, 'criterion2': 3, 'comment': COMMENT}
 review_id = None
 
-sql('update review.works set employer_done_at = now() where id = %d' % work_id)
+# Hai bên cùng đã bấm "Đã làm xong" (luồng từ 13/11/2026)
+sql('update review.works set employer_done_at = now(), student_done_at = now() where id = %d' % work_id)
 try:
     print('== Bắt buộc ảnh khi chấm thấp')
     s, v = call('POST', '/api/employer/reviews', em, body)
@@ -121,7 +122,7 @@ try:
 
     print('== Ai xem được ảnh')
     for label, tok, want in [('nhà tuyển dụng viết', em, 200), ('sinh viên bị đánh giá', st, 200), ('quản trị viên', ad, 200),
-                             ('nhà tuyển dụng khác', em2, 404), ('sinh viên khác', st2, 404), ('khách', None, 401)]:
+                             ('nhà tuyển dụng khác', em2, 200), ('sinh viên khác', st2, 404), ('khách', None, 401)]:
         s, ctype, data = image(tok, review_id, 0)
         expect('%s: %d' % (label, want), s == want, (s, ctype))
     s, ctype, data = image(em, review_id, 1)
@@ -133,11 +134,11 @@ try:
     # Hai bên chưa cùng đánh giá: đánh giá chưa công bố, nhưng người viết vẫn thấy trong mục "đã đánh giá"
     given = [r for r in call('GET', '/api/employer/reviews', em)[1]['given'] if r['id'] == review_id]
     expect('mục đã đánh giá của nhà tuyển dụng có số ảnh', given and given[0]['evidenceImages'] == 2, given)
-    sql('update review.works set employer_done_at = now() - interval \'15 days\' where id = %d' % work_id)
+    sql('update review.works set employer_done_at = now() - interval \'15 days\', student_done_at = now() - interval \'15 days\' where id = %d' % work_id)
     mine = [r for r in call('GET', '/api/student/reviews', st)[1]['received']['items'] if r['id'] == review_id]
     expect('sinh viên thấy đánh giá đã công bố kèm số ảnh', mine and mine[0]['evidenceImages'] == 2, mine)
     others = [r for r in call('GET', '/api/reviews/students/%d' % student, em2)[1]['items'] if r['id'] == review_id]
-    expect('nhà tuyển dụng khác thấy đánh giá nhưng không thấy ảnh', others and others[0]['evidenceImages'] == 0, others)
+    expect('nhà tuyển dụng khác thấy đánh giá kèm số ảnh', others and others[0]['evidenceImages'] == 2, others)
 
 finally:
     print('== Dọn dữ liệu thử')
@@ -148,8 +149,8 @@ finally:
         except OSError:
             pass
     sql('delete from review.reviews where work_id = %d and created_at >= \'%s\'' % (work_id, started))
-    sql('update review.works set employer_done_at = %s where id = %d'
-        % ("'%s'" % old_done if old_done else 'null', work_id))
+    sql('update review.works set employer_done_at = %s, student_done_at = %s where id = %d'
+        % ("'%s'" % old_done if old_done else 'null', "'%s'" % old_sdone if old_sdone else 'null', work_id))
     sql("delete from notification.notifications where user_id in (%d, %d) and created_at >= '%s' and type like 'review%%'"
         % (employer, student, started))
     left = sql('select count(*) from review.reviews where work_id = %d' % work_id)

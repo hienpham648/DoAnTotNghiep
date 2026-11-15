@@ -161,5 +161,20 @@ public class Company {
     public String getRejectReason() { return rejectReason; }
 
     public void setCompanyName(String companyName) { this.companyName = companyName; }
+
+    /** Xóa tài khoản: bỏ mọi thông tin doanh nghiệp, tên thành "Doanh nghiệp đã xóa". */
+    public void anonymize() {
+        this.companyName = "Doanh nghiệp đã xóa";
+        this.taxCode = null;
+        this.industry = null;
+        this.companySize = null;
+        this.contactName = null;
+        this.contactEmail = null;
+        this.phone = null;
+        this.website = null;
+        this.address = null;
+        this.city = null;
+        this.description = null;
+    }
     public void setPhone(String phone) { this.phone = phone; }
 }

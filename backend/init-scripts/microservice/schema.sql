@@ -179,7 +179,8 @@ CREATE TYPE identity.gender AS ENUM (
 
 CREATE TYPE identity.otp_purpose AS ENUM (
     'verify_email',
-    'reset_password'
+    'reset_password',
+    'delete_account'
 );
 
 
@@ -415,11 +416,16 @@ CREATE TYPE recruitment.work_shift AS ENUM (
 
 CREATE FUNCTION chat.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
+    AS $$
+
+BEGIN
+
+  NEW.updated_at = now();
+
+  RETURN NEW;
+
+END;
+
 $$;
 
 
@@ -429,11 +435,16 @@ $$;
 
 CREATE FUNCTION identity.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
+    AS $$
+
+BEGIN
+
+  NEW.updated_at = now();
+
+  RETURN NEW;
+
+END;
+
 $$;
 
 
@@ -443,11 +454,16 @@ $$;
 
 CREATE FUNCTION recruitment.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
+    AS $$
+
+BEGIN
+
+  NEW.updated_at = now();
+
+  RETURN NEW;
+
+END;
+
 $$;
 
 
@@ -1198,6 +1214,8 @@ CREATE TABLE identity.student_profiles (
     school character varying(200),
     major character varying(150),
     study_year smallint,
+    profile_kind character varying(10),
+    graduation_year smallint,
     city character varying(100),
     bio text,
     avatar_url character varying(500),
@@ -1281,6 +1299,7 @@ CREATE TABLE identity.users (
     password_hash character varying(255) NOT NULL,
     role identity.user_role NOT NULL,
     status identity.user_status DEFAULT 'unverified'::identity.user_status NOT NULL,
+    deleted_at timestamp with time zone,
     email_verified_at timestamp with time zone,
     last_login_at timestamp with time zone,
     locked_at timestamp with time zone,
@@ -1438,6 +1457,7 @@ CREATE TABLE moderation.job_reports (
     handled_by bigint,
     handled_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    image_keys character varying(700),
     CONSTRAINT job_reports_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'resolved'::character varying, 'dismissed'::character varying])::text[])))
 );
 
@@ -2074,6 +2094,9 @@ CREATE TABLE recruitment.jobs (
     previous_version text,
     image_keys character varying(1000),
     target_majors character varying(300),
+    hours_per_shift double precision,
+    days_min smallint,
+    days_max smallint,
     CONSTRAINT chk_jobs_location CHECK ((((latitude IS NULL) AND (longitude IS NULL)) OR ((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric) AND ((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric))))),
     CONSTRAINT chk_jobs_rejected CHECK (((status <> 'rejected'::recruitment.job_status) OR (reject_reason IS NOT NULL))),
     CONSTRAINT chk_jobs_salary CHECK (((salary_min > 0) AND (salary_max >= salary_min))),
@@ -2359,6 +2382,8 @@ CREATE TABLE recruitment.student_profiles (
     school character varying(200),
     major character varying(150),
     study_year smallint,
+    profile_kind character varying(10),
+    graduation_year smallint,
     city character varying(100),
     bio text,
     avatar_url character varying(500),
@@ -2520,6 +2545,7 @@ CREATE TABLE review.works (
     id bigint NOT NULL,
     kind character varying(20) NOT NULL,
     source_id bigint NOT NULL,
+    employment_type character varying(20),
     company_id bigint NOT NULL,
     student_id bigint NOT NULL,
     context character varying(300) NOT NULL,
@@ -4124,6 +4150,37 @@ ALTER TABLE ONLY review.works
 
 
 --
+-- Thêm ngày 14/11/2026 (41_xoa_tai_khoan.sql)
+-- Yêu cầu xóa tài khoản (14/11/2026): người dùng gửi yêu cầu kèm lý do, quản trị viên duyệt, người dùng nhập mã OTP
+-- gửi về email để xóa. Tài khoản đã xóa được ẩn danh (không xóa hẳn dòng), email và số điện thoại bị chặn đăng ký lại 90 ngày.
+
+
+CREATE TABLE IF NOT EXISTS identity.account_deletion_requests (
+    id bigserial PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES identity.users(id),
+    reason character varying(500) NOT NULL,
+    -- pending: chờ quản trị viên, approved: đã duyệt (chờ người dùng nhập OTP), rejected, cancelled, done: đã xóa
+    status character varying(20) DEFAULT 'pending' NOT NULL
+        CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled', 'done')),
+    admin_note character varying(500),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    decided_at timestamp with time zone,
+    decided_by bigint,
+    done_at timestamp with time zone
+);
+CREATE INDEX IF NOT EXISTS idx_deletion_requests_user ON identity.account_deletion_requests (user_id);
+CREATE INDEX IF NOT EXISTS idx_deletion_requests_status ON identity.account_deletion_requests (status, created_at);
+
+-- Email và số điện thoại của tài khoản đã xóa, lưu dạng SHA-256 (không đọc ngược ra được), để chặn đăng ký lại trong 90 ngày.
+CREATE TABLE IF NOT EXISTS identity.deleted_accounts (
+    id bigserial PRIMARY KEY,
+    email_hash character(64) NOT NULL,
+    phone_hash character(64),
+    deleted_at timestamp with time zone NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_deleted_accounts_email ON identity.deleted_accounts (email_hash);
+CREATE INDEX IF NOT EXISTS idx_deleted_accounts_phone ON identity.deleted_accounts (phone_hash);
+
 -- PostgreSQL database dump complete
 --
 

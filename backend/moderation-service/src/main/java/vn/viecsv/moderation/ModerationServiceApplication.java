@@ -10,7 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  */
 // Không quét gói lưu file của common-lib: dịch vụ này không lưu file
 @SpringBootApplication(scanBasePackages = {"vn.viecsv.moderation", "vn.viecsv.common.events", "vn.viecsv.common.security",
-        "vn.viecsv.common.web"})
+        "vn.viecsv.common.web", "vn.viecsv.common.storage"})
 public class ModerationServiceApplication {
 
     public static void main(String[] args) {

@@ -131,19 +131,30 @@ public class AdminUserService {
         if (u.getStatus() != UserStatus.locked) {
             return;
         }
+        if (u.isDeleted()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tài khoản đã xóa theo yêu cầu của người dùng, không mở khóa được.");
+        }
         u.unlock();
+        // Mở khóa tài khoản thì kênh giải trình đóng lại, khóa tin nhắn (nếu có) không còn tác dụng nên gỡ luôn
+        if (u.isChatLocked()) {
+            u.unlockChat();
+        }
         notifications.notify("AccountUnlocked", userId, "account_unlocked", "Tài khoản đã được mở khóa",
                 "Bạn có thể sử dụng lại mọi chức năng.", null);
         events.accountChanged(u);
         afterCommit(() -> lockedAccounts.unlock(userId));
     }
 
-    /** Khóa tin nhắn: người dùng spam / quấy rối quản trị viên thì không nhắn cho quản trị viên được nữa. */
+    /** Khóa tin nhắn: tài khoản đang bị khóa mà spam / quấy rối quản trị viên trong lúc giải trình thì không nhắn được nữa. */
     @Transactional
     public void lockChat(Long adminId, Long userId, String reason) {
         User u = user(userId);
         if (u.getRole() == UserRole.admin) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Không thể khóa tin nhắn của quản trị viên.");
+        }
+        // Chỉ tài khoản đang bị khóa mới nhắn giải trình với quản trị viên, nên chỉ khi đó mới có tin nhắn để khóa
+        if (u.getStatus() != UserStatus.locked) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ khóa tin nhắn được khi tài khoản đang bị khóa.");
         }
         String r = reason == null || reason.isBlank() ? null : reason.trim();
         u.lockChat(adminId, r, Instant.now());

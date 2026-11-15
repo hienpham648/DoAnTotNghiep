@@ -72,7 +72,7 @@ try:
     category = call('GET', '/api/categories')[1][0]['id']
     job = t('nhà tuyển dụng đăng tin', 'POST', '/api/employer/jobs', em, {
         'title': TITLE, 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
-        'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour',
+        'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
         'employmentType': 'part_time', 'tier': 'standard', 'cvRequired': False, 'shifts': ['morning'], 'slots': 1,
         'deadline': '2030-01-01', 'description': 'Phục vụ bàn, order và dọn dẹp quán vào thứ Bảy, Chủ nhật.', 'requirements': '', 'benefits': ''}, expect=201)
     r = t('quản trị viên duyệt (nhà tuyển dụng có thông báo "tin được duyệt")', 'POST', '/api/admin/jobs/%d/approve' % job['id'], ad)

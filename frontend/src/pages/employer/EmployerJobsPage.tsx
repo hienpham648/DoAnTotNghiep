@@ -58,7 +58,8 @@ function RowMenu({ job, onClose }: { job: Job; onClose: () => void }) {
     }
   }, [open])
 
-  const canEdit = job.status !== 'closed'
+  // Tin đã thanh toán (đang tuyển, hết hạn) hoặc đã đóng thì không sửa được nữa
+  const canEdit = job.status === 'pending' || job.status === 'rejected' || job.status === 'awaiting_payment'
   const canClose = job.status === 'approved' || job.status === 'awaiting_payment'
   // Không có thao tác nào: giữ chỗ bằng nút ⋯ để nút "Ứng viên" thẳng hàng với các dòng khác
   if (!canEdit && !canClose) return <span className="hidden w-[34px] sm:block" aria-hidden="true" />
@@ -121,7 +122,7 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
           <Deadline job={job} view={view} />
           {job.freePost && <span>Tin miễn phí</span>}
         </p>
-        {job.status === 'rejected' && job.rejectReason && (
+        {(job.status === 'rejected' || job.status === 'closed') && job.rejectReason && (
           <p className="mt-1.5 text-xs text-red-600">Lý do: {job.rejectReason}</p>
         )}
         {job.status === 'awaiting_payment' && (

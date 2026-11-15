@@ -139,6 +139,17 @@ public class AssistantDataController {
         out.put("city", j.getCity());
         out.put("address", j.getAddress());
         out.put("salary", salary(j));
+        if (j.getDaysMin() != null) {
+            out.put("days_per_week", j.getDaysMin().equals(j.getDaysMax()) ? j.getDaysMin() + " buổi"
+                    : j.getDaysMin() + " đến " + j.getDaysMax() + " buổi");
+        }
+        if (j.getHoursPerShift() != null) {
+            out.put("hours_per_shift", j.getHoursPerShift());
+        }
+        int[] week = j.weeklyIncome();
+        if (week != null) {
+            out.put("weekly_income_estimate_vnd", week[0] + " - " + week[1]);
+        }
         out.put("employment_type", j.getEmploymentType() == EmploymentType.seasonal ? "thời vụ" : "bán thời gian");
         out.put("shifts", j.getShifts().stream().sorted().map(AssistantDataController::shiftName).toList());
         out.put("cv_required", j.isCvRequired());

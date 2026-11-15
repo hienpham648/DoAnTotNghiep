@@ -57,14 +57,21 @@ public class JobEmbeddings {
 
     /**
      * Đoạn chữ đại diện cho một sinh viên: ngành học và kỹ năng. Chưa điền cả hai thì null (không so được).
+     * Không có ngành học (tài khoản Tự do) thì dùng kỹ năng và phần giới thiệu bản thân thay cho ngành học.
      * Kỹ năng xếp theo tên: database trả về không theo thứ tự cố định, mà đoạn chữ đổi là phải gọi Gemini tính lại.
      */
     static String studentText(StudentProfile p) {
         List<String> skills = p.getSkills().stream().map(Skill::getName).sorted().toList();
-        if (p.getMajor() == null && skills.isEmpty()) {
-            return null;
+        String bio = p.getBio() == null ? "" : p.getBio().trim();
+        if (p.getMajor() == null) {
+            if (skills.isEmpty() && bio.isEmpty()) {
+                return null;
+            }
+            String b = bio.length() > 400 ? bio.substring(0, 400) : bio;
+            return "Người tìm việc" + (skills.isEmpty() ? "" : ", kỹ năng " + String.join(", ", skills))
+                    + (b.isEmpty() ? "" : ". Giới thiệu: " + b);
         }
-        return "Sinh viên" + (p.getMajor() != null ? " ngành " + p.getMajor() : "")
+        return "Sinh viên ngành " + p.getMajor()
                 + (skills.isEmpty() ? "" : ", kỹ năng " + String.join(", ", skills));
     }
 

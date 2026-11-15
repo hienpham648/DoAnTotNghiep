@@ -2,7 +2,7 @@ import { Cake, FileText, FileX, Mail, MapPin, Phone, Send } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { StudentRating } from '../../components/Stars'
-import { Avatar, Chip, EmptyState, Loading, Notice, SchoolBadge } from '../../components/ui'
+import { Avatar, Chip, EmptyState, Loading, Notice, KindBadge, educationLine } from '../../components/ui'
 import { errorCode, errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
@@ -115,9 +115,9 @@ export default function CandidateDetailPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold text-slate-900">{c.fullName}</h1>
-                {c.schoolVerified && <SchoolBadge />}
+                <KindBadge kind={c.profileKind} />
               </div>
-              <p className="text-sm text-slate-500">{[c.major, c.studyYear ? `năm ${c.studyYear}` : null, c.school].filter(Boolean).join(' · ')}</p>
+              <p className="text-sm text-slate-500">{educationLine(c)}</p>
               <StudentRating studentId={c.studentId} average={c.rating} count={c.reviewCount} />
             </div>
           </div>

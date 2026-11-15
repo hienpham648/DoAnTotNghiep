@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, ImagePlus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { reviewApi } from '../lib/endpoints'
+import { adminApi, reviewApi } from '../lib/endpoints'
 
 export const MAX_EVIDENCE = 3
 const MAX_BYTES = 5 * 1024 * 1024
@@ -118,9 +118,9 @@ export function Lightbox({ urls, index, onIndex, onClose }: {
 
 /**
  * Các ảnh minh chứng đã gửi kèm một báo cáo (kind = report) hoặc kèm đánh giá thấp (kind = review).
- * Ảnh cần đăng nhập mới tải được, nên tải bằng API rồi mới hiện; bấm vào ảnh nhỏ để phóng to ngay trên trang.
+ * Ảnh báo cáo cần đăng nhập mới tải được (ảnh kèm đánh giá thì công khai cùng đánh giá), nên tải bằng API rồi mới hiện; bấm vào ảnh nhỏ để phóng to ngay trên trang.
  */
-export function EvidenceImages({ reviewId, count, kind = 'report' }: { reviewId: number; count: number; kind?: 'report' | 'review' }) {
+export function EvidenceImages({ reviewId, count, kind = 'report' }: { reviewId: number; count: number; kind?: 'report' | 'review' | 'job-report' }) {
   const [urls, setUrls] = useState<(string | null)[]>([])
   const [open, setOpen] = useState<number | null>(null)
 
@@ -129,7 +129,7 @@ export function EvidenceImages({ reviewId, count, kind = 'report' }: { reviewId:
     const made: string[] = []
     setUrls(Array.from({ length: count }, () => null))
     for (let i = 0; i < count; i++) {
-      (kind === 'review' ? reviewApi.evidenceImage : reviewApi.reportImage)(reviewId, i)
+      (kind === 'review' ? reviewApi.evidenceImage : kind === 'job-report' ? adminApi.reportImage : reviewApi.reportImage)(reviewId, i)
         .then(blob => {
           const url = URL.createObjectURL(blob)
           made.push(url)

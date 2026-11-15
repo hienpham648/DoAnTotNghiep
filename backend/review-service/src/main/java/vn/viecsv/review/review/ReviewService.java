@@ -99,9 +99,8 @@ public class ReviewService {
      * @param reportReason lý do người bị đánh giá nêu khi báo cáo
      * @param reportNote   ghi chú của quản trị viên khi giữ lại đánh giá
      * @param reportImages số ảnh minh chứng kèm báo cáo (tải từng ảnh qua /api/reviews/{id}/report-images/{thứ tự})
-     * @param evidenceImages số ảnh minh chứng nhà tuyển dụng gửi kèm đánh giá thấp (tải qua
-     *                       /api/reviews/{id}/evidence-images/{thứ tự}); chỉ người viết, người bị đánh giá và quản trị viên
-     *                       thấy, người khác luôn là 0
+     * @param evidenceImages số ảnh minh chứng gửi kèm đánh giá thấp (tải qua /api/reviews/{id}/evidence-images/{thứ tự}),
+     *                       công khai cùng đánh giá
      */
     public record ReviewView(Long id, String direction, int rating, Integer criterion1, Integer criterion2,
                              String comment, Instant createdAt,
@@ -126,14 +125,16 @@ public class ReviewService {
      * Một lần làm việc chưa được người đang xem đánh giá.
      *
      * @param kind            application hoặc pick
-     * @param ready           đánh giá được ngay (đã làm xong, còn hạn)
-     * @param confirmed       nhà tuyển dụng đã bấm xác nhận làm xong
-     * @param doneAt          lúc làm xong; chưa tới thì là ngày tự coi là làm xong nếu nhà tuyển dụng không xác nhận
-     * @param deadline        hạn cuối để đánh giá
-     * @param partnerReviewed bên kia đã đánh giá (chưa cho xem nội dung)
+     * @param ready            đánh giá được ngay (đã làm xong, còn hạn)
+     * @param confirmed        mình đã bấm "Đã làm xong"
+     * @param partnerConfirmed bên kia đã bấm "Đã làm xong"
+     * @param doneAt           lúc làm xong; mới một bên bấm thì là lúc bên kia hết hạn bấm theo; chưa ai bấm thì null
+     * @param deadline         hạn cuối để đánh giá (null khi chưa ai bấm)
+     * @param partnerReviewed  bên kia đã đánh giá (chưa cho xem nội dung)
      */
     public record Engagement(String kind, Long id, Long partnerId, String partnerName, String context, Instant since,
-                             boolean ready, boolean confirmed, Instant doneAt, Instant deadline, boolean partnerReviewed) {
+                             boolean ready, boolean confirmed, boolean partnerConfirmed, Instant doneAt, Instant deadline,
+                             boolean partnerReviewed) {
     }
 
     /** Trang "Đánh giá" của một tài khoản: đánh giá nhận được, các lần làm việc chờ đánh giá, đánh giá đã viết. */
@@ -190,17 +191,20 @@ public class ReviewService {
                 ? reviews.findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(userId, written)
                 : reviews.findByStudent_UserIdAndDirectionOrderByCreatedAtDesc(userId, written);
         Set<Long> done = given.stream().map(r -> r.getWork().getId()).collect(Collectors.toSet());
+        Set<Long> partnerDone = aboutMe.stream().map(r -> r.getWork().getId()).collect(Collectors.toSet());
         List<Work> mine = employer ? works.findByCompany_UserIdOrderBySinceDesc(userId) : works.findByStudent_UserIdOrderBySinceDesc(userId);
         List<Engagement> pending = mine.stream()
                 .filter(w -> !done.contains(w.getId()) && !w.isNotWorked())
-                // Hết hạn đánh giá thì thôi không nhắc nữa
-                .filter(w -> now.isBefore(w.reviewDeadline()))
-                .map(w -> engagement(w, employer, false, now))
+                // Hết hạn đánh giá thì thôi không nhắc nữa (chưa ai bấm "Đã làm xong" thì chưa có hạn)
+                .filter(w -> w.reviewDeadline() == null || now.isBefore(w.reviewDeadline()))
+                .map(w -> engagement(w, employer, partnerDone.contains(w.getId()), now))
                 // Lần nào đánh giá được ngay thì lên đầu
                 .sorted(Comparator.comparing(Engagement::ready).reversed()
                         .thenComparing(Comparator.comparing(Engagement::since).reversed()))
                 .toList();
-        Ctx ctx = new Ctx(Set.of(), now);
+        List<Review> both = new java.util.ArrayList<>(aboutMe);
+        both.addAll(given);
+        Ctx ctx = new Ctx(visibility.bothSides(both), now);
         // Nhà tuyển dụng không thấy tên sinh viên viết đánh giá về mình, sinh viên thấy tên nhà tuyển dụng
         return new Board(summary(aboutMe, ctx, !employer, true), pending,
                 given.stream().map(r -> view(r, ctx, true, false, true)).toList());
@@ -209,21 +213,35 @@ public class ReviewService {
     // ---------------------------------------------------------------- xác nhận đã làm xong
 
     /**
-     * Nhà tuyển dụng xác nhận sinh viên đã làm xong lần làm việc này. Từ lúc đó nhà tuyển dụng có 14 ngày để đánh giá.
-     * Xác nhận rồi không rút lại; bấm lại lần nữa (hoặc khi đã tự coi là làm xong) không lỗi.
+     * Một bên (employer = true là nhà tuyển dụng) bấm "Đã làm xong". Bên kia được báo và có 7 ngày để bấm theo, quá hạn
+     * thì tự coi như đã bấm. Cả hai đã bấm thì hai bên có 7 ngày để đánh giá nhau. Bấm rồi không rút lại, bấm lại không lỗi.
      */
     @Transactional
-    public Engagement confirm(Long companyId, WorkRef ref) {
-        Work w = work(companyId, true, ref);
+    public Engagement confirm(Long userId, boolean employer, WorkRef ref) {
+        Work w = work(userId, employer, ref);
         Instant now = Instant.now();
-        if (!w.isDone(now)) {
-            w.confirmDone(now);
-            notifications.notify(w.getStudent().getUserId(), "work_confirmed", "Nhà tuyển dụng xác nhận bạn đã làm xong",
-                    w.getCompany().getCompanyName() + " xác nhận bạn đã làm xong \"" + w.getContext()
-                            + "\". Đánh giá của nhà tuyển dụng về bạn sẽ hiện ở mục Đánh giá.",
-                    "/student/reviews");
+        if (w.isNotWorked()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Lần làm việc này không được đánh giá.");
         }
-        return engagement(w, true, false, now);
+        if (!w.confirmedBy(employer) && !w.isDone(now)) {
+            w.confirmDone(employer, now);
+            Long partner = employer ? w.getStudent().getUserId() : w.getCompany().getUserId();
+            String who = employer ? w.getCompany().getCompanyName() : w.getStudent().getFullName();
+            String link = employer ? "/student/reviews" : "/employer/reviews";
+            if (w.isDone(now)) {
+                String until = DAY.format(w.reviewDeadline());
+                notifications.notify(partner, "work_done", "Hai bên đã xác nhận làm xong",
+                        who + " cũng đã xác nhận làm xong \"" + w.getContext() + "\". Hai bên đánh giá nhau được tới hết ngày "
+                                + until + ". Đánh giá chỉ hiện khi cả hai cùng đánh giá xong, hoặc khi hết hạn.", link);
+            } else {
+                String until = DAY.format(w.doneAt());
+                notifications.notify(partner, "work_confirmed", who + " xác nhận đã làm xong",
+                        who + " xác nhận đã làm xong \"" + w.getContext() + "\". Hãy bấm \"Đã làm xong\" ở mục Đánh giá trước hết ngày "
+                                + until + ", quá hạn hệ thống tự xác nhận. Sau đó hai bên có 7 ngày để đánh giá nhau.", link);
+            }
+        }
+        return engagement(w, employer, reviews.existsByDirectionAndWork_Id(
+                employer ? ReviewDirection.to_employer : ReviewDirection.to_student, w.getId()), now);
     }
 
     // ---------------------------------------------------------------- viết đánh giá
@@ -251,15 +269,15 @@ public class ReviewService {
         }
         if (!w.isDone(now)) {
             throw new ApiException(HttpStatus.FORBIDDEN, employer
-                    ? "Hãy xác nhận sinh viên đã làm xong công việc rồi mới đánh giá."
-                    : "Nhà tuyển dụng chưa xác nhận bạn đã làm xong. Bạn đánh giá được sau khi họ xác nhận, hoặc 14 ngày sau khi bạn được nhận.",
+                    ? "Hai bên cần xác nhận đã làm xong rồi mới đánh giá được."
+                    : "Hai bên cần xác nhận đã làm xong rồi mới đánh giá được.",
                     "WORK_NOT_CONFIRMED");
         }
         if (w.isNotWorked()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quản trị viên xác định sinh viên chưa đi làm nên lần làm việc này không được đánh giá.");
         }
         if (!w.isReviewOpen(now)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Đã hết hạn đánh giá (14 ngày sau khi làm xong).", "REVIEW_CLOSED");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Đã hết hạn đánh giá (7 ngày sau khi làm xong).", "REVIEW_CLOSED");
         }
         String comment = blankToNull(req.comment());
         if (req.rating() <= LOW_RATING && (comment == null || comment.length() < LOW_RATING_MIN_COMMENT)) {
@@ -271,19 +289,27 @@ public class ReviewService {
             saved.attachEvidence(saveImages(LOW_EVIDENCE_PREFIX + saved.getId() + "/", files, types));
         }
 
-        // Đánh giá hiện ngay cho người bị đánh giá. Đánh giá thấp thì nhắc họ có thể báo cáo nếu sai sự thật
-        String hint = req.rating() <= REPORT_MAX_RATING
-                ? " Nếu đánh giá không đúng sự thật, bạn có thể báo cáo cho quản trị viên kèm minh chứng." : "";
-        if (employer) {
-            notifications.notify(w.getStudent().getUserId(), "review_received", "Bạn có đánh giá mới",
-                    w.getCompany().getCompanyName() + " đã đánh giá bạn " + req.rating() + "/5 sao cho \"" + w.getContext() + "\"." + hint,
-                    "/student/reviews");
+        // Đánh giá ẩn tới khi cả hai bên cùng viết, hoặc hết hạn. Thông báo không ghi số sao để không lộ trước
+        ReviewDirection other = employer ? ReviewDirection.to_employer : ReviewDirection.to_student;
+        boolean bothDone = reviews.existsByDirectionAndWork_Id(other, w.getId());
+        Long subject = employer ? w.getStudent().getUserId() : w.getCompany().getUserId();
+        Long author = employer ? w.getCompany().getUserId() : w.getStudent().getUserId();
+        String subjectLink = employer ? "/student/reviews" : "/employer/reviews";
+        String authorLink = employer ? "/employer/reviews" : "/student/reviews";
+        String who = employer ? w.getCompany().getCompanyName() : "Sinh viên " + w.getStudent().getFullName();
+        if (bothDone) {
+            notifications.notify(subject, "review_received", "Đánh giá của hai bên đã được công bố",
+                    who + " đã đánh giá bạn cho \"" + w.getContext() + "\". Đánh giá của hai bên giờ đã hiện ở mục Đánh giá."
+                            + " Nếu đánh giá không đúng sự thật, bạn có thể báo cáo cho quản trị viên kèm minh chứng.", subjectLink);
+            notifications.notify(author, "review_published", "Đánh giá của hai bên đã được công bố",
+                    "Cả hai bên đã đánh giá xong \"" + w.getContext() + "\". Đánh giá bên kia viết về bạn đã hiện ở mục Đánh giá.",
+                    authorLink);
         } else {
-            notifications.notify(w.getCompany().getUserId(), "review_received", "Bạn có đánh giá mới",
-                    "Một sinh viên đã đánh giá bạn " + req.rating() + "/5 sao cho \"" + w.getContext() + "\"." + hint,
-                    "/employer/reviews");
+            notifications.notify(subject, "review_received", "Bạn có đánh giá mới",
+                    who + " đã đánh giá bạn cho \"" + w.getContext() + "\". Đánh giá sẽ hiện khi bạn đánh giá lại, hoặc sau ngày "
+                            + DAY.format(w.reviewDeadline()) + ".", subjectLink);
         }
-        return view(saved, new Ctx(Set.of(), now), true, false, true);
+        return view(saved, new Ctx(bothDone ? Set.of(w.getId()) : Set.of(), now), true, false, true);
     }
 
     // ---------------------------------------------------------------- phản hồi
@@ -332,8 +358,8 @@ public class ReviewService {
         return new Engagement(w.getKind(), w.getSourceId(),
                 employer ? w.getStudent().getUserId() : w.getCompany().getUserId(),
                 employer ? w.getStudent().getFullName() : w.getCompany().getCompanyName(),
-                w.getContext(), w.getSince(), w.isReviewOpen(now), w.getEmployerDoneAt() != null, w.doneAt(),
-                w.reviewDeadline(), partnerReviewed);
+                w.getContext(), w.getSince(), w.isReviewOpen(now), w.confirmedBy(employer), w.confirmedBy(!employer),
+                w.doneAt(), w.reviewDeadline(), partnerReviewed);
     }
 
     // ---------------------------------------------------------------- báo cáo đánh giá
@@ -395,17 +421,31 @@ public class ReviewService {
     }
 
     /**
-     * Một ảnh minh chứng nhà tuyển dụng gửi kèm đánh giá thấp. Chỉ quản trị viên, người viết và sinh viên
-     * bị đánh giá xem được (ảnh có thể chứa tin nhắn riêng hoặc thông tin cá nhân).
+     * Một ảnh minh chứng gửi kèm đánh giá thấp. Ảnh công khai như chính đánh giá, để ai đọc đánh giá thấp
+     * cũng xem được bằng chứng: đánh giá về nhà tuyển dụng thì ai cũng xem được (kể cả khách),
+     * đánh giá về sinh viên thì những người xem được đánh giá đó (quản trị viên, nhà tuyển dụng, chính sinh viên).
+     * Đánh giá chưa công bố hoặc đã bị gỡ thì chỉ quản trị viên, người viết và người bị đánh giá xem được ảnh.
      *
-     * @param index thứ tự ảnh, từ 0
+     * @param viewerId null khi khách chưa đăng nhập
+     * @param index    thứ tự ảnh, từ 0
      */
     @Transactional(readOnly = true)
     public Evidence reviewEvidence(Long viewerId, String viewerRole, Long reviewId, int index) {
         Review r = reviews.findById(reviewId)
-                .filter(x -> "admin".equals(viewerRole) || x.subjectId().equals(viewerId) || x.authorId().equals(viewerId))
+                .filter(x -> canSeeEvidence(x, viewerId, viewerRole))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh minh chứng."));
         return image(r.evidenceImageKeys(), index);
+    }
+
+    private boolean canSeeEvidence(Review r, Long viewerId, String viewerRole) {
+        if ("admin".equals(viewerRole) || r.subjectId().equals(viewerId) || r.authorId().equals(viewerId)) {
+            return true;
+        }
+        Instant now = Instant.now();
+        if (r.isHidden() || !ReviewVisibility.published(r, visibility.bothSides(List.of(r)), now)) {
+            return false;
+        }
+        return r.getDirection() == ReviewDirection.to_employer || "employer".equals(viewerRole);
     }
 
     private Evidence image(List<String> keys, int index) {
@@ -468,7 +508,8 @@ public class ReviewService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Bạn không xem được đánh giá của sinh viên khác.");
         }
         List<Review> list = reviews.findByStudent_UserIdAndDirectionOrderByCreatedAtDesc(studentId, ReviewDirection.to_student);
-        return summary(list, new Ctx(visibility.bothSides(list), Instant.now()), true, false);
+        // Ảnh minh chứng kèm đánh giá về sinh viên hiện cho mọi nhà tuyển dụng và quản trị viên
+        return summary(list, new Ctx(visibility.bothSides(list), Instant.now()), true, false, true);
     }
 
     /** Đánh giá về một nhà tuyển dụng, công khai ở trang công ty. Không hiện tên sinh viên viết, không hiện ảnh minh chứng. */
@@ -478,7 +519,7 @@ public class ReviewService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy nhà tuyển dụng.");
         }
         List<Review> list = reviews.findByCompany_UserIdAndDirectionOrderByCreatedAtDesc(companyId, ReviewDirection.to_employer);
-        return summary(list, new Ctx(Set.of(), Instant.now()), false, false);
+        return summary(list, new Ctx(visibility.bothSides(list), Instant.now()), false, false, false);
     }
 
     // ---------------------------------------------------------------- quản trị viên
@@ -543,12 +584,16 @@ public class ReviewService {
 
     /** Chỉ tính các đánh giá đang hiển thị: đã công bố và chưa bị gỡ. */
     private static Summary summary(List<Review> all, Ctx ctx, boolean showAuthor, boolean showReport) {
+        return summary(all, ctx, showAuthor, showReport, showReport);
+    }
+
+    private static Summary summary(List<Review> all, Ctx ctx, boolean showAuthor, boolean showReport, boolean showEvidence) {
         List<Review> visible = all.stream()
                 .filter(r -> !r.isHidden() && ReviewVisibility.published(r, ctx.bothSides(), ctx.now())).toList();
         return new Summary(ReviewVisibility.average(visible.stream().map(Review::getRating).toList()), visible.size(),
                 ReviewVisibility.average(visible.stream().map(Review::getCriterion1).toList()),
                 ReviewVisibility.average(visible.stream().map(Review::getCriterion2).toList()),
-                visible.stream().map(r -> view(r, ctx, showAuthor, showReport)).toList());
+                visible.stream().map(r -> view(r, ctx, showAuthor, showReport, showEvidence)).toList());
     }
 
     /**
@@ -578,7 +623,8 @@ public class ReviewService {
                 showReport ? r.reportState() : null, showReport ? r.getReportReason() : null,
                 showReport ? r.getReportNote() : null, showReport ? r.getReportedAt() : null,
                 showReport ? r.reportImageKeys().size() : 0,
-                showEvidence ? r.evidenceImageKeys().size() : 0);
+                // Ảnh minh chứng kèm đánh giá thấp luôn đi cùng đánh giá, ai xem được đánh giá thì xem được ảnh
+                r.evidenceImageKeys().size());
     }
 
     private static String blankToNull(String s) {

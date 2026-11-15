@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useSavedJobs } from '../context/SavedJobsContext'
-import { deadlineText, formatSalary } from '../lib/format'
+import { deadlineText, formatSalary, formatWeekly } from '../lib/format'
 import { formatDistance } from '../lib/geo'
 import { EMPLOYMENT_TYPE_LABEL, SHIFT_LABEL } from '../lib/labels'
 import type { Job, JobTier } from '../types'
@@ -74,6 +74,9 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
           <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
             <Wallet className="h-4 w-4" />{formatSalary(job)}
           </span>
+          {formatWeekly(job.weeklyMin, job.weeklyMax) && (
+            <span className="inline-flex items-center gap-1.5 text-slate-500">≈ {formatWeekly(job.weeklyMin, job.weeklyMax)}</span>
+          )}
           <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-slate-400" />{job.city}</span>
           {job.distanceKm != null && (
             <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
@@ -110,6 +113,9 @@ export function CompactJobCard({ job }: { job: Job }) {
           <p className="mt-1 flex items-center gap-1.5 font-medium text-brand-700">
             <Wallet className="h-4 w-4 shrink-0" /><span className="truncate">{formatSalary(job)}</span>
           </p>
+          {formatWeekly(job.weeklyMin, job.weeklyMax) && (
+            <p className="mt-0.5 truncate pl-5.5 text-xs text-slate-500">≈ {formatWeekly(job.weeklyMin, job.weeklyMax)}</p>
+          )}
           <p className="mt-1 flex items-center gap-1.5 text-slate-600">
             <MapPin className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{job.city}</span>
           </p>

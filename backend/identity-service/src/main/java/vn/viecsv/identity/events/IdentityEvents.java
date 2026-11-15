@@ -66,7 +66,8 @@ public class IdentityEvents {
         boolean searchable = p.isSearchable() && user.getStatus() == UserStatus.active;
         return new StudentEvent(p.getUserId(), user.getEmail(), p.getFullName(), p.getPhone(), p.getDateOfBirth(),
                 p.getSchool(), p.getMajor(), p.getCity(), p.getStudyYear(), p.getBio(),
-                p.getCvKey(), p.getCvFileName(), p.getCvUploadedAt(), skills, slots, searchable);
+                p.getCvKey(), p.getCvFileName(), p.getCvUploadedAt(), skills, slots, searchable,
+                p.getProfileKind(), p.getGraduationYear());
     }
 
     public static CompanyEvent companyEvent(Company c, String email) {

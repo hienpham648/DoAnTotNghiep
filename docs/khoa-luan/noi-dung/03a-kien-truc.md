@@ -2,7 +2,7 @@
 
 ## Mô hình kiến trúc hệ thống và công nghệ sử dụng
 
-Hệ thống ViệcSV được xây dựng theo kiến trúc **Microservices kết hợp Event-Driven**. Phía người dùng là một ứng dụng web React tách riêng, giao tiếp với backend qua REST API. Backend gồm tám dịch vụ Spring Boot độc lập đứng sau một API Gateway. Các dịch vụ trao đổi dữ liệu với nhau bằng sự kiện qua Kafka và bằng lời gọi REST nội bộ khi cần câu trả lời tức thì. Mỗi dịch vụ sở hữu một schema riêng trong cơ sở dữ liệu PostgreSQL và bên trong được phân lớp Controller, Service, Repository.
+Hệ thống ViệcSV được xây dựng theo kiến trúc **Microservices kết hợp Event-Driven**. Phía người dùng là một ứng dụng web React tách riêng, giao tiếp với backend qua REST API và nhận tin nhắn, thông báo tức thì qua kênh WebSocket. Backend gồm tám dịch vụ Spring Boot độc lập đứng sau một API Gateway. Các dịch vụ trao đổi dữ liệu với nhau bằng sự kiện qua Kafka và bằng lời gọi REST nội bộ khi cần câu trả lời tức thì. Mỗi dịch vụ sở hữu một schema riêng trong cơ sở dữ liệu PostgreSQL và bên trong được phân lớp Controller, Service, Repository.
 
 ![Sơ đồ kiến trúc hệ thống ViệcSV](hinh/kien-truc-he-thong)
 
@@ -10,11 +10,11 @@ Hệ thống ViệcSV được xây dựng theo kiến trúc **Microservices k�
 
 #### Ứng dụng web (Client)
 
-Ứng dụng web viết bằng React 19, TypeScript, Vite và Tailwind CSS, dùng React Router để điều hướng, Axios để gọi API và Context API để quản lý trạng thái đăng nhập. Giao diện dùng được trên máy tính, máy tính bảng và điện thoại. Trình duyệt chỉ lưu phiên đăng nhập và chế độ sáng, tối. Mọi dữ liệu nghiệp vụ đều đọc từ backend. Bản đồ dùng thư viện Leaflet với nền bản đồ OpenStreetMap France, ô tìm địa chỉ dùng dịch vụ Photon. Tin nhắn và thông báo hiện được cập nhật bằng cách trình duyệt hỏi máy chủ định kỳ (polling).
+Ứng dụng web viết bằng React 19, TypeScript, Vite và Tailwind CSS, dùng React Router để điều hướng, Axios để gọi API và Context API để quản lý trạng thái đăng nhập. Giao diện dùng được trên máy tính, máy tính bảng và điện thoại. Trình duyệt chỉ lưu phiên đăng nhập và chế độ sáng, tối. Mọi dữ liệu nghiệp vụ đều đọc từ backend. Bản đồ dùng thư viện Leaflet với nền bản đồ OpenStreetMap France, ô tìm địa chỉ dùng dịch vụ Photon. Tin nhắn và thông báo được máy chủ đẩy tới trình duyệt tức thì qua kết nối WebSocket (STOMP trên SockJS). Ứng dụng web được dựng và phân phối bởi Vercel, gọi thẳng tới tên miền API của backend.
 
 #### Caddy
 
-Caddy là máy chủ web duy nhất mở cổng ra ngoài (cổng 80 và 443). Caddy phục vụ các tệp tĩnh của ứng dụng React, trả về `index.html` cho các đường dẫn do React Router xử lý, và chuyển mọi yêu cầu có đường dẫn `/api/*` sang API Gateway. Khi cấu hình tên miền, Caddy tự lấy và gia hạn chứng chỉ HTTPS.
+Caddy là máy chủ duy nhất mở cổng ra ngoài trên máy chủ backend (cổng 80 và 443). Caddy chuyển mọi yêu cầu có đường dẫn `/api/*` và kết nối WebSocket `/ws` sang API Gateway, và tự lấy, gia hạn chứng chỉ HTTPS cho tên miền API (dạng `api.<tên miền>`). Các tệp tĩnh của ứng dụng React không còn do Caddy phục vụ mà do Vercel phân phối, nên trình duyệt gọi thẳng tới tên miền API và API Gateway bật CORS cho địa chỉ của giao diện.
 
 #### API Gateway
 
@@ -37,13 +37,13 @@ Tám dịch vụ đều là ứng dụng Spring Boot 4 (Java 21), dùng Spring S
 
 | Dịch vụ | Cổng | Trách nhiệm | Schema |
 |---|---|---|---|
-| identity-service | 8081 | Đăng ký, đăng nhập, OTP, JWT và refresh token, đổi và quên mật khẩu. Hồ sơ sinh viên, hồ sơ doanh nghiệp, xác minh nhà tuyển dụng. CV tải lên và tạo CV trực tuyến (PDF). Ảnh đại diện. Quản lý người dùng, khóa và mở khóa tài khoản | identity |
-| recruitment-service | 8082 | Tin tuyển dụng, tìm việc, ứng tuyển và trạng thái hồ sơ, mời phỏng vấn qua email, việc đã lưu, gợi ý việc làm, tìm ứng viên và mời ứng tuyển, kiểm duyệt tin, danh mục ngành nghề và địa điểm, theo dõi tuyển dụng, thống kê | recruitment |
-| chat-service | 8083 | Nhắn tin giữa sinh viên và nhà tuyển dụng, giải trình của tài khoản bị khóa với quản trị viên | chat |
-| notification-service | 8084 | Thông báo ở cái chuông, gửi email thông báo và email mã OTP qua Brevo, cài đặt nhận email | notification |
-| payment-service | 8085 | Phí đăng tin, gói mở khóa xem hồ sơ 24 giờ, tạo mã thanh toán và nhận webhook từ payOS, lịch sử giao dịch, doanh thu | payment |
-| review-service | 8086 | Lần làm việc, xác nhận hoàn thành, đánh giá của nhà tuyển dụng về sinh viên, phản hồi đánh giá, báo cáo đánh giá kèm ảnh minh chứng | review |
-| moderation-service | 8087 | Báo xấu tin tuyển dụng, gỡ tin vi phạm, góp ý của nhà tuyển dụng | moderation |
+| identity-service | 8081 | Đăng ký, đăng nhập, OTP, JWT và refresh token, đổi và quên mật khẩu. Hồ sơ sinh viên (ba loại Sinh viên, Đã tốt nghiệp, Tự do), hồ sơ doanh nghiệp, xác minh nhà tuyển dụng. CV tải lên và tạo CV trực tuyến (PDF). Ảnh đại diện. Quản lý người dùng, khóa và mở khóa tài khoản. Xóa tài khoản bằng mã OTP, ẩn danh dữ liệu, chặn đăng ký lại 90 ngày | identity |
+| recruitment-service | 8082 | Tin tuyển dụng (kèm số giờ mỗi ca, số buổi mỗi tuần, ước tính thu nhập, ảnh đính kèm), tìm việc, ứng tuyển và trạng thái hồ sơ, mời phỏng vấn qua email, việc đã lưu, gợi ý việc làm, tìm ứng viên và mời ứng tuyển, kiểm duyệt tin, danh mục ngành nghề và địa điểm, theo dõi tuyển dụng, thống kê | recruitment |
+| chat-service | 8083 | Nhắn tin giữa sinh viên và nhà tuyển dụng (đẩy tin tức thì qua WebSocket), giải trình của tài khoản bị khóa với quản trị viên | chat |
+| notification-service | 8084 | Thông báo ở cái chuông (đẩy tức thì qua WebSocket), gửi email thông báo và email mã OTP qua Brevo, cài đặt nhận email | notification |
+| payment-service | 8085 | Phí đăng tin (tính theo số ngày hiển thị và dung lượng ảnh), gói mở khóa xem hồ sơ 24 giờ, tạo mã thanh toán và nhận webhook từ payOS, lịch sử giao dịch, doanh thu | payment |
+| review-service | 8086 | Lần làm việc, xác nhận đã làm xong của hai bên, đánh giá hai chiều (ẩn tới khi cả hai viết xong), phản hồi đánh giá, báo cáo đánh giá kèm ảnh minh chứng | review |
+| moderation-service | 8087 | Báo xấu tin tuyển dụng, gỡ tin vi phạm, góp ý của nhà tuyển dụng, đánh giá dịch vụ | moderation |
 | assistant-service | 8088 | Trợ lý AI cho sinh viên và nhà tuyển dụng (gọi Gemini, tra dữ liệu qua REST nội bộ). Không có cơ sở dữ liệu | (không có) |
 
 Bảng: Các dịch vụ nghiệp vụ của hệ thống
@@ -84,7 +84,7 @@ Cơ sở dữ liệu PostgreSQL 18 dùng một database tên `viecsv`, chia thà
 
 #### Kho file
 
-Các tệp do người dùng tải lên (CV, ảnh đại diện, ảnh minh chứng báo cáo và đánh giá, bản chụp CV khi ứng tuyển) được lưu qua giao diện `FileStorage` của `common-lib`. Cài đặt hiện tại `LocalFileStorage` lưu vào thư mục `uploads` trên máy chủ (đường dẫn đặt bằng biến `STORAGE_DIR`). Cơ sở dữ liệu chỉ lưu khóa của tệp. Các dịch vụ identity, recruitment và review dùng kho này. Nhờ có giao diện, việc chuyển sang lưu trên đám mây chỉ cần viết thêm một lớp cài đặt mới.
+Các tệp do người dùng tải lên (CV, ảnh đại diện, ảnh tin tuyển dụng, ảnh minh chứng báo cáo và đánh giá, bản chụp CV khi ứng tuyển) được lưu qua giao diện `FileStorage` của `common-lib`. Hệ thống có hai cách cài đặt. Cài đặt `LocalFileStorage` lưu vào thư mục trên ổ đĩa, dùng khi chạy thử trên máy cá nhân (đường dẫn đặt bằng biến `STORAGE_DIR`). Cài đặt lưu lên Amazon S3 dùng khi triển khai thật, chọn bằng cấu hình môi trường. Cơ sở dữ liệu chỉ lưu khóa của tệp nên đổi nơi lưu không phải sửa mã nghiệp vụ. Các dịch vụ identity, recruitment và review dùng kho này. Nhờ tệp nằm trên Amazon S3, máy chủ backend không giữ dữ liệu tệp và việc sao lưu tệp do dịch vụ của Amazon đảm nhiệm.
 
 #### Dịch vụ bên ngoài
 
@@ -101,6 +101,8 @@ Bảng: Các dịch vụ bên ngoài
 
 Hệ thống dùng hai cách giao tiếp giữa dịch vụ, chọn theo nhu cầu.
 
+**Đẩy tức thì tới trình duyệt (WebSocket).** Tin nhắn và thông báo được chat-service và notification-service đẩy tới trình duyệt qua kết nối WebSocket dùng giao thức STOMP trên SockJS, nên người nhận thấy ngay mà không phải tải lại. Trình duyệt kết nối thẳng tới tên miền API (đường dẫn `/ws`) và xác thực bằng access token của mình. Khi có thông báo mới, notification-service nhận sự kiện từ Kafka rồi đẩy tới đúng người nhận.
+
 **Sự kiện (bất đồng bộ qua Kafka).** Dùng khi bên phát không cần chờ kết quả: thông báo cho người dùng, đồng bộ hồ sơ, báo thanh toán thành công, báo bắt đầu một lần làm việc. Ví dụ khi payOS báo tiền về, payment-service ghi giao dịch rồi phát `payment.paid`, recruitment-service nhận và cho tin hiển thị. Nếu recruitment-service đang tạm dừng, sự kiện được giữ lại và xử lý khi chạy lại.
 
 **REST nội bộ (đồng bộ).** Dùng khi cần câu trả lời ngay. Lời gọi đi tới các đường dẫn `/internal/...` (ví dụ `/internal/billing/jobs/{id}` để payment-service hỏi giá và trạng thái tin, `/internal/reviews/student-stats` để recruitment-service lấy điểm đánh giá, `/internal/assistant/...` để assistant-service tra tin và hồ sơ). Lớp `InternalClient` trong `common-lib` đảm nhiệm: hỏi Eureka địa chỉ một bản đang chạy, đặt thời gian chờ ngắn, bọc bộ ngắt mạch. Dịch vụ kia không trả lời thì báo lỗi 503 "Hệ thống đang bận" ngay, còn lỗi 4xx của dịch vụ kia được chuyển nguyên cho người dùng. Các đường dẫn `/internal/**` bị Gateway chặn nên chỉ gọi được trong mạng nội bộ.
@@ -114,9 +116,13 @@ Hệ thống dùng hai cách giao tiếp giữa dịch vụ, chọn theo nhu c�
 - **Chống lạm dụng:** giới hạn tốc độ tại Gateway, giới hạn số câu hỏi AI mỗi ngày, kiểm tra loại tệp tải lên bằng các byte đầu của tệp, kiểm tra chữ ký webhook của payOS.
 - Gateway tắt CSRF vì API dùng token trong header, không dùng cookie.
 
-### Triển khai bằng Docker Compose
+### Triển khai thực tế
 
-Toàn bộ hệ thống được đóng gói và chạy bằng Docker Compose (tệp `docker-compose.prod.yml`) với **14 container**. Chỉ container web (Caddy) mở cổng 80 và 443. Các container còn lại chỉ giao tiếp trong mạng Docker. Mỗi dịch vụ Java được giới hạn bộ nhớ đống (khoảng 190 đến 300 MB) và đặt múi giờ Việt Nam.
+Hệ thống được triển khai tách thành hai phần.
+
+**Giao diện web trên Vercel.** Thư mục `frontend` được nối với kho mã trên GitHub. Mỗi lần có mã mới trên nhánh chính, Vercel tự dựng lại giao diện và phát hành. Giao diện dùng địa chỉ dạng `<tên>.vercel.app`, có HTTPS sẵn. Trình duyệt gọi thẳng tới tên miền API (một biến cấu hình của giao diện) chứ không đi qua bộ chuyển tiếp của Vercel, để các câu trả lời lâu của trợ lý AI không bị cắt và kết nối WebSocket nối thẳng được.
+
+**Backend trên Amazon EC2.** Toàn bộ backend chạy trên một máy EC2 8 GB RAM ở vùng Singapore bằng Docker Compose (tệp `docker-compose.prod.yml`). Chỉ container Caddy mở cổng 80 và 443, các container còn lại chỉ giao tiếp trong mạng Docker. Mỗi dịch vụ Java được giới hạn bộ nhớ đống (khoảng 190 đến 300 MB) và đặt múi giờ Việt Nam. Nhóm Security Group của máy chỉ mở cổng 80, 443 cho mọi người và cổng SSH cho địa chỉ của nhóm. Máy dùng một địa chỉ IP cố định (Elastic IP) để tên miền API trỏ vào.
 
 | Nhóm | Container | Ghi chú |
 |---|---|---|
@@ -124,21 +130,20 @@ Toàn bộ hệ thống được đóng gói và chạy bằng Docker Compose (t
 | Hạ tầng | kafka | Apache Kafka 3.9.1, chế độ KRaft |
 | Hạ tầng | redis | Redis 7, giới hạn bộ nhớ 128 MB |
 | Hạ tầng | eureka | Danh bạ dịch vụ |
-| Cổng vào | api-gateway | Chỉ trong mạng Docker |
-| Dịch vụ nghiệp vụ | identity-service, recruitment-service, chat-service, notification-service, payment-service, review-service, moderation-service, assistant-service | 8 container. Identity, recruitment, review gắn thư mục `uploads` |
-| Web | web | Caddy phục vụ web React, chuyển `/api` sang Gateway, HTTPS tự động |
+| Cổng vào | api-gateway | Chỉ trong mạng Docker, bật CORS cho địa chỉ giao diện trên Vercel |
+| Dịch vụ nghiệp vụ | identity-service, recruitment-service, chat-service, notification-service, payment-service, review-service, moderation-service, assistant-service | 8 container, tệp tải lên lưu trên Amazon S3 |
+| Cổng ra ngoài | caddy | HTTPS tự động cho tên miền API, chuyển `/api` và `/ws` sang Gateway |
 
-Bảng: 14 container của hệ thống khi triển khai
+Bảng: Các container của hệ thống khi triển khai
 
-Khóa bí mật (mật khẩu database, khóa JWT, khóa Brevo, payOS, Gemini) nằm trong tệp `.env` không đưa lên Git. Các tập lệnh trong thư mục `deploy/` hỗ trợ xuất, nạp và sao lưu dữ liệu. Các dịch vụ Java dùng chung một `Dockerfile` (tham số `SERVICE`). Dự kiến chạy trên một máy chủ 8 GB RAM.
+Khóa bí mật (mật khẩu database, khóa JWT, khóa Brevo, payOS, Gemini, khóa truy cập S3) nằm trong tệp `.env` trên máy chủ, không đưa lên Git. Địa chỉ webhook của payOS trỏ về tên miền API. Hệ thống dùng khoảng 4,3 GB RAM nên máy 8 GB là đủ.
 
-### Kiến trúc mục tiêu khi hoàn thiện
+**Tích hợp và triển khai liên tục (CI/CD).** Nhóm dùng GitHub Actions. Mỗi lần đẩy mã lên nhánh chính, quy trình tự động chạy kiểm thử và build backend, giao diện, rồi nếu đạt thì kết nối SSH vào máy chủ, lấy mã mới và khởi động lại các container bị ảnh hưởng. Nhờ đó cập nhật hệ thống không phải làm tay.
 
-Ngoài những thành phần đã mô tả (và đã chạy được), nhóm dự định bổ sung bốn hạng mục sau khi hoàn thành các phần bắt buộc. **Các hạng mục này chưa được thực hiện** và được vẽ nét đứt trên sơ đồ kiến trúc.
+**Sao lưu.** Tập lệnh `deploy/sao_luu.sh` chạy mỗi đêm bằng lịch của hệ điều hành, sao lưu database PostgreSQL rồi đẩy bản sao ra Amazon S3 ở ngoài máy chủ, giữ 14 bản gần nhất. Tệp tải lên đã nằm sẵn trên S3. Các tập lệnh `deploy/xuat_du_lieu.sh` và `deploy/nap_du_lieu.sh` hỗ trợ xuất và nạp dữ liệu khi chuyển máy chủ.
 
-1. **WebSocket:** để tin nhắn và thông báo hiện tức thì, thay cho cách trình duyệt hỏi định kỳ như hiện nay.
-2. **Cloudinary hoặc S3:** lưu CV, ảnh đại diện và ảnh minh chứng trên đám mây thay cho thư mục `uploads`, thực hiện bằng cách viết thêm một lớp cài đặt `FileStorage`.
-3. **Giám sát và nhật ký tập trung:** Prometheus, Grafana và log tập trung. Hiện hệ thống mới có kiểm tra sức khỏe của từng dịch vụ.
-4. **CI/CD và sao lưu:** GitHub Actions chạy kiểm thử và cập nhật máy chủ tự động. Sao lưu cơ sở dữ liệu hằng đêm ra ngoài máy chủ (tập lệnh `deploy/sao_luu.sh` đã có, hiện lưu ngay trên máy).
+### Giám sát
+
+Mỗi dịch vụ có điểm kiểm tra sức khỏe để Docker và Compose biết dịch vụ còn sống, và nhật ký của từng container xem được bằng lệnh của Docker. Hệ thống chưa có giám sát tập trung bằng Prometheus và Grafana, mục này ghi ở hướng phát triển.
 
 <!-- NGUON: docker-compose.prod.yml; frontend/Caddyfile; backend/api-gateway/src/main/resources/application.yml; backend/api-gateway/src/main/java/vn/viecsv/gateway/SecurityConfig.java, ResilienceConfig.java; backend/common-lib/src/main/java/vn/viecsv/common/events/Topics.java, client/InternalClient.java, security/LockedAccountFilter.java, LockedAccounts.java, storage/FileStorage.java, JwtConstants.java; backend/*/src/main/resources/application.yml; EventConsumer/ReplicaConsumer/PaymentEventConsumer/CityConsumer các dịch vụ; identity-service Notifications.java, EmailSender.java; frontend/src/lib/geo.ts, components/map/MapParts.tsx -->

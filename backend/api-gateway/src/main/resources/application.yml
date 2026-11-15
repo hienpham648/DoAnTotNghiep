@@ -45,7 +45,7 @@ spring:
             - id: identity
               uri: lb://identity-service
               predicates:
-                - Path=/api/auth/**,/api/student/profile,/api/student/profile/searchable,/api/student/cv,/api/student/cv-builder/**,/api/employer/profile,/api/avatars/**,/api/admin/users/**,/api/admin/companies/**
+                - Path=/api/auth/**,/api/student/profile,/api/student/profile/searchable,/api/student/cv,/api/student/cv-builder/**,/api/employer/profile,/api/avatars/**,/api/admin/users/**,/api/admin/companies/**,/api/account/**,/api/admin/deletion-requests/**,/api/admin/deletion-requests
               filters:
                 - name: RequestRateLimiter
                   args:

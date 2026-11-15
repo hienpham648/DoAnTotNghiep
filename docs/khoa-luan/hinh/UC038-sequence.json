@@ -27,7 +27,7 @@
   {"msg":{"from":"S","to":"R","text":"3.4: findById, kiểm tra status = pending"}},
   {"msg":{"from":"S","to":"RC","text":"3.5: POST /internal/moderation/jobs/{id}/remove"}},
   {"msg":{"from":"RC","to":"K","text":"3.6: notification.requested (job_removed)","kind":"async"}},
-  {"msg":{"from":"RC","to":"S","text":"3.7: JobRef (status = rejected)","kind":"return"}},
+  {"msg":{"from":"RC","to":"S","text":"3.7: JobRef (status = closed)","kind":"return"}},
   {"frame":{"type":"loop","sections":[{"guard":"Mỗi báo xấu đang chờ của tin","items":[
     {"msg":{"from":"S","to":"R","text":"3.8: handle(resolved), lưu ghi chú"}},
     {"msg":{"from":"S","to":"K","text":"3.9: notification.requested (report_resolved)","kind":"async"}}]}]}},

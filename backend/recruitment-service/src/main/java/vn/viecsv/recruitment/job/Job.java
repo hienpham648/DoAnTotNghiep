@@ -119,6 +119,17 @@ public class Job {
     @Column(name = "target_majors")
     private String targetMajors;
 
+    /** Số giờ mỗi ca (bắt buộc khi trả lương theo giờ), dùng để ước tính thu nhập mỗi tuần */
+    @Column(name = "hours_per_shift")
+    private Double hoursPerShift;
+
+    /** Số buổi làm mỗi tuần, từ daysMin tới daysMax (1 tới 7). Tin cũ để trống */
+    @Column(name = "days_min")
+    private Short daysMin;
+
+    @Column(name = "days_max")
+    private Short daysMax;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false)
@@ -211,6 +222,42 @@ public class Job {
     }
 
     public String getTargetMajors() { return targetMajors; }
+    public Double getHoursPerShift() { return hoursPerShift; }
+    public Integer getDaysMin() { return daysMin == null ? null : daysMin.intValue(); }
+    public Integer getDaysMax() { return daysMax == null ? null : daysMax.intValue(); }
+
+    public void setSchedule(Double hoursPerShift, Integer daysMin, Integer daysMax) {
+        this.hoursPerShift = hoursPerShift;
+        this.daysMin = daysMin == null ? null : daysMin.shortValue();
+        this.daysMax = daysMax == null ? null : daysMax.shortValue();
+    }
+
+    /**
+     * Ước tính thu nhập mỗi tuần {thấp nhất, cao nhất} (đồng, làm tròn tới nghìn), null khi không tính được.
+     * Theo giờ: lương × số giờ mỗi ca × số buổi. Theo ca: lương × số buổi. Theo tháng: không tính.
+     */
+    public int[] weeklyIncome() {
+        if (daysMin == null || daysMax == null || salaryUnit == SalaryUnit.month) {
+            return null;
+        }
+        double perDay;
+        double perDayMax;
+        if (salaryUnit == SalaryUnit.hour) {
+            if (hoursPerShift == null) {
+                return null;
+            }
+            perDay = salaryMin * hoursPerShift;
+            perDayMax = salaryMax * hoursPerShift;
+        } else {
+            perDay = salaryMin;
+            perDayMax = salaryMax;
+        }
+        return new int[] { roundK(perDay * daysMin), roundK(perDayMax * daysMax) };
+    }
+
+    private static int roundK(double v) {
+        return (int) (Math.round(v / 1000.0) * 1000);
+    }
 
     public void setTargetMajors(String majors) {
         this.targetMajors = majors == null || majors.isBlank() ? null : majors.trim();
@@ -321,6 +368,15 @@ public class Job {
 
     public void close() {
         status = JobStatus.closed;
+    }
+
+    /** Quản trị viên gỡ tin vi phạm: đóng hẳn (không sửa, không gửi duyệt lại), ghi lý do. Phí đã trả không hoàn. */
+    public void removeForViolation(Long adminId, String reason, Instant now) {
+        status = JobStatus.closed;
+        rejectReason = reason;
+        reviewedBy = adminId;
+        reviewedAt = now;
+        previousVersion = null;
     }
 
     public Long getId() { return id; }

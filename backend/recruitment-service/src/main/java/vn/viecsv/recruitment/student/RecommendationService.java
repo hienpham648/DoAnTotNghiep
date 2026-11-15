@@ -61,6 +61,11 @@ public class RecommendationService {
      * khoảng 0,6–0,78, việc không liên quan khoảng 0,48–0,58).
      */
     private static final double SIM_LOW = 0.52, SIM_HIGH = 0.68;
+    /**
+     * Hồ sơ không có ngành học (tài khoản Tự do) dùng kỹ năng và phần giới thiệu, đoạn chữ dài hơn nên độ gần với mọi tin
+     * đều cao hơn (đo trên 6 hồ sơ: trung vị khoảng 0,70, cao nhất 0,73 tới 0,85), nên quy đổi theo hai mốc riêng.
+     */
+    private static final double SIM_LOW_NO_MAJOR = 0.70, SIM_HIGH_NO_MAJOR = 0.78;
 
     /**
      * Bảng từ khóa (viết thường, bỏ dấu): ngành học / kỹ năng nào hợp ngành nghề nào. Dùng khi chưa có vector Gemini.
@@ -239,8 +244,9 @@ public class RecommendationService {
         StudentProfile p = profile(studentId);
         Instant since = Instant.now().minus(BEHAVIOR_WINDOW);
         List<String> skills = p.getSkills().stream().map(Skill::getName).toList();
-        boolean hasProfile = p.getMajor() != null || !skills.isEmpty();
-        Map<String, String> profileCats = keywordCategories(p.getMajor(), skills);
+        boolean hasBio = p.getBio() != null && !p.getBio().isBlank();
+        boolean hasProfile = p.getMajor() != null || !skills.isEmpty() || hasBio;
+        Map<String, String> profileCats = profileCategories(p.getMajor(), skills, p.getBio());
 
         // Đã quan tâm: mỗi tin đã xem, lưu, ứng tuyển trong 30 ngày tính một lượt cho ngành của tin; "Không quan tâm" trừ một
         Map<Long, Integer> signals = new HashMap<>();
@@ -296,11 +302,29 @@ public class RecommendationService {
     }
 
     /** Quy độ gần về nghĩa (cosine) ra mức hợp 0..1. Dùng chung với mục Tìm ứng viên của nhà tuyển dụng. */
-    public static double semanticFit(double similarity) {
-        return Math.max(0, Math.min(1, (similarity - SIM_LOW) / (SIM_HIGH - SIM_LOW)));
+    public static double semanticFit(double similarity, boolean hasMajor) {
+        double low = hasMajor ? SIM_LOW : SIM_LOW_NO_MAJOR;
+        double high = hasMajor ? SIM_HIGH : SIM_HIGH_NO_MAJOR;
+        return Math.max(0, Math.min(1, (similarity - low) / (high - low)));
     }
 
     /** Bảng từ khóa: ngành nghề nào hợp ngành học / kỹ năng (dùng khi chưa có vector Gemini). */
+    /**
+     * Ngành nghề hợp hồ sơ theo bảng từ khóa. Không có ngành học (tài khoản Tự do) thì so thêm phần giới thiệu bản thân.
+     */
+    public static Map<String, String> profileCategories(String major, List<String> skills, String bio) {
+        Map<String, String> result = keywordCategories(major, skills);
+        if (major == null && bio != null && !bio.isBlank()) {
+            String bioNorm = normalize(bio);
+            CATEGORY_KEYWORDS.forEach((cat, keywords) -> {
+                if (keywords.stream().anyMatch(k -> k.length() >= 3 && bioNorm.contains(k))) {
+                    result.putIfAbsent(cat, "Hợp kinh nghiệm bạn giới thiệu");
+                }
+            });
+        }
+        return result;
+    }
+
     public static Map<String, String> keywordCategories(String major, List<String> skills) {
         String majorNorm = major == null ? "" : normalize(major);
         List<String> skillsNorm = skills.stream().map(RecommendationService::normalize).toList();
@@ -338,8 +362,9 @@ public class RecommendationService {
             fit = 0.5;
         } else if (ctx.vector() != null && jobVector != null) {
             double sim = GeminiEmbeddings.dot(ctx.vector(), jobVector);
-            fit = semanticFit(sim);
-            if (fit >= 0.5) reasons.add("AI: hợp ngành học, kỹ năng của bạn");
+            fit = semanticFit(sim, ctx.major() != null);
+            if (fit >= 0.5) reasons.add(ctx.major() != null ? "AI: hợp ngành học, kỹ năng của bạn"
+                    : "AI: hợp kỹ năng, kinh nghiệm của bạn");
         } else {
             String why = ctx.profileCats().get(cat);
             fit = why != null ? 1 : 0;

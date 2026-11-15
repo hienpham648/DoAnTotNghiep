@@ -34,7 +34,7 @@ function ThreadList({ items, activeId }: { items: SupportThread[]; activeId?: nu
                 <p className="flex items-center gap-1.5 truncate text-xs text-slate-500">
                   {ROLE_LABEL[t.role]}
                   {t.locked && <span className="font-medium text-red-600">· Khóa tài khoản</span>}
-                  {t.chatLocked && <span className="font-medium text-red-600">· Khóa tin nhắn</span>}
+                  {t.locked && t.chatLocked && <span className="font-medium text-red-600">· Khóa tin nhắn</span>}
                 </p>
                 <div className="mt-0.5 flex items-center gap-2">
                   <p className={`min-w-0 flex-1 truncate text-sm ${t.unread ? 'font-medium text-slate-900' : 'text-slate-500'}`}>
@@ -67,14 +67,14 @@ function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () =>
           <p className="text-xs break-all text-slate-500">{ROLE_LABEL[thread.role]} · {thread.email}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <Badge tone={thread.locked ? 'red' : 'green'}>{thread.locked ? 'Tài khoản đang khóa' : 'Hoạt động'}</Badge>
-            {thread.chatLocked && <Badge tone="red">Đang khóa tin nhắn</Badge>}
+            {thread.locked && thread.chatLocked && <Badge tone="red">Đang khóa tin nhắn</Badge>}
           </div>
           {thread.lockReason && <p className="mt-1 text-xs text-red-600">Lý do khóa tài khoản: {thread.lockReason}</p>}
         </div>
       </div>
       {/* Trao đổi xong thì quyết định ngay tại đây; hàng riêng để không che thông tin người dùng */}
       <div className="flex flex-wrap items-start justify-end gap-2 border-t border-slate-100 pt-3">
-        <ChatLockCell user={{ id: thread.userId, role: thread.role, chatLocked: thread.chatLocked }} onDone={onChanged} />
+        {thread.locked && <ChatLockCell user={{ id: thread.userId, role: thread.role, chatLocked: thread.chatLocked }} onDone={onChanged} />}
         <LockCell user={{ id: thread.userId, role: thread.role, status: thread.locked ? 'locked' : 'active' }} onDone={onChanged} />
       </div>
     </div>

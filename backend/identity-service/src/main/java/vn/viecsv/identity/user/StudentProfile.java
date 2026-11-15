@@ -56,6 +56,13 @@ public class StudentProfile {
     @Column(name = "study_year")
     private Short studyYear;
 
+    /** graduate (đã tốt nghiệp) hoặc free (tự do); null với tài khoản email trường (sinh viên) hoặc chưa chọn */
+    @Column(name = "profile_kind")
+    private String profileKind;
+
+    @Column(name = "graduation_year")
+    private Short graduationYear;
+
     private String bio;
 
     @Column(name = "cv_url")
@@ -95,14 +102,26 @@ public class StudentProfile {
     /**
      * Thông tin còn thiếu để ứng tuyển / đăng tin tìm việc (rỗng = hồ sơ đã đủ).
      * Nhà tuyển dụng cần các thông tin này để liên hệ và xét hồ sơ. Web kiểm tra giống hệt (lib/profile.ts).
+     * Ngành học và năm học chỉ bắt buộc với tài khoản sinh viên đăng ký bằng email trường (.edu.vn).
      */
-    public List<String> missingForApplying() {
+    public List<String> missingForApplying(boolean schoolStudent) {
         List<String> missing = new ArrayList<>();
         if (isBlank(phone)) missing.add("số điện thoại");
-        if (isBlank(school)) missing.add("trường");
-        if (isBlank(major)) missing.add("ngành học");
-        if (studyYear == null) missing.add("năm học");
+        if (schoolStudent) {
+            if (isBlank(school)) missing.add("trường");
+            if (isBlank(major)) missing.add("ngành học");
+            if (studyYear == null) missing.add("năm học");
+        } else if (profileKind == null) {
+            missing.add("loại tài khoản (đã tốt nghiệp hoặc tự do)");
+        } else if ("graduate".equals(profileKind)) {
+            if (isBlank(school)) missing.add("trường");
+            if (isBlank(major)) missing.add("ngành học");
+            if (graduationYear == null) missing.add("năm tốt nghiệp");
+        }
+        if (dateOfBirth == null) missing.add("ngày sinh");
         if (isBlank(city)) missing.add("thành phố đang ở");
+        if (isBlank(bio)) missing.add("giới thiệu bản thân");
+        if (skills.isEmpty()) missing.add("kỹ năng");
         return missing;
     }
 
@@ -118,6 +137,13 @@ public class StudentProfile {
     public String getMajor() { return major; }
     public String getCity() { return city; }
     public Integer getStudyYear() { return studyYear == null ? null : studyYear.intValue(); }
+    public String getProfileKind() { return profileKind; }
+    public Integer getGraduationYear() { return graduationYear == null ? null : graduationYear.intValue(); }
+
+    public void setKind(String profileKind, Integer graduationYear) {
+        this.profileKind = profileKind;
+        this.graduationYear = graduationYear == null ? null : graduationYear.shortValue();
+    }
     public String getBio() { return bio; }
     /** Khóa file CV trong kho lưu trữ (cột cv_url) */
     public String getCvKey() { return cvUrl; }
@@ -136,6 +162,24 @@ public class StudentProfile {
 
     public boolean isSearchable() { return searchable; }
     public void setSearchable(boolean searchable) { this.searchable = searchable; }
+
+    /** Xóa tài khoản: bỏ mọi thông tin cá nhân, tên thành "Người dùng đã xóa". File CV do người gọi xóa. */
+    public void anonymize() {
+        this.fullName = "Người dùng đã xóa";
+        this.phone = null;
+        this.dateOfBirth = null;
+        this.school = null;
+        this.major = null;
+        this.studyYear = null;
+        this.city = null;
+        this.bio = null;
+        this.profileKind = null;
+        this.graduationYear = null;
+        this.searchable = false;
+        this.skills.clear();
+        this.availability.clear();
+        clearCv();
+    }
 
     public Set<Skill> getSkills() { return skills; }
     public Set<Availability> getAvailability() { return availability; }

@@ -89,10 +89,16 @@ public class ReviewController {
         return service.report(me(jwt), id, reason, images);
     }
 
-    /** Nhà tuyển dụng xác nhận sinh viên đã làm xong, từ lúc đó đánh giá được sinh viên. */
+    /** Nhà tuyển dụng bấm "Đã làm xong". Cả hai bên cùng xác nhận (hoặc bên kia quá 7 ngày) thì đánh giá được. */
     @PostMapping("/api/employer/reviews/confirm")
     public Engagement employerConfirm(@AuthenticationPrincipal Jwt jwt, @RequestBody WorkRef ref) {
-        return service.confirm(me(jwt), ref);
+        return service.confirm(me(jwt), true, ref);
+    }
+
+    /** Sinh viên bấm "Đã làm xong" (hoặc đã nghỉ việc này). */
+    @PostMapping("/api/student/reviews/confirm")
+    public Engagement studentConfirm(@AuthenticationPrincipal Jwt jwt, @RequestBody WorkRef ref) {
+        return service.confirm(me(jwt), false, ref);
     }
 
     // ---------------------------------------------------------------- sinh viên
@@ -134,10 +140,10 @@ public class ReviewController {
         return service.report(me(jwt), id, reason, images);
     }
 
-    /** Ảnh minh chứng kèm đánh giá thấp: quản trị viên, người viết và người bị đánh giá xem được. index tính từ 0. */
+    /** Ảnh minh chứng kèm đánh giá thấp, công khai cùng đánh giá (khách xem được ảnh của đánh giá về nhà tuyển dụng). index tính từ 0. */
     @GetMapping("/api/reviews/{id}/evidence-images/{index}")
     public ResponseEntity<Resource> reviewEvidence(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @PathVariable int index) {
-        Evidence e = service.reviewEvidence(me(jwt), jwt.getClaimAsString(JwtConstants.ROLE), id, index);
+        Evidence e = service.reviewEvidence(jwt == null ? null : me(jwt), jwt == null ? null : jwt.getClaimAsString(JwtConstants.ROLE), id, index);
         return ResponseEntity.ok()
                 .contentType(e.type())
                 .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")

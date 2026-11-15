@@ -47,7 +47,7 @@ category = call('GET', '/api/categories')[1][0]['id']
 
 def new_job(name, tier, code=201):
     body = {'title': 'Tin thu thanh toan ' + name, 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
-            'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour',
+            'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
             'employmentType': 'part_time', 'shifts': ['morning'], 'slots': 1, 'deadline': '2030-01-01',
             'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}
     if tier:

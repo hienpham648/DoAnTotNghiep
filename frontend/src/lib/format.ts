@@ -12,6 +12,24 @@ export function formatSalary(job: Pick<Job, 'salaryMin' | 'salaryMax' | 'salaryU
   return `${range} đ/${SALARY_UNIT_LABEL[job.salaryUnit]}`
 }
 
+/** Thu nhập mỗi tuần dạng "300.000 – 600.000 đ/tuần" (null khi không có ước tính). */
+export function formatWeekly(min: number | null | undefined, max: number | null | undefined) {
+  if (min == null || max == null) return null
+  return min === max ? `${formatMoney(min)} đ/tuần` : `${formatMoney(min)} – ${formatMoney(max)} đ/tuần`
+}
+
+/**
+ * Ước tính thu nhập mỗi tuần, giống Job.weeklyIncome() ở backend. Theo giờ: lương × giờ mỗi ca × số buổi.
+ * Theo ca: lương × số buổi. Theo tháng: không tính.
+ */
+export function estimateWeekly(salaryMin: number, salaryMax: number, unit: string, hours: number | null, daysMin: number, daysMax: number) {
+  if (unit === 'month' || !salaryMin || !salaryMax || !daysMin || !daysMax) return null
+  if (unit === 'hour' && !hours) return null
+  const k = (v: number) => Math.round(v / 1000) * 1000
+  const h = unit === 'hour' ? hours! : 1
+  return { min: k(salaryMin * h * daysMin), max: k(salaryMax * h * daysMax) }
+}
+
 /** Nhận ngày dạng "2026-10-15" hoặc thời điểm ISO "2026-09-20T02:00:00Z", hiển thị dd/mm/yyyy theo giờ máy. */
 export function formatDate(value: string) {
   if (!value.includes('T')) {

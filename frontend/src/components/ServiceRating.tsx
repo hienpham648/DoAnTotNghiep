@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../lib/api'
 import { ratingApi } from '../lib/endpoints'
@@ -53,8 +53,9 @@ export function ServiceRatingBox({ service, refKey, title = 'Bạn thấy dịch
     )
   }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
+  // Không dùng thẻ <form>: hộp này hay được đặt bên trong form khác (khung chat trợ lý AI), form lồng nhau
+  // làm trình duyệt gửi form ngoài và tải lại cả trang. Nút Gửi xử lý bằng sự kiện bấm.
+  async function onSubmit() {
     if (rating === 0) return setError('Vui lòng chọn số sao.')
     if (low && comment.trim().length < MIN_COMMENT) return setError(`Chấm ${rating} sao thì vui lòng nêu lý do (tối thiểu ${MIN_COMMENT} ký tự).`)
     setError('')
@@ -70,7 +71,7 @@ export function ServiceRatingBox({ service, refKey, title = 'Bạn thấy dịch
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-2 text-left">
+    <div className="space-y-2 text-left">
       <p className="text-sm font-medium text-slate-800">{title}</p>
       <StarInput value={rating} onChange={setRating} label="Đánh giá dịch vụ" small />
       {rating > 0 && (
@@ -84,11 +85,11 @@ export function ServiceRatingBox({ service, refKey, title = 'Bạn thấy dịch
             aria-label="Nhận xét về dịch vụ"
             placeholder={low ? `Cho chúng tôi biết điều chưa tốt (bắt buộc, tối thiểu ${MIN_COMMENT} ký tự)` : 'Nhận xét thêm (không bắt buộc)'}
           />
-          <button className="btn btn-primary btn-sm" disabled={saving}>{saving ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => void onSubmit()}>{saving ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
         </>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
-    </form>
+    </div>
   )
 }
 

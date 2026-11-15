@@ -78,7 +78,8 @@ public class ModerationDataController {
     }
 
     /**
-     * Gỡ tin: tin thành "bị từ chối" nên không còn hiển thị; nhà tuyển dụng được báo lý do, sửa tin rồi gửi duyệt lại được.
+     * Gỡ tin vi phạm: tin bị đóng hẳn (không sửa, không gửi duyệt lại), phí đã thanh toán không hoàn lại;
+     * nhà tuyển dụng được báo lý do.
      * Trả về tin sau khi gỡ (hoặc giữ nguyên nếu không gỡ).
      */
     @PostMapping("/jobs/{id}/remove")
@@ -91,16 +92,19 @@ public class ModerationDataController {
             if (job.getStatus() != JobStatus.approved) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ gỡ được tin đang hiển thị.");
             }
-            job.reject(req.adminId(), req.reason(), now);
-            notifications.notify(job.getCompany().getUserId(), "job_removed", "Tin tuyển dụng đã bị gỡ",
-                    "\"" + job.getTitle() + "\". Lý do: " + req.reason() + " Bạn có thể sửa tin rồi gửi duyệt lại.",
-                    "/employer/jobs");
+            removeForViolation(job, req, now);
         } else if (job.getStatus() == JobStatus.approved || job.getStatus() == JobStatus.pending) {
-            job.reject(req.adminId(), req.reason(), now);
-            notifications.notify(job.getCompany().getUserId(), "job_removed", "Tin tuyển dụng đã bị gỡ",
-                    "\"" + job.getTitle() + "\". Lý do: " + req.reason(), "/employer/jobs");
+            removeForViolation(job, req, now);
         }
         return JobRef.from(job);
+    }
+
+    private void removeForViolation(Job job, RemoveRequest req, Instant now) {
+        boolean paid = job.isPaidFor();
+        job.removeForViolation(req.adminId(), req.reason(), now);
+        notifications.notify(job.getCompany().getUserId(), "job_removed", "Tin tuyển dụng đã bị gỡ do vi phạm",
+                "\"" + job.getTitle() + "\" đã bị đóng do vi phạm điều khoản." + (req.reason() == null ? "" : " Lý do: " + req.reason())
+                        + (paid ? " Phí đăng tin đã thanh toán không được hoàn lại." : ""), "/employer/jobs");
     }
 
     /** kind: category (ngành nghề) hoặc city (địa điểm). So tên không phân biệt hoa thường. */

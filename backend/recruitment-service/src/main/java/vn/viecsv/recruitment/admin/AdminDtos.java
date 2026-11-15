@@ -16,11 +16,18 @@ public final class AdminDtos {
     /** paidPayments, revenue: null khi payment-service tạm ngừng (không lấy được số liệu). */
     public record Dashboard(long students, long employers, long openJobs, long applications,
                             List<JobSummary> pendingJobs, List<CategoryCount> applicationsByCategory,
-                            List<CompanyInfo> companiesToVerify,
+                            List<CompanyToVerify> companiesToVerify,
                             long awaitingPaymentJobs, Long paidPayments, Long revenue) {
     }
 
     public record CategoryCount(String name, long count) {
+    }
+
+    /**
+     * Nhà tuyển dụng chờ xác minh: thông tin công khai kèm mã số thuế (hoặc CCCD) và email đăng nhập,
+     * chỉ quản trị viên thấy, để đối chiếu trước khi xác minh. Trang công ty công khai không có hai trường này.
+     */
+    public record CompanyToVerify(CompanyInfo company, String taxCode, String loginEmail) {
     }
 
     /**

@@ -38,7 +38,7 @@ import vn.viecsv.identity.user.UserStatus;
 public class AuthService {
 
     /** Phiên bản Điều khoản sử dụng và Chính sách bảo mật hiện hành (trùng ngày ghi trên hai trang ở web). Đổi nội dung thì tăng. */
-    static final String TERMS_VERSION = "2026-11-01";
+    static final String TERMS_VERSION = "2026-11-14";
 
     private final UserRepository users;
     private final StudentProfileRepository students;
@@ -51,14 +51,16 @@ public class AuthService {
     private final OtpProperties otpProps;
     private final IdentityEvents events;
     private final DefaultAvatars defaultAvatars;
+    private final vn.viecsv.identity.account.DeletedAccounts deletedAccounts;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserRepository users, StudentProfileRepository students, CompanyRepository companies,
                        EmailOtpRepository otps, RefreshTokenRepository refreshTokens,
                        PasswordResetTokens resetTokens, PasswordEncoder encoder,
                        EmailSender emailSender, OtpProperties otpProps, IdentityEvents events,
-                       DefaultAvatars defaultAvatars) {
+                       DefaultAvatars defaultAvatars, vn.viecsv.identity.account.DeletedAccounts deletedAccounts) {
         this.defaultAvatars = defaultAvatars;
+        this.deletedAccounts = deletedAccounts;
         this.users = users;
         this.students = students;
         this.companies = companies;
@@ -84,6 +86,8 @@ public class AuthService {
         String phone = req.phone().trim();
         String passwordHash = encoder.encode(req.password());
 
+        // Email hoặc số điện thoại của tài khoản vừa xóa (chưa đủ 90 ngày) thì chưa cho đăng ký lại
+        deletedAccounts.checkCanRegister(email, phone);
         Optional<User> existing = users.findByEmail(email);
         User user;
         if (existing.isPresent()) {
@@ -247,7 +251,12 @@ public class AuthService {
         Instant expiresAt = now.plus(Duration.ofMinutes(otpProps.expiryMinutes()));
         otps.save(new EmailOtp(user.getId(), purpose, encoder.encode(code), now, expiresAt));
 
-        if (purpose == OtpPurpose.reset_password) {
+        if (purpose == OtpPurpose.delete_account) {
+            emailSender.send(user.getEmail(), "Xác nhận xóa tài khoản ViệcSV",
+                    otpEmailHtml("Xác nhận xóa tài khoản", "Mã xác nhận xóa tài khoản của bạn là:", code,
+                            "Nhập mã này là tài khoản bị xóa vĩnh viễn và không khôi phục được. Nếu bạn không yêu cầu xóa tài khoản, hãy đổi mật khẩu ngay."),
+                    "Mã xác nhận xóa tài khoản ViệcSV của bạn là " + code + ", có hiệu lực trong " + otpProps.expiryMinutes() + " phút.");
+        } else if (purpose == OtpPurpose.reset_password) {
             emailSender.send(user.getEmail(), "Đặt lại mật khẩu ViệcSV",
                     otpEmailHtml("Đặt lại mật khẩu", "Mã đặt lại mật khẩu của bạn là:", code,
                             "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên."),
@@ -259,6 +268,16 @@ public class AuthService {
                     "Mã xác thực ViệcSV của bạn là " + code + ", có hiệu lực trong " + otpProps.expiryMinutes() + " phút.");
         }
         return otpProps.resendSeconds();
+    }
+
+    /** Gửi mã OTP xác nhận xóa tài khoản. Trả số giây phải chờ trước khi gửi lại. */
+    public long issueDeletionOtp(User user, boolean failIfCoolingDown) {
+        return issueOtp(user, OtpPurpose.delete_account, failIfCoolingDown);
+    }
+
+    /** Kiểm tra mã OTP xóa tài khoản; người gọi dùng noRollbackFor để giữ số lần nhập sai. */
+    public void consumeDeletionOtp(User user, String code) {
+        consumeOtp(user, OtpPurpose.delete_account, code, Instant.now());
     }
 
     private void updateProfileNameAndPhone(User user, String name, String phone) {

@@ -38,9 +38,9 @@ public final class EmployerDtos {
 
     /**
      * Quy tắc tính phí để trang đăng tin báo giá ngay khi nhà tuyển dụng chọn.
-     * freeImageBytes: dung lượng ảnh miễn phí, vượt thì tính imagePricePerMb mỗi MB (làm tròn lên).
+     * imagePricePerMb: giá mỗi MB ảnh, làm tròn lên theo từng ảnh (ảnh dưới 1 MB tính 1 MB). Không đăng ảnh thì không tính.
      */
-    public record FeeRules(int maxDays, int freePostMaxDays, long freeImageBytes, int imagePricePerMb, int maxImages,
+    public record FeeRules(int maxDays, int freePostMaxDays, int imagePricePerMb, int maxImages,
                            long maxImageBytes, int minFee) {
     }
 
@@ -103,7 +103,16 @@ public final class EmployerDtos {
             Double longitude,
             // Ngành học phù hợp, cách nhau bằng dấu phẩy (không bắt buộc)
             @Size(max = 300, message = "Ngành học phù hợp tối đa 300 ký tự.")
-            String targetMajors) {
+            String targetMajors,
+            // Số giờ mỗi ca: bắt buộc khi trả lương theo giờ (kiểm tra trong EmployerService)
+            @DecimalMin(value = "0.5", message = "Số giờ mỗi ca từ 0,5 đến 12.") @DecimalMax(value = "12", message = "Số giờ mỗi ca từ 0,5 đến 12.")
+            Double hoursPerShift,
+            @NotNull(message = "Vui lòng nhập số buổi mỗi tuần.")
+            @Min(value = 1, message = "Số buổi mỗi tuần từ 1 đến 7.") @Max(value = 7, message = "Số buổi mỗi tuần từ 1 đến 7.")
+            Integer daysMin,
+            @NotNull(message = "Vui lòng nhập số buổi mỗi tuần.")
+            @Min(value = 1, message = "Số buổi mỗi tuần từ 1 đến 7.") @Max(value = 7, message = "Số buổi mỗi tuần từ 1 đến 7.")
+            Integer daysMax) {
     }
 
     /**
@@ -116,7 +125,8 @@ public final class EmployerDtos {
                             Integer studyYear, String city, LocalDate dateOfBirth, String bio, List<String> skills,
                             List<String> availability, String cvFileName,
                             Long studentId, Double rating, long reviewCount, String stage,
-                            Instant interviewInvitedAt, boolean schoolVerified) {
+                            Instant interviewInvitedAt, boolean schoolVerified, String profileKind,
+                            Integer graduationYear) {
     }
 
     public record JobApplicants(JobSummary job, long accepted, List<Applicant> applicants) {

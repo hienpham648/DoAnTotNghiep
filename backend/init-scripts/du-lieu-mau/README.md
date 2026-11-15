@@ -18,5 +18,11 @@ Cách tạo (hệ thống đang chạy):
    tài khoản qua Kafka để các dịch vụ khác tạo bản sao. Chờ tới khi `recruitment.student_profiles` có đủ 30 sinh viên mẫu.
 3. Chạy `mau_2_du_lieu.sql`.
 4. `python tao_cv_mau.py`: tạo CV cho 15 sinh viên bằng chức năng Tạo CV và gắn vào đơn ứng tuyển của họ.
+5. Chạy `mau_3_email_truong.sql` (email trường, loại tài khoản Đã tốt nghiệp / Tự do) và `mau_4_uoc_tinh_thu_nhap.sql`
+   (số giờ mỗi ca, số buổi mỗi tuần của tin mẫu để có dòng ước tính thu nhập mỗi tuần).
 
 Xóa: `xoa_du_lieu_mau.sql` (không đụng tài khoản thật), rồi xóa thư mục `backend/uploads/identity/cv/10xx`.
+
+Ảnh minh chứng cho các đánh giá mẫu 1-2 sao và đánh giá bị báo cáo (ảnh tin nhắn, bảng chấm công, biên lai giả lập trong `anh-minh-chung/`, tạo bằng `anh-minh-chung/tao_anh.cjs`): chạy `python gan_anh_minh_chung.py` sau khi nạp dữ liệu mẫu. Script chép ảnh vào `backend/uploads` và ghi khóa ảnh vào `review.reviews`, chạy lại nhiều lần được.
+
+Đánh giá dịch vụ mẫu (mục Phản hồi dịch vụ của quản trị viên): chạy `python tao_danh_gia_dich_vu.py` khi hệ thống đang bật. Script dùng nhà tuyển dụng mẫu 1101-1110 (phí đăng tin theo giao dịch đã thanh toán, trợ lý AI) và sinh viên mẫu 1001-1030 (gợi ý việc làm, trợ lý AI), gọi đúng API, có cả đánh giá thấp kèm lý do, rồi rải ngày trong 30 ngày gần nhất. Chạy lại thì xóa đánh giá cũ của tài khoản mẫu rồi tạo lại.

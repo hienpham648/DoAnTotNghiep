@@ -11,6 +11,7 @@ import { employerApi, publicApi } from '../../lib/endpoints'
 import { session } from '../../lib/session'
 import { useApi } from '../../lib/useApi'
 import type { CompanyProfile, CompanySize } from '../../types'
+import { isValidPhone, PHONE_HINT } from '../../lib/phone'
 
 type Form = Omit<CompanyProfile, 'accountEmail' | 'verificationStatus' | 'rejectReason'>
 
@@ -74,6 +75,7 @@ export default function CompanyProfilePage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    if (form!.phone && !isValidPhone(form!.phone)) return setError('Số điện thoại không hợp lệ. ' + PHONE_HINT)
     setSaving(true)
     try {
       const updated = await employerApi.updateProfile(form!)

@@ -8,7 +8,7 @@
 {"id":"4","kind":"action","lane":0,"text":"4. Quản trị viên nhấn 'Gỡ tin', nhập lý do (tùy chọn) và nhấn 'Xác nhận gỡ tin'"},
 {"id":"5","kind":"decision","lane":1,"text":"5. Báo xấu còn chờ xử lý?","yes":"Còn chờ",
  "branch":{"label":"Đã xử lý","texts":["5.1 Hệ thống báo 'Báo xấu này đã được xử lý.'"],"then":"return:2"}},
-{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống nhờ recruitment-service gỡ tin: tin chuyển sang 'bị từ chối', lưu lý do"},
+{"id":"6","kind":"action","lane":1,"text":"6. Hệ thống nhờ recruitment-service gỡ tin: tin chuyển sang 'closed' (đóng hẳn, không hoàn phí), lưu lý do"},
 {"id":"d2","kind":"decision","lane":1,"text":"Gỡ tin thành công?","yes":"Thành công",
  "branch":{"label":"Dịch vụ bận","texts":["6.1 Hệ thống báo 'Hệ thống đang bận, vui lòng thử lại sau ít phút.', báo xấu giữ nguyên"],"then":"return:4"}},
 {"id":"7","kind":"action","lane":1,"text":"7. Hệ thống đóng mọi báo xấu đang chờ của tin là 'đã gỡ tin'"},

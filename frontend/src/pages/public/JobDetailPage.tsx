@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useSavedJobs } from '../../context/SavedJobsContext'
 import { errorMessage } from '../../lib/api'
 import { publicApi, studentApi } from '../../lib/endpoints'
-import { daysLeft, deadlineText, formatDate, formatSalary } from '../../lib/format'
+import { daysLeft, deadlineText, formatDate, formatSalary, formatWeekly } from '../../lib/format'
 import { APPLICATION_STATUS, EMPLOYMENT_TYPE_LABEL, SALARY_UNIT_LABEL, SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { MatchBox } from '../../components/Match'
@@ -67,7 +67,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   }
 
   if (profile.loading) return withSave(<p className="text-sm text-slate-500">Đang tải…</p>)
-  const missing = profile.data ? missingProfileFields(profile.data) : []
+  const missing = profile.data ? missingProfileFields(profile.data, profile.data.schoolVerified) : []
   if (missing.length > 0) {
     return (
       <div className="space-y-3">
@@ -248,6 +248,9 @@ export default function JobDetailPage() {
   const open = job.status === 'approved' && daysLeft(job.deadline) >= 0
   // Nhà tuyển dụng đang xem tin của chính mình
   const isOwner = user?.role === 'employer' && user.id === job.companyId
+  const weekly = formatWeekly(job.weeklyMin, job.weeklyMax)
+  const days = job.daysMin == null ? null : job.daysMin === job.daysMax ? `${job.daysMin} buổi mỗi tuần` : `${job.daysMin} đến ${job.daysMax} buổi mỗi tuần`
+  const schedule = [job.hoursPerShift != null ? `${String(job.hoursPerShift).replace('.', ',')} giờ mỗi ca` : null, days].filter(Boolean).join(', ')
   const shifts = job.shifts.map(s => SHIFT_LABEL[s]).join(', ')
   const canApply = open && !filled && !isOwner && (!user || user.role === 'student')
 
@@ -295,7 +298,10 @@ export default function JobDetailPage() {
             <h1 className="text-2xl font-bold">{job.title}</h1>
 
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-              <Fact icon={<Wallet className="h-5 w-5" />} label="Mức lương" accent>{formatSalary(job)}</Fact>
+              <Fact icon={<Wallet className="h-5 w-5" />} label="Mức lương" accent>
+                {formatSalary(job)}
+                {weekly && <span className="block text-sm font-normal text-slate-500">≈ {weekly}</span>}
+              </Fact>
               <Fact icon={<MapPin className="h-5 w-5" />} label="Khu vực tuyển">{job.city}</Fact>
               <Fact icon={<Clock3 className="h-5 w-5" />} label="Ca làm việc">{shifts}</Fact>
               <Fact icon={<Users className="h-5 w-5" />} label="Số lượng tuyển">{job.slots} người</Fact>
@@ -379,6 +385,8 @@ export default function JobDetailPage() {
                 {targetMajors.length > 0 && <InfoCell label="Ngành học phù hợp">{targetMajors.join(', ')}</InfoCell>}
                 <InfoCell label="Ca làm việc">{shifts}</InfoCell>
                 <InfoCell label="Mức lương">{formatSalary(job)}</InfoCell>
+                {schedule && <InfoCell label="Thời gian làm">{schedule}</InfoCell>}
+                {weekly && <InfoCell label="Ước tính thu nhập">{weekly}</InfoCell>}
                 <InfoCell label="Ngành nghề">
                   <Link to={`/jobs?category=${encodeURIComponent(job.category)}`} className="text-brand-700 hover:underline">{job.category}</Link>
                 </InfoCell>

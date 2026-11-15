@@ -1,7 +1,7 @@
 import { UserCheck, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox, Loading, Notice, PageHeader, SchoolBadge } from '../../components/ui'
+import { ErrorBox, Loading, Notice, PageHeader, KindBadge } from '../../components/ui'
 import AvatarUploader from '../../components/AvatarUploader'
 import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
@@ -11,6 +11,7 @@ import { session } from '../../lib/session'
 import { useApi } from '../../lib/useApi'
 import type { StudentProfile } from '../../types'
 import CvManager from './CvManager'
+import { isValidPhone, PHONE_HINT } from '../../lib/phone'
 
 /** Bật / tắt cho nhà tuyển dụng tìm thấy hồ sơ ở mục Tìm ứng viên; có hiệu lực ngay, không cần bấm Lưu. */
 function SearchableToggle({ value, complete, onChange }: { value: boolean; complete: boolean; onChange: (p: StudentProfile) => void }) {
@@ -131,7 +132,10 @@ export default function ProfilePage() {
   }
 
   // Tính theo nội dung đang nhập, nên điền đủ là thông báo biến mất ngay
-  const missing = missingProfileFields(form)
+  // Ngành học và năm học chỉ có với tài khoản đăng ký bằng email trường (.edu.vn)
+  const schoolStudent = loaded.data?.schoolVerified ?? false
+  const missing = missingProfileFields(form, schoolStudent)
+  const kind = form.profileKind
 
   function addSkill(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter') return
@@ -151,13 +155,16 @@ export default function ProfilePage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    if (form!.phone && !isValidPhone(form!.phone)) return setError('Số điện thoại không hợp lệ. ' + PHONE_HINT)
     setSaving(true)
-    const wasComplete = loaded.data ? missingProfileFields(loaded.data).length === 0 : true
+    const wasComplete = loaded.data ? missingProfileFields(loaded.data, loaded.data.schoolVerified).length === 0 : true
     try {
-      const updated = await studentApi.updateProfile(form!)
+      const updated = await studentApi.updateProfile(schoolStudent
+        ? { ...form!, profileKind: null, graduationYear: null }
+        : { ...form!, major: kind === 'graduate' ? form!.major : null, studyYear: null, school: kind === 'graduate' ? form!.school : null, graduationYear: kind === 'graduate' ? form!.graduationYear : null })
       loaded.setData(() => updated)
       session.updateUser({ name: updated.fullName }) // tên trên thanh đầu trang đổi theo
-      if (!wasComplete && missingProfileFields(updated).length === 0 && updated.searchable) setDiscoverable(true)
+      if (!wasComplete && missingProfileFields(updated, updated.schoolVerified).length === 0 && updated.searchable) setDiscoverable(true)
       else leave()
     } catch (err) {
       setError(errorMessage(err))
@@ -191,12 +198,12 @@ export default function ProfilePage() {
         <div className="card flex items-start gap-3 p-4 text-sm">
           {loaded.data.schoolVerified ? (
             <>
-              <SchoolBadge />
+              <KindBadge kind="student" />
               <p className="text-slate-600">Tài khoản của bạn đăng ký bằng email trường nên có huy hiệu Sinh viên. Nhà tuyển dụng sẽ ưu tiên xem hồ sơ của bạn trước.</p>
             </>
           ) : (
             <p className="text-slate-600">
-              Huy hiệu <b>Sinh viên</b> chỉ dành cho tài khoản đăng ký bằng email trường (đuôi .edu.vn). Tài khoản của bạn dùng email cá nhân nên chưa có huy hiệu.
+              Huy hiệu <b>Sinh viên</b> chỉ dành cho tài khoản đăng ký bằng email trường (đuôi .edu.vn hoặc .udn.vn). Tài khoản của bạn dùng email cá nhân nên hãy chọn bên dưới là <b>Đã tốt nghiệp</b> hoặc <b>Tự do</b>.
             </p>
           )}
         </div>
@@ -204,7 +211,7 @@ export default function ProfilePage() {
       {loaded.data && (
         <SearchableToggle
           value={loaded.data.searchable}
-          complete={missingProfileFields(loaded.data).length === 0}
+          complete={missingProfileFields(loaded.data, loaded.data.schoolVerified).length === 0}
           onChange={updated => loaded.setData(prev => (prev ? { ...prev, searchable: updated.searchable } : updated))}
         />
       )}
@@ -214,7 +221,7 @@ export default function ProfilePage() {
           <h2 className="mb-4 font-semibold">Thông tin cá nhân</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="p-name" className="label">Họ và tên</label>
+              <label htmlFor="p-name" className="label">Họ và tên <span className="text-red-500">*</span></label>
               <input id="p-name" required maxLength={100} className="input" value={form.fullName} onChange={e => set('fullName', e.target.value)} />
             </div>
             <div>
@@ -226,14 +233,47 @@ export default function ProfilePage() {
               <input id="p-phone" className="input" value={form.phone ?? ''} onChange={e => set('phone', e.target.value)} placeholder="0905 123 456" />
             </div>
             <div>
-              <label htmlFor="p-dob" className="label">Ngày sinh</label>
+              <label htmlFor="p-dob" className="label">Ngày sinh <span className="text-red-500">*</span></label>
               <input id="p-dob" type="date" className="input" value={form.dateOfBirth ?? ''} onChange={e => set('dateOfBirth', e.target.value || null)} />
             </div>
-            <div>
-              <label htmlFor="p-school" className="label">Trường <span className="text-red-500">*</span></label>
-              <input id="p-school" className="input" value={form.school ?? ''} onChange={e => set('school', e.target.value)} />
-            </div>
-            <div className="grid grid-cols-3 gap-3">
+            {!schoolStudent && (
+              <div className="sm:col-span-2">
+                <span className="label">Bạn là <span className="text-red-500">*</span></span>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Loại tài khoản">
+                  {([['graduate', 'Đã tốt nghiệp'], ['free', 'Tự do']] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={kind === value}
+                      onClick={() => set('profileKind', value)}
+                      className={`border px-4 py-2 text-sm font-medium ${kind === value ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {(schoolStudent || kind === 'graduate') && (
+              <div>
+                <label htmlFor="p-school" className="label">Trường <span className="text-red-500">*</span></label>
+                <input id="p-school" className="input" value={form.school ?? ''} onChange={e => set('school', e.target.value)} />
+              </div>
+            )}
+            {kind === 'graduate' && !schoolStudent && (
+              <div>
+                <label htmlFor="p-gmajor" className="label">Ngành đã học <span className="text-red-500">*</span></label>
+                <input id="p-gmajor" className="input" value={form.major ?? ''} onChange={e => set('major', e.target.value)} />
+              </div>
+            )}
+            {kind === 'graduate' && !schoolStudent && (
+              <div>
+                <label htmlFor="p-grad" className="label">Năm tốt nghiệp <span className="text-red-500">*</span></label>
+                <input id="p-grad" type="number" min={1980} max={2100} className="input" value={form.graduationYear ?? ''} onChange={e => set('graduationYear', e.target.value ? Number(e.target.value) : null)} placeholder="2024" />
+              </div>
+            )}
+            {schoolStudent && <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label htmlFor="p-major" className="label">Ngành học <span className="text-red-500">*</span></label>
                 <input id="p-major" className="input" value={form.major ?? ''} onChange={e => set('major', e.target.value)} />
@@ -245,20 +285,20 @@ export default function ProfilePage() {
                   {[1, 2, 3, 4, 5, 6, 7].map(y => <option key={y} value={y}>Năm {y}</option>)}
                 </select>
               </div>
-            </div>
+            </div>}
             <div>
               <label htmlFor="p-city" className="label">Thành phố đang ở <span className="text-red-500">*</span></label>
               <CitySelect id="p-city" className="input" value={form.city ?? ''} onChange={e => set('city', e.target.value || null)} placeholder="Chưa chọn" />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="p-bio" className="label">Giới thiệu bản thân</label>
+              <label htmlFor="p-bio" className="label">Giới thiệu bản thân <span className="text-red-500">*</span></label>
               <textarea id="p-bio" rows={3} maxLength={1000} className="input" value={form.bio ?? ''} onChange={e => set('bio', e.target.value)} />
             </div>
           </div>
         </section>
 
         <section className="card p-6">
-          <h2 className="mb-4 font-semibold">Kỹ năng</h2>
+          <h2 className="mb-4 font-semibold">Kỹ năng <span className="text-red-500">*</span></h2>
           <div className="flex flex-wrap gap-2">
             {form.skills.map(s => (
               <span key={s} className="inline-flex items-center gap-1 bg-brand-50 py-1 pr-1.5 pl-3 text-sm text-brand-800">

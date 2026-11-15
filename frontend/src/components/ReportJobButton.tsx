@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../lib/api'
 import { studentApi } from '../lib/endpoints'
+import { EvidencePicker } from './ReportEvidence'
 import { useApi } from '../lib/useApi'
 
 const MIN_REASON = 10
@@ -36,6 +37,7 @@ function StudentReport({ jobId, jobTitle, userName }: { jobId: number; jobTitle:
   const state = useApi(() => studentApi.reportState(jobId), [jobId])
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [images, setImages] = useState<File[]>([])
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [justSent, setJustSent] = useState(false)
@@ -62,7 +64,7 @@ function StudentReport({ jobId, jobTitle, userName }: { jobId: number; jobTitle:
     setError('')
     setSending(true)
     try {
-      const result = await studentApi.reportJob(jobId, reason.trim())
+      const result = await studentApi.reportJob(jobId, reason.trim(), images)
       state.setData(() => result)
       setJustSent(true)
       setOpen(false)
@@ -120,6 +122,10 @@ function StudentReport({ jobId, jobTitle, userName }: { jobId: number; jobTitle:
                 placeholder="Kể lại sự việc càng cụ thể càng tốt, ví dụ: tới nơi thì bị yêu cầu đóng 200.000 đ tiền đồng phục"
               />
               <p className="mt-1 text-xs text-slate-500">Viết tối thiểu {MIN_REASON} ký tự. Tên của bạn được giữ kín với nhà tuyển dụng.</p>
+            </div>
+            <div>
+              <span className="label">Ảnh minh chứng (không bắt buộc)</span>
+              <EvidencePicker files={images} onChange={setImages} note="Ảnh chụp tin nhắn, cuộc gọi, phiếu thu… tối đa 3 ảnh, chỉ quản trị viên xem được." />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex flex-col gap-2 sm:flex-row-reverse">

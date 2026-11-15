@@ -7,7 +7,7 @@ import CitySelect from '../../components/CitySelect'
 import { errorMessage } from '../../lib/api'
 import { employerApi, publicApi } from '../../lib/endpoints'
 import type { LatLng } from '../../lib/geo'
-import { formatMoney } from '../../lib/format'
+import { estimateWeekly, formatMoney, formatWeekly } from '../../lib/format'
 import { JOB_STATUS, JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import type { EmploymentType, FeeRules, JobEdit, JobTier, SalaryUnit, Shift } from '../../types'
@@ -32,10 +32,9 @@ function displayDays(deadline: string, maxDays: number) {
   return Math.max(1, Math.min(maxDays, days))
 }
 
-/** Phí ảnh: phần dung lượng vượt mức miễn phí, mỗi MB (làm tròn lên) imagePricePerMb. */
-function imageFee(bytes: number, rules: FeeRules) {
-  if (bytes <= rules.freeImageBytes) return 0
-  return Math.ceil((bytes - rules.freeImageBytes) / (1024 * 1024)) * rules.imagePricePerMb
+/** Phí ảnh, giống JobFees.imageFee ở backend: cộng từng ảnh, mỗi ảnh số MB làm tròn lên (ít nhất 1 MB). Không có ảnh thì 0. */
+function imageFee(sizes: number[], rules: FeeRules) {
+  return sizes.reduce((sum, b) => sum + Math.max(1, Math.ceil(b / (1024 * 1024))), 0) * rules.imagePricePerMb
 }
 
 const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1).replace('.', ',')
@@ -106,6 +105,13 @@ function JobForm({ initial }: { initial?: JobEdit }) {
     old?.latitude != null && old.longitude != null ? { lat: old.latitude, lng: old.longitude } : null,
   )
   const [deadline, setDeadline] = useState(old?.deadline ?? '')
+  const [salaryMin, setSalaryMin] = useState(old ? String(old.salaryMin) : '')
+  const [salaryMax, setSalaryMax] = useState(old ? String(old.salaryMax) : '')
+  const [unit, setUnit] = useState<SalaryUnit>(old?.salaryUnit ?? 'hour')
+  const [hours, setHours] = useState(old?.hoursPerShift != null ? String(old.hoursPerShift) : '')
+  const [daysMin, setDaysMin] = useState(old?.daysMin ?? 3)
+  const [daysMax, setDaysMax] = useState(old?.daysMax ?? 5)
+  const weekly = estimateWeekly(Number(salaryMin), Number(salaryMax), unit, hours ? Number(hours) : null, daysMin, daysMax)
   // Ảnh đã có trên tin (đánh dấu bỏ thì xóa lúc lưu), và ảnh mới chọn (đã thu nhỏ, tải lên lúc lưu)
   const [removed, setRemoved] = useState<number[]>([])
   const [newImages, setNewImages] = useState<File[]>([])
@@ -116,7 +122,8 @@ function JobForm({ initial }: { initial?: JobEdit }) {
 
   const existingSizes = initial?.imageSizes ?? []
   const keptExisting = existingSizes.filter((_, i) => !removed.includes(i))
-  const imageBytes = keptExisting.reduce((a, b) => a + b, 0) + newImages.reduce((a, f) => a + f.size, 0)
+  const imageSizes = [...keptExisting, ...newImages.map(f => f.size)]
+  const imageBytes = imageSizes.reduce((a, b) => a + b, 0)
   const imageCount = keptExisting.length + newImages.length
   const newPreviews = useMemo(() => newImages.map(f => URL.createObjectURL(f)), [newImages])
 
@@ -139,10 +146,11 @@ function JobForm({ initial }: { initial?: JobEdit }) {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    const salaryMin = Number(f.get('salaryMin'))
-    const salaryMax = Number(f.get('salaryMax'))
+    const sMin = Number(salaryMin)
+    const sMax = Number(salaryMax)
     if (shifts.length === 0) return setError('Chọn ít nhất một ca làm việc.')
-    if (salaryMax < salaryMin) return setError('Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu.')
+    if (sMax < sMin) return setError('Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu.')
+    if (daysMin > daysMax) return setError('Số buổi mỗi tuần: số đầu không được lớn hơn số sau.')
     setError('')
     setSaving(true)
     try {
@@ -153,9 +161,12 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         address,
         latitude: position?.lat ?? null,
         longitude: position?.lng ?? null,
-        salaryMin,
-        salaryMax,
-        salaryUnit: f.get('salaryUnit') as SalaryUnit,
+        salaryMin: sMin,
+        salaryMax: sMax,
+        salaryUnit: unit,
+        hoursPerShift: unit === 'hour' && hours ? Number(hours) : null,
+        daysMin,
+        daysMax,
         employmentType: f.get('employmentType') as EmploymentType,
         tier,
         cvRequired: f.get('cvRequired') === 'true',
@@ -185,7 +196,7 @@ function JobForm({ initial }: { initial?: JobEdit }) {
       <PageHeader
         title={old ? 'Sửa tin tuyển dụng' : 'Đăng tin tuyển dụng'}
         description={old
-          ? `Tin đang ở trạng thái "${JOB_STATUS[old.status].label.toLowerCase()}". Sửa xong tin được quản trị viên duyệt lại.`
+          ? `Tin đang ở trạng thái "${JOB_STATUS[old.status].label.toLowerCase()}". Sửa xong tin được quản trị viên duyệt lại. Sau khi thanh toán, tin không sửa được nữa.`
           : 'Tin được quản trị viên kiểm duyệt, sau đó bạn thanh toán phí đăng tin để tin hiển thị.'}
       />
       {old?.status === 'approved' && (
@@ -257,9 +268,9 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         <fieldset>
           <legend className="label">Mức lương</legend>
           <div className="grid gap-3 sm:grid-cols-3">
-            <input id="jf-min" name="salaryMin" type="number" min={1000} step={1000} required className="input" defaultValue={old?.salaryMin} placeholder="Tối thiểu" aria-label="Lương tối thiểu" />
-            <input id="jf-max" name="salaryMax" type="number" min={1000} step={1000} required className="input" defaultValue={old?.salaryMax} placeholder="Tối đa" aria-label="Lương tối đa" />
-            <select id="jf-unit" name="salaryUnit" className="input" aria-label="Đơn vị" defaultValue={old?.salaryUnit ?? 'hour'}>
+            <input id="jf-min" name="salaryMin" type="number" min={1000} step={1000} required className="input" value={salaryMin} onChange={e => setSalaryMin(e.target.value)} placeholder="Tối thiểu" aria-label="Lương tối thiểu" />
+            <input id="jf-max" name="salaryMax" type="number" min={1000} step={1000} required className="input" value={salaryMax} onChange={e => setSalaryMax(e.target.value)} placeholder="Tối đa" aria-label="Lương tối đa" />
+            <select id="jf-unit" name="salaryUnit" className="input" aria-label="Đơn vị" value={unit} onChange={e => setUnit(e.target.value as SalaryUnit)}>
               <option value="hour">đ / giờ</option>
               <option value="shift">đ / ca</option>
               <option value="month">đ / tháng</option>
@@ -285,6 +296,34 @@ function JobForm({ initial }: { initial?: JobEdit }) {
               )
             })}
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="label">Thời gian làm</legend>
+          <div className="flex flex-wrap items-end gap-3">
+            {unit === 'hour' && (
+              <div>
+                <label htmlFor="jf-hours" className="mb-1 block text-xs text-slate-500">Số giờ mỗi ca</label>
+                <input id="jf-hours" type="number" min={0.5} max={12} step={0.5} required className="input w-28" value={hours} onChange={e => setHours(e.target.value)} placeholder="4" />
+              </div>
+            )}
+            <div>
+              <label htmlFor="jf-dmin" className="mb-1 block text-xs text-slate-500">Số buổi mỗi tuần</label>
+              <div className="flex items-center gap-2">
+                <select id="jf-dmin" className="input w-20" value={daysMin} onChange={e => setDaysMin(Number(e.target.value))} aria-label="Số buổi ít nhất">
+                  {[1, 2, 3, 4, 5, 6, 7].map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <span className="text-sm text-slate-500">đến</span>
+                <select id="jf-dmax" className="input w-20" value={daysMax} onChange={e => setDaysMax(Number(e.target.value))} aria-label="Số buổi nhiều nhất">
+                  {[1, 2, 3, 4, 5, 6, 7].map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <span className="text-sm text-slate-500">buổi</span>
+              </div>
+            </div>
+          </div>
+          {weekly && (
+            <p className="mt-2 text-sm text-slate-600">Ước tính thu nhập: <b className="text-brand-700">{formatWeekly(weekly.min, weekly.max)}</b></p>
+          )}
         </fieldset>
 
         <div>
@@ -344,8 +383,8 @@ function JobForm({ initial }: { initial?: JobEdit }) {
               {pricing.data && (
                 <p className="text-xs text-slate-500">
                   Tối đa {pricing.data.rules.maxImages} ảnh JPG, PNG, WebP. Ảnh tự thu nhỏ trước khi tải lên.
-                  Miễn phí tới {mb(pricing.data.rules.freeImageBytes)} MB, vượt thì {formatMoney(pricing.data.rules.imagePricePerMb)} đ mỗi MB.
-                  Đang chọn {imageCount} ảnh, {mb(imageBytes)} MB.
+                  Mỗi ảnh {formatMoney(pricing.data.rules.imagePricePerMb)} đ cho mỗi MB, làm tròn lên (ảnh dưới 1 MB tính 1 MB).
+                  Đang chọn {imageCount} ảnh, {mb(imageBytes)} MB{imageCount > 0 && `, phí ảnh ${formatMoney(imageFee(imageSizes, pricing.data.rules))} đ`}.
                 </p>
               )}
               {imageError && <p className="text-sm text-red-600">{imageError}</p>}
@@ -368,9 +407,9 @@ function JobForm({ initial }: { initial?: JobEdit }) {
               {(() => {
                 const rules = pricing.data.rules
                 const days = displayDays(deadline, rules.maxDays)
-                const fee = (perDay: number) => Math.max(rules.minFee, perDay * days + imageFee(imageBytes, rules))
+                const fee = (perDay: number) => Math.max(rules.minFee, perDay * days + imageFee(imageSizes, rules))
                 const freeOk = (t: JobTier) => t === 'standard' && pricing.data!.freePostAvailable
-                  && days > 0 && days <= rules.freePostMaxDays && imageBytes <= rules.freeImageBytes
+                  && days > 0 && days <= rules.freePostMaxDays && imageCount === 0
                 const chosen = pricing.data.tiers.find(t => t.tier === tier)
                 return (
                   <>
@@ -403,16 +442,16 @@ function JobForm({ initial }: { initial?: JobEdit }) {
                         <p className="text-slate-600">Chọn hạn nộp hồ sơ để xem phí dự kiến.</p>
                       ) : freeOk(tier) ? (
                         <p className="text-slate-700">
-                          <b className="text-emerald-700">Miễn phí</b>: đây là tin thường đầu tiên của tài khoản, hiển thị {days} ngày và ảnh trong mức miễn phí.
+                          <b className="text-emerald-700">Miễn phí</b>: đây là tin thường đầu tiên của tài khoản, hiển thị {days} ngày và không đăng ảnh.
                         </p>
                       ) : (
                         <p className="text-slate-700">
                           Phí dự kiến <b className="tabular-nums text-slate-900">{formatMoney(fee(chosen.perDay))} đ</b>
                           {' = '}{days} ngày × {formatMoney(chosen.perDay)} đ
-                          {imageFee(imageBytes, rules) > 0 && <> + ảnh vượt mức miễn phí {formatMoney(imageFee(imageBytes, rules))} đ</>}
-                          {fee(chosen.perDay) === rules.minFee && chosen.perDay * days + imageFee(imageBytes, rules) < rules.minFee && ` (phí thấp nhất ${formatMoney(rules.minFee)} đ)`}.
-                          {pricing.data.freePostAvailable && tier === 'standard' && days > rules.freePostMaxDays &&
-                            ` Tin thường đầu tiên chỉ miễn phí khi hiển thị tối đa ${rules.freePostMaxDays} ngày.`}
+                          {imageCount > 0 && <> + {imageCount} ảnh {formatMoney(imageFee(imageSizes, rules))} đ</>}
+                          {fee(chosen.perDay) === rules.minFee && chosen.perDay * days + imageFee(imageSizes, rules) < rules.minFee && ` (phí thấp nhất ${formatMoney(rules.minFee)} đ)`}.
+                          {pricing.data.freePostAvailable && tier === 'standard' && (days > rules.freePostMaxDays || imageCount > 0) &&
+                            ` Tin thường đầu tiên chỉ miễn phí khi hiển thị tối đa ${rules.freePostMaxDays} ngày và không đăng ảnh.`}
                         </p>
                       )}
                     </div>

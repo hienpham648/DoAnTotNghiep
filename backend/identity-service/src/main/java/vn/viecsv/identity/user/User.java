@@ -76,6 +76,10 @@ public class User {
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
+    /** Lúc tài khoản bị xóa theo yêu cầu (null là chưa xóa) */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     // Lúc người dùng đồng ý Điều khoản sử dụng và Chính sách bảo mật khi đăng ký, kèm phiên bản văn bản đã đồng ý
     @Column(name = "terms_accepted_at")
     private Instant termsAcceptedAt;
@@ -114,6 +118,24 @@ public class User {
     }
 
     /** Mở khóa: về trạng thái hoạt động nếu đã xác thực email, ngược lại về chưa xác thực. */
+    /**
+     * Xóa tài khoản theo yêu cầu: ẩn danh (email đổi thành địa chỉ không dùng được, mật khẩu ngẫu nhiên, bỏ ảnh),
+     * khóa lại để không dùng được nữa. Không xóa dòng để các đánh giá, tin nhắn, giao dịch liên quan người khác còn nguyên.
+     */
+    public void markDeleted(String randomPasswordHash, Instant now) {
+        this.email = "deleted-" + id + "@viecsv.invalid";
+        this.passwordHash = randomPasswordHash;
+        this.status = UserStatus.locked;
+        this.lockedAt = now;
+        this.lockedBy = null;
+        this.lockReason = "Tài khoản đã xóa";
+        this.avatarKey = null;
+        this.avatarType = null;
+        this.deletedAt = now;
+    }
+
+    public boolean isDeleted() { return deletedAt != null; }
+
     public void unlock() {
         this.status = emailVerifiedAt != null ? UserStatus.active : UserStatus.unverified;
         this.lockedAt = null;

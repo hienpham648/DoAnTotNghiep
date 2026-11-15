@@ -25,6 +25,7 @@ Bảng: Các bảng của sơ đồ tin tuyển dụng và danh mục
 Ràng buộc và chỉ mục quan trọng:
 
 - jobs: CHECK salary_min > 0 và salary_max >= salary_min (chk_jobs_salary), CHECK slots từ 1 đến 500 (chk_jobs_slots), CHECK tin bị từ chối phải có lý do (chk_jobs_rejected), CHECK vĩ độ và kinh độ cùng có hoặc cùng trống (chk_jobs_location). Chỉ mục duy nhất từng phần uq_jobs_one_free_post (company_id) khi free_post là true, mỗi nhà tuyển dụng tối đa một tin miễn phí.
+- jobs: cột image_keys (tối đa 5 ảnh đính kèm), target_majors (ngành học phù hợp, cách nhau bằng dấu phẩy), hours_per_shift, days_min, days_max (dùng ước tính thu nhập mỗi tuần). Tin đã tính phí (paid_at hoặc dùng lượt miễn phí) bị khóa sửa ở tầng dịch vụ, tin bị gỡ vì vi phạm có status closed.
 - jobs: khóa ngoại company_id ON DELETE CASCADE, category_id (không xóa ngành đang có tin), city tới cities(name) ON UPDATE CASCADE. Chỉ mục idx_jobs_status_created (status, created_at DESC), idx_jobs_company, idx_jobs_category, idx_jobs_city, idx_jobs_location (latitude, longitude) khi có tọa độ.
 - jobs dùng các kiểu ENUM job_status (pending, approved, rejected, closed, awaiting_payment), job_tier (standard, featured, urgent), salary_unit (hour, shift, month), employment_type (part_time, seasonal).
 - categories: chỉ mục duy nhất uq_categories_name trên lower(name). cities: UNIQUE (name).
@@ -87,4 +88,4 @@ Ràng buộc và chỉ mục quan trọng:
 - candidate_invites: UNIQUE (job_id, student_id), mỗi sinh viên được mời vào một tin một lần, ba khóa ngoại ON DELETE CASCADE, chỉ mục idx_candidate_invites_student (student_id, created_at DESC).
 - candidate_passes: UNIQUE (payment_id) để nhận trùng sự kiện thanh toán không tạo hai gói, chỉ mục idx_candidate_passes_company (company_id, expires_at DESC), expires_at bằng starts_at cộng 24 giờ.
 
-<!-- NGUON: backend/init-scripts/microservice/27_goi_y_viec_lam.sql, 28_goi_y_ai.sql, 30_tim_ung_vien.sql, 31_mo_khoa_xem_ho_so.sql; backend/recruitment-service/.../student/JobPreferences.java, JobInteractions.java, JobEmbeddings.java, candidate/CandidateService.java, CandidatePasses.java -->
+<!-- NGUON: backend/init-scripts/microservice/27_goi_y_viec_lam.sql, 28_goi_y_ai.sql, 30_tim_ung_vien.sql, 31_mo_khoa_xem_ho_so.sql, 36_phi_theo_ngay_anh_nganh_hoc.sql, 37_loai_tai_khoan.sql, 38_uoc_tinh_thu_nhap.sql; backend/recruitment-service/.../student/JobPreferences.java, JobInteractions.java, JobEmbeddings.java, candidate/CandidateService.java, CandidatePasses.java -->

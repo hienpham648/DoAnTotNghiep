@@ -20,7 +20,7 @@
    "id": "2",
    "kind": "action",
    "lane": 1,
-   "text": "2. Hệ thống hiển thị form điền sẵn, cảnh báo theo trạng thái tin, tin đã tính phí thì khóa loại tin và hạn nộp"
+   "text": "2. Hệ thống hiển thị form điền sẵn và cảnh báo theo trạng thái tin (tin đã thanh toán không có nút 'Sửa tin')"
   },
   {
    "id": "3",
@@ -32,13 +32,14 @@
    "id": "4",
    "kind": "decision",
    "lane": 1,
-   "text": "Tin của nhà tuyển dụng và chưa đóng?",
+   "text": "Tin của nhà tuyển dụng, chưa đóng và chưa thanh toán?",
    "yes": "Còn sửa được",
    "branch": {
     "label": "Không sửa được",
     "texts": [
      "4.1 Tin đã đóng: báo 'Tin đã đóng không sửa được. Bạn có thể đăng tin mới.'",
-     "4.2 Không có tin: báo 'Không tìm thấy tin tuyển dụng.'"
+     "4.2 Không có tin: báo 'Không tìm thấy tin tuyển dụng.'",
+     "4.3 Tin đã thanh toán: báo 400 JOB_FEE_LOCKED, không sửa được nữa"
     ],
     "then": "end"
    }
@@ -87,13 +88,12 @@
    "id": "9",
    "kind": "decision",
    "lane": 1,
-   "text": "Loại tin và hạn nộp hợp lệ?",
+   "text": "Hạn nộp hợp lệ?",
    "yes": "Hợp lệ",
    "branch": {
-    "label": "Không hợp lệ",
+    "label": "Hạn nộp sai",
     "texts": [
-     "9.1 Tin đã tính phí mà đổi loại tin hoặc hạn nộp: báo 400 JOB_FEE_LOCKED",
-     "9.2 Tin chưa tính phí, hạn nộp không sau hôm nay: báo 'Hạn nộp phải sau hôm nay.'"
+     "9.1 Hạn nộp không sau hôm nay: báo 'Hạn nộp phải sau hôm nay.'"
     ],
     "then": "return:3"
    }

@@ -46,7 +46,7 @@ const STUDENT: Step[] = [
     id: 'tim-viec', icon: Search, title: 'Tìm việc phù hợp',
     points: [
       <>Vào <B>Việc làm → Tìm việc làm</B>, hoặc gõ từ khóa ở ô tìm kiếm trên trang chủ.</>,
-      <>Lọc theo <B>khu vực, ngành nghề, hình thức</B> (bán thời gian hoặc thời vụ), <B>yêu cầu CV</B>, loại tin và mức lương theo giờ.</>,
+      <>Lọc theo <B>khu vực, ngành nghề, hình thức</B> (bán thời gian hoặc thời vụ), <B>yêu cầu CV</B>, loại tin, cách trả lương (theo giờ, ca, tháng) và mức lương. Mỗi tin có dòng <B>ước tính thu nhập mỗi tuần</B> để bạn so sánh nhanh.</>,
       <>Tin <B>Tuyển gấp</B> và <B>Nổi bật</B> được xếp trước tin thường.</>,
       <>Bấm biểu tượng trái tim để lưu tin, xem lại ở <B>Việc làm đã lưu</B>.</>,
       <>Mục <B>Việc làm phù hợp</B> gợi ý việc hợp với ngành học, kỹ năng, thành phố của bạn và ca bạn chọn ở <B>Tùy chỉnh gợi ý</B>. Việc ở thành phố khác không được gợi ý. Mỗi tin có % phù hợp và lý do. Tin không hợp thì bấm <B>Không quan tâm</B>. Trang chi tiết tin cũng ghi bạn phù hợp bao nhiêu và còn thiếu gì.</>,
@@ -93,8 +93,9 @@ const STUDENT: Step[] = [
   {
     id: 'danh-gia', icon: Star, title: 'Đánh giá sau khi làm việc',
     points: [
-      <>Hai bên đánh giá nhau sau khi làm việc. Nhà tuyển dụng đánh giá bạn (đúng giờ, thái độ), đánh giá hiện ở mục <B>Đánh giá</B>, tab <B>Đánh giá về bạn</B>. Bạn cũng đánh giá nhà tuyển dụng (trả lương đúng hẹn, công việc đúng mô tả) ở tab <B>Chờ đánh giá</B>, sau khi nhà tuyển dụng xác nhận bạn làm xong (hoặc 14 ngày sau khi bạn được nhận). Đánh giá nhà tuyển dụng hiện công khai ở trang công ty, không ghi tên bạn.</>,
-      <>Chấm 1-2 sao thì phải nêu lý do (tối thiểu 30 ký tự) và <B>gửi kèm ảnh minh chứng</B> (tối đa 3 ảnh), chấm từ 3 sao thì không cần ảnh. Hạn đánh giá là 14 ngày sau khi làm xong, gửi rồi không sửa được.</>,
+      <>Hai bên đánh giá nhau sau khi làm việc. Nhà tuyển dụng đánh giá bạn (đúng giờ, thái độ), đánh giá hiện ở mục <B>Đánh giá</B>, tab <B>Đánh giá về bạn</B>. Bạn đánh giá nhà tuyển dụng (trả lương đúng hẹn, công việc đúng mô tả). Đánh giá nhà tuyển dụng hiện công khai ở trang công ty, không ghi tên bạn.</>,
+      <>Khi đã làm xong hoặc đã nghỉ việc, vào tab <B>Chờ đánh giá</B> và bấm <B>Đã làm xong</B>. Nhà tuyển dụng cũng phải bấm, bên nào bấm trước thì bên kia có 7 ngày để bấm theo, quá hạn hệ thống tự xác nhận. Làm bao lâu cũng được, không có hạn. Sau khi hai bên đã xác nhận, mỗi bên có <B>7 ngày</B> để đánh giá. Đánh giá <B>ẩn</B> tới khi cả hai cùng đánh giá xong, hết 7 ngày thì hiện đánh giá của bên đã viết.</>,
+      <>Chấm 1-2 sao thì phải nêu lý do (tối thiểu 30 ký tự) và <B>gửi kèm ảnh minh chứng</B> (tối đa 3 ảnh), chấm từ 3 sao thì không cần ảnh. Gửi rồi không sửa được.</>,
       <>Dưới mỗi đánh giá về mình, bạn viết được một <B>phản hồi</B>. Đánh giá từ 3 sao trở xuống mà không đúng sự thật thì bấm <B>Báo cáo sai sự thật</B>, tường thuật lại sự việc và gửi kèm tối đa 3 ảnh minh chứng. Quản trị viên xem xét rồi gỡ hoặc giữ lại đánh giá.</>,
       <>Các dịch vụ của ViệcSV (gợi ý việc làm, trợ lý AI) đều có nút <B>Đánh giá dịch vụ</B>. Chấm 1-2 sao thì nêu lý do để chúng tôi cải thiện.</>,
     ],
@@ -105,7 +106,8 @@ const STUDENT: Step[] = [
     points: [
       <><B>Không đóng bất kỳ khoản tiền nào</B> để được nhận việc (phí giữ chỗ, đồng phục, đặt cọc), và không giao giấy tờ gốc cho nơi tuyển dụng.</>,
       <>Ưu tiên công ty có nhãn <B>Đã xác minh</B>.</>,
-      <>Thấy tin có dấu hiệu lừa đảo, bấm <B>Báo xấu</B> ở cuối trang tin và nêu lý do. Đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.</>,
+      <>Thấy tin có dấu hiệu lừa đảo, bấm <B>Báo xấu</B> ở cuối trang tin, nêu lý do và gửi kèm ảnh chụp tin nhắn nếu có. Đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.</>,
+      <>Muốn <B>xóa tài khoản</B>: vào mục <B>Xóa tài khoản</B>, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm thì chưa xóa được. Email và số điện thoại đã xóa không đăng ký lại được trong 90 ngày.</>,
     ],
   },
   {
@@ -138,7 +140,7 @@ const EMPLOYER: Step[] = [
   {
     id: 'dang-tin', icon: BriefcaseBusiness, title: 'Đăng tin tuyển dụng',
     points: [
-      <>Vào <B>Tin tuyển dụng → Đăng tin mới</B>. Điền tên vị trí, ngành nghề, mức lương, ca làm, số lượng cần tuyển, hạn nộp, mô tả, yêu cầu và quyền lợi.</>,
+      <>Vào <B>Tin tuyển dụng → Đăng tin mới</B>. Điền tên vị trí, ngành nghề, mức lương, ca làm, <B>số giờ mỗi ca</B> (khi trả lương theo giờ), <B>số buổi mỗi tuần</B>, số lượng cần tuyển, hạn nộp, mô tả, yêu cầu và quyền lợi. Form tự tính ước tính thu nhập mỗi tuần để sinh viên dễ so sánh.</>,
       <>Chọn <B>hình thức</B>: bán thời gian (làm lâu dài theo ca) hoặc thời vụ (làm ngắn hạn theo đợt).</>,
       <>Chọn <B>hồ sơ ứng tuyển</B>: không cần CV hoặc yêu cầu CV.</>,
       <>Ghim vị trí làm việc trên bản đồ để tin xuất hiện khi sinh viên tìm "Việc gần tôi".</>,
@@ -148,8 +150,8 @@ const EMPLOYER: Step[] = [
   {
     id: 'phi', icon: CreditCard, title: 'Loại tin, phí và thanh toán',
     points: [
-      <>Phí đăng tin tính theo <B>thời gian tin hiển thị</B> và <B>dung lượng ảnh</B>: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh vượt mức miễn phí. Đơn giá mỗi ngày: <B>tin thường 1.000 đ</B>, <B>tin nổi bật 1.500 đ</B>, <B>tin tuyển gấp 2.000 đ</B>. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp hồ sơ (tối đa 90 ngày). Phí thấp nhất 2.000 đ.</>,
-      <>Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên, miễn phí tới 2 MB, vượt thì 1.000 đ mỗi MB. Trang đăng tin hiện <B>phí dự kiến</B> ngay khi bạn chọn hạn nộp, loại tin và ảnh.</>,
+      <>Phí đăng tin tính theo <B>thời gian tin hiển thị</B> và <B>dung lượng ảnh</B>: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh. Đơn giá mỗi ngày: <B>tin thường 1.000 đ</B>, <B>tin nổi bật 1.500 đ</B>, <B>tin tuyển gấp 2.000 đ</B>. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp hồ sơ (tối đa 90 ngày). Phí thấp nhất 2.000 đ.</>,
+      <>Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên, mỗi ảnh tính 1.000 đ cho mỗi MB, làm tròn lên (ảnh dưới 1 MB tính 1.000 đ). Không đăng ảnh thì không mất phí ảnh. Trang đăng tin hiện <B>phí dự kiến</B> ngay khi bạn chọn hạn nộp, loại tin và ảnh.</>,
       <>Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.</>,
       <>Mỗi tài khoản được <B>miễn phí tin thường đầu tiên</B> nếu tin hiển thị tối đa 7 ngày và ảnh trong mức miễn phí.</>,
       <>Bạn có thể ghi <B>ngành học phù hợp</B> cho tin. Sinh viên đang học đúng ngành đó được gợi ý tin của bạn trước, và bạn thấy họ ở đầu mục Tìm ứng viên.</>,
@@ -161,8 +163,8 @@ const EMPLOYER: Step[] = [
   {
     id: 'quan-ly-tin', icon: FileText, title: 'Sửa và đóng tin',
     points: [
-      <>Bấm <B>Sửa</B> ở trang Tin tuyển dụng để chỉnh nội dung. Sửa xong tin quay về chờ duyệt. Tin đang hiển thị sẽ tạm ẩn tới khi được duyệt lại, các hồ sơ đã nộp vẫn giữ nguyên.</>,
-      <>Tin đã tính phí thì không đổi được loại tin và hạn nộp, và khi duyệt lại không phải trả thêm.</>,
+      <>Tin còn chờ duyệt, bị từ chối hoặc chờ thanh toán thì bấm <B>Sửa</B> ở trang Tin tuyển dụng để chỉnh nội dung, sửa xong tin quay về chờ duyệt. <B>Tin đã thanh toán thì không sửa được nữa</B>, muốn đổi nội dung thì đóng tin và đăng tin mới.</>,
+      <>Tin vi phạm điều khoản sẽ bị quản trị viên đóng hẳn, phí đã thanh toán không được hoàn lại.</>,
       <>Tuyển đủ hoặc không cần nữa thì bấm <B>Đóng tin</B>. Tin quá hạn nộp hiện nhãn "Hết hạn" và không còn hiển thị cho sinh viên.</>,
     ],
     links: [{ to: '/employer/jobs', label: 'Tin tuyển dụng' }],
@@ -170,7 +172,7 @@ const EMPLOYER: Step[] = [
   {
     id: 'ung-vien', icon: Users, title: 'Xem và duyệt hồ sơ ứng viên',
     points: [
-      <>Có hồ sơ mới thì bạn nhận thông báo ở cái chuông và email. Bấm <B>Ứng viên</B> ở tin tương ứng để xem danh sách.</>,
+      <>Có hồ sơ mới thì bạn nhận thông báo ở cái chuông. Bấm <B>Ứng viên</B> ở tin tương ứng để xem danh sách.</>,
       <>Mỗi hồ sơ có thông tin học vấn, giới thiệu, kỹ năng, lời nhắn, CV (nếu có) và điểm đánh giá từ các nhà tuyển dụng trước. Bạn mở danh sách là ứng viên được báo "nhà tuyển dụng đã xem hồ sơ".</>,
       <>Gắn trạng thái cho từng hồ sơ: <B>Đã xem xét</B>, <B>Đã phỏng vấn</B>, rồi <B>Tuyển dụng</B> hoặc <B>Từ chối</B> (có thể kèm phản hồi). Danh sách lọc được theo trạng thái. Ứng viên được báo mỗi lần trạng thái đổi.</>,
       <>Muốn phỏng vấn thì bấm <B>Gửi email mời phỏng vấn</B>: ViệcSV điền sẵn một mẫu thư, bạn ghi thời gian, địa điểm rồi gửi. Thư tới email của ứng viên kèm thông tin liên hệ của doanh nghiệp để ứng viên trả lời bạn.</>,
@@ -182,7 +184,7 @@ const EMPLOYER: Step[] = [
     points: [
       <>Mục <B>Tìm ứng viên</B> (miễn phí, cần doanh nghiệp đã xác minh) liệt kê sinh viên đã điền đủ hồ sơ và cho phép nhà tuyển dụng tìm thấy.</>,
       <>Chọn một tin ở ô <B>Phù hợp với tin của tôi</B> để xếp ứng viên theo mức phù hợp: hợp ngành học, kỹ năng (AI so theo nghĩa), cùng thành phố, muốn làm ca của tin.</>,
-      <>Bấm <B>Xem hồ sơ</B> để thấy số điện thoại, email, CV. Mỗi ngày xem được tối đa 10 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm <B>Mở khóa 24 giờ</B> và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn. Hết 24 giờ thì quay về 10 hồ sơ mỗi ngày.</>,
+      <>Danh sách chỉ hiện ngành học, năm học, thành phố, kỹ năng, ca muốn làm và tên viết tắt. Bấm <B>Mở hồ sơ</B> để thấy họ tên, ảnh, trường, đánh giá, số điện thoại, email, CV. Mỗi ngày xem được tối đa 10 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm <B>Mở khóa 24 giờ</B> và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn. Hết 24 giờ thì quay về 10 hồ sơ mỗi ngày.</>,
       <>Ở hồ sơ, chọn một tin đang tuyển và bấm <B>Gửi lời mời</B>: ứng viên nhận thông báo và email có liên kết tới tin. Ứng viên ứng tuyển thì hồ sơ hiện ở trang Ứng viên của tin như bình thường.</>,
     ],
     links: [{ to: '/employer/candidates', label: 'Tìm ứng viên' }],
@@ -207,9 +209,9 @@ const EMPLOYER: Step[] = [
   {
     id: 'danh-gia', icon: Star, title: 'Xác nhận làm xong và đánh giá',
     points: [
-      <>Khi sinh viên đã làm xong, vào mục <B>Đánh giá</B> và bấm <B>Xác nhận đã làm xong</B>. Xác nhận rồi không rút lại. Bạn không xác nhận thì 14 ngày sau khi nhận tự coi là làm xong.</>,
-      <>Đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Chấm 1-2 sao phải nêu lý do tối thiểu 30 ký tự và gửi kèm ảnh minh chứng (tối đa 3 ảnh, chỉ sinh viên đó và quản trị viên xem được). Hạn đánh giá là 14 ngày sau khi làm xong, gửi rồi không sửa được, đánh giá hiện ngay cho sinh viên.</>,
-      <>Sinh viên cũng đánh giá bạn (trả lương đúng hẹn, công việc đúng mô tả), hiện công khai ở trang công ty của bạn, không ghi tên sinh viên. Sinh viên chấm 1-2 sao cũng phải gửi kèm ảnh minh chứng. Bạn viết được một <B>phản hồi</B> dưới mỗi đánh giá về mình, và <B>báo cáo</B> đánh giá từ 3 sao trở xuống nếu sai sự thật. Quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại đánh giá.</>,
+      <>Khi sinh viên đã làm xong hoặc nghỉ việc, vào mục <B>Đánh giá</B> và bấm <B>Đã làm xong</B>. Sinh viên cũng phải bấm, bên nào bấm trước thì bên kia có 7 ngày để bấm theo, quá hạn hệ thống tự xác nhận. Làm bao lâu cũng được, không có hạn. Bấm rồi không rút lại.</>,
+      <>Đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Chấm 1-2 sao phải nêu lý do tối thiểu 30 ký tự và gửi kèm ảnh minh chứng (tối đa 3 ảnh, sinh viên đó, các nhà tuyển dụng và quản trị viên xem được). Sau khi hai bên đã xác nhận, mỗi bên có 7 ngày để đánh giá, gửi rồi không sửa được. Đánh giá ẩn tới khi cả hai cùng đánh giá xong, hết 7 ngày thì hiện đánh giá của bên đã viết.</>,
+      <>Sinh viên cũng đánh giá bạn (trả lương đúng hẹn, công việc đúng mô tả), hiện công khai ở trang công ty của bạn, không ghi tên sinh viên. Sinh viên chấm 1-2 sao cũng phải gửi kèm ảnh minh chứng, ảnh hiện công khai cùng đánh giá. Bạn viết được một <B>phản hồi</B> dưới mỗi đánh giá về mình, và <B>báo cáo</B> đánh giá từ 3 sao trở xuống nếu sai sự thật. Quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại đánh giá.</>,
       <>Phí đăng tin, gói mở khóa xem hồ sơ và trợ lý AI đều có nút <B>Đánh giá dịch vụ</B>. Chấm 1-2 sao thì nêu lý do để chúng tôi cải thiện.</>,
     ],
     links: [{ to: '/employer/reviews', label: 'Mục Đánh giá' }],
@@ -219,6 +221,7 @@ const EMPLOYER: Step[] = [
     points: [
       <>Chưa có ngành nghề hoặc địa điểm bạn cần, hoặc muốn nhắn điều gì cho quản trị viên? Vào <B>Góp ý</B>. Quản trị viên duyệt thì mục mới vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.</>,
       <>Bấm hình tròn có logo ở <B>góc dưới bên phải</B> để nhờ trợ lý AI viết tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu. Hãy đọc lại nội dung AI viết trước khi đăng.</>,
+      <>Muốn <B>xóa tài khoản</B>: vào mục <B>Xóa tài khoản</B>, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được. Email và số điện thoại đã xóa không đăng ký lại được trong 90 ngày.</>,
     ],
     links: [{ to: '/employer/feedback', label: 'Góp ý' }],
   },

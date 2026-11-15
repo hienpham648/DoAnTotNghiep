@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         // Đánh giá về nhà tuyển dụng: công khai trên trang công ty
-                        .requestMatchers(HttpMethod.GET, "/api/companies/*/reviews").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/companies/*/reviews", "/api/reviews/*/evidence-images/*").permitAll()
                         .requestMatchers("/api/student/**").hasRole("student")
                         .requestMatchers("/api/employer/**").hasRole("employer")
                         .requestMatchers("/api/admin/**").hasRole("admin")

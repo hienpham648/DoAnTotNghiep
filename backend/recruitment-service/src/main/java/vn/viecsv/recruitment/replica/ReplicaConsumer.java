@@ -51,6 +51,7 @@ public class ReplicaConsumer {
                 .orElseGet(() -> students.save(new StudentProfile(e.userId(), e.fullName(), e.phone())));
         p.updateInfo(e.fullName(), e.phone(), e.dateOfBirth(), e.school(), e.major(), e.studyYear(), e.city(), e.bio());
         p.setEmail(e.email());
+        p.setKind(e.profileKind(), e.graduationYear());
         p.setCv(e.cvKey(), e.cvFileName(), e.cvUploadedAt());
         p.setSearchable(Boolean.TRUE.equals(e.searchable()));
 

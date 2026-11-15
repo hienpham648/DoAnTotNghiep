@@ -115,8 +115,8 @@ function Chip({ tone, children }: { tone: 'green' | 'slate'; children: ReactNode
 }
 
 /**
- * Một lần làm việc chờ mình đánh giá. Nhà tuyển dụng: chưa làm xong thì có nút xác nhận (tự mở 14 ngày sau khi nhận),
- * làm xong thì đánh giá sinh viên. Sinh viên: chờ nhà tuyển dụng xác nhận (hoặc tự mở sau 14 ngày), rồi đánh giá nhà tuyển dụng.
+ * Một lần làm việc chờ mình đánh giá. Cả hai bên bấm "Đã làm xong" (bên kia quá 7 ngày không bấm thì tự tính),
+ * rồi có 7 ngày để đánh giá nhau. Đánh giá ẩn tới khi cả hai cùng viết, hoặc hết hạn.
  */
 function PendingCard({ item, employer, onDone }: { item: ReviewEngagement; employer: boolean; onDone: () => void }) {
   const [writing, setWriting] = useState(false)
@@ -127,7 +127,7 @@ function PendingCard({ item, employer, onDone }: { item: ReviewEngagement; emplo
     setError('')
     setSaving(true)
     try {
-      await reviewApi.confirm(workRef(item))
+      await reviewApi.confirm(employer ? 'employer' : 'student', workRef(item))
       onDone()
     } catch (err) {
       setError(errorMessage(err))
@@ -138,14 +138,20 @@ function PendingCard({ item, employer, onDone }: { item: ReviewEngagement; emplo
   let chip: ReactNode
   let hint = ''
   let action: ReactNode = null
-  if (!item.ready) {
-    chip = <Chip tone="slate">{employer ? 'Chưa xác nhận làm xong' : 'Chờ nhà tuyển dụng xác nhận làm xong'}</Chip>
-    hint = `Tự mở đánh giá ngày ${formatDate(item.doneAt)}`
-    if (employer) {
-      action = <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => void confirmDone()}>Xác nhận đã làm xong</button>
-    }
+  const partner = employer ? 'Sinh viên' : 'Nhà tuyển dụng'
+  if (!item.ready && !item.confirmed) {
+    // Mình chưa bấm. Bên kia đã bấm thì mình có hạn bấm theo
+    chip = item.partnerConfirmed
+      ? <Chip tone="green">{partner} đã xác nhận làm xong</Chip>
+      : <Chip tone="slate">Đang làm việc</Chip>
+    hint = item.partnerConfirmed && item.doneAt ? `Bấm trước ${formatDate(item.doneAt)}, quá hạn tự xác nhận` : ''
+    action = <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => void confirmDone()}>Đã làm xong</button>
+  } else if (!item.ready) {
+    chip = <Chip tone="slate">Chờ {partner.toLowerCase()} xác nhận</Chip>
+    hint = item.doneAt ? `Mở đánh giá chậm nhất ngày ${formatDate(item.doneAt)}` : ''
   } else {
-    chip = <Chip tone="green">Đánh giá trước {formatDate(item.deadline)}</Chip>
+    chip = <Chip tone="green">Đánh giá trước {item.deadline ? formatDate(item.deadline) : ''}</Chip>
+    if (item.partnerReviewed) hint = `${partner} đã đánh giá bạn, đánh giá sẽ hiện khi bạn đánh giá lại`
     if (!writing) {
       action = <button type="button" className="btn btn-primary btn-sm" onClick={() => setWriting(true)}>{employer ? 'Đánh giá sinh viên' : 'Đánh giá nhà tuyển dụng'}</button>
     }
@@ -373,7 +379,15 @@ export default function ReviewsPage() {
 
       {current === 'given' && (given.length ? (
         <ul className="space-y-3">
-          {given.map(r => <ReviewItem key={r.id} review={r} showSubject card />)}
+          {given.map(r => (
+            <ReviewItem key={r.id} review={r} showSubject card>
+              {!r.published && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Chưa hiện cho bên kia: hiện khi bên kia đánh giá lại{r.publishAt ? `, hoặc ngày ${formatDate(r.publishAt)}` : ''}
+                </p>
+              )}
+            </ReviewItem>
+          ))}
         </ul>
       ) : (
         <EmptyState title="Bạn chưa viết đánh giá nào" />

@@ -39,10 +39,12 @@ public class ChatService {
     private final StudentProfileRepository students;
     private final CompanyRepository companies;
     private final RecruitmentClient recruitment;
+    private final vn.viecsv.chat.user.UserRepository users;
 
     public ChatService(ConversationRepository conversations, ChatMessageRepository messages,
                        StudentProfileRepository students, CompanyRepository companies,
-                       RecruitmentClient recruitment) {
+                       RecruitmentClient recruitment, vn.viecsv.chat.user.UserRepository users) {
+        this.users = users;
         this.conversations = conversations;
         this.messages = messages;
         this.students = students;
@@ -117,6 +119,11 @@ public class ChatService {
     @Transactional
     public MessageView send(Long uid, Long conversationId, String content) {
         Conversation c = participant(uid, conversationId);
+        // Bên kia đã bị khóa hoặc đã xóa tài khoản thì không gửi tiếp được (vẫn đọc được tin cũ)
+        Long partner = c.isStudent(uid) ? c.getCompany().getUserId() : c.getStudent().getUserId();
+        users.findById(partner).filter(u -> u.getStatus() == vn.viecsv.chat.user.UserStatus.locked).ifPresent(u -> {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản bên kia đã bị khóa hoặc đã xóa nên không gửi tin được nữa.", "PARTNER_UNAVAILABLE");
+        });
         String text = content.trim();
         if (text.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Tin nhắn trống.");

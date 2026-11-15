@@ -151,7 +151,7 @@ public class EmployerService {
     public Pricing pricing(Long companyId) {
         List<TierPrice> tiers = Arrays.stream(JobTier.values()).map(t -> new TierPrice(t.name(), t.perDay())).toList();
         return new Pricing(tiers, !jobs.existsByCompany_UserIdAndFreePostTrue(companyId),
-                new FeeRules(JobFees.MAX_DAYS, JobFees.FREE_POST_MAX_DAYS, JobFees.FREE_IMAGE_BYTES, JobFees.IMAGE_PRICE_PER_MB,
+                new FeeRules(JobFees.MAX_DAYS, JobFees.FREE_POST_MAX_DAYS, JobFees.IMAGE_PRICE_PER_MB,
                         JobFees.MAX_IMAGES, JobFees.MAX_IMAGE_BYTES, JobFees.MIN_FEE));
     }
 
@@ -181,6 +181,7 @@ public class EmployerService {
                 req.tier() == null ? JobTier.standard : JobTier.valueOf(req.tier()),
                 Boolean.TRUE.equals(req.cvRequired()), Instant.now());
         job.setTargetMajors(req.targetMajors());
+        job.setSchedule(checkSchedule(req), req.daysMin(), req.daysMax());
         Job saved = jobs.save(job);
         notifications.notifyAdmins("job_pending", "Tin tuyển dụng mới chờ duyệt",
                 company.getCompanyName() + ": " + saved.getTitle(), "/admin/jobs");
@@ -213,6 +214,12 @@ public class EmployerService {
         if (job.getStatus() == JobStatus.closed) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Tin đã đóng không sửa được. Bạn có thể đăng tin mới.");
         }
+        // Tin đã tính phí (đã thanh toán hoặc dùng lượt miễn phí) thì không sửa được nữa: phí tính theo nội dung lúc thanh toán
+        if (job.isPaidFor()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Tin đã thanh toán phí đăng tin nên không sửa được nữa. Muốn đổi nội dung, hãy đóng tin và đăng tin mới.",
+                    "JOB_FEE_LOCKED");
+        }
         checkContent(req);
         if (job.getStatus() == JobStatus.awaiting_payment) {
             // Hủy mã thanh toán đang chờ bên payment-service. Nếu tiền vừa về đúng lúc này thì tin thành
@@ -230,15 +237,8 @@ public class EmployerService {
             job.rememberVersion(jobChanges.snapshot(job));
         }
         JobTier tier = req.tier() == null ? job.getTier() : JobTier.valueOf(req.tier());
-        if (job.isPaidFor()) {
-            if (tier != job.getTier() || !req.deadline().equals(job.getDeadline())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "Tin đã tính phí theo loại tin và hạn nộp nên không đổi được hai mục này.", "JOB_FEE_LOCKED");
-            }
-        } else {
-            requireFutureDeadline(req.deadline());
-            job.changeTierAndDeadline(tier, req.deadline());
-        }
+        requireFutureDeadline(req.deadline());
+        job.changeTierAndDeadline(tier, req.deadline());
         Category category = categories.findById(req.categoryId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Ngành nghề không hợp lệ."));
         Set<JobShift> shifts = new LinkedHashSet<>();
@@ -248,6 +248,7 @@ public class EmployerService {
                 req.salaryMax(), SalaryUnit.valueOf(req.salaryUnit()), req.slots(), req.latitude(), req.longitude(),
                 shifts, EmploymentType.valueOf(req.employmentType()), Boolean.TRUE.equals(req.cvRequired()));
         job.setTargetMajors(req.targetMajors());
+        job.setSchedule(checkSchedule(req), req.daysMin(), req.daysMax());
         boolean wasPending = job.getStatus() == JobStatus.pending;
         job.resubmit();
         // Tin vốn đang chờ duyệt thì quản trị viên đã có thông báo rồi, không báo thêm
@@ -311,7 +312,8 @@ public class EmployerService {
                 found.stream().map(a -> a.getStudent().getUserId()).toList());
         // Sinh viên có huy hiệu (email trường) xếp trước, cùng nhóm thì giữ thứ tự nộp hồ sơ
         List<Applicant> list = found.stream().map(a -> toApplicant(a, stats))
-                .sorted(Comparator.comparing((Applicant a) -> !a.schoolVerified())).toList();
+                .sorted(Comparator.comparingInt((Applicant a) -> "student".equals(a.profileKind()) ? 0
+                        : "graduate".equals(a.profileKind()) ? 1 : 2)).toList();
         long accepted = list.stream().filter(a -> a.status().equals(ApplicationStatus.accepted.name())).count();
         return new JobApplicants(JobSummary.from(job), accepted, list);
     }
@@ -344,7 +346,8 @@ public class EmployerService {
             // Bắt đầu một lần làm việc: review-service ghi lại để sau này nhà tuyển dụng đánh giá sinh viên
             events.publish(Topics.RECRUITMENT_WORK, String.valueOf(a.getId()),
                     new WorkEvent(a.getId(), companyId, company, a.getStudent().getUserId(),
-                            a.getStudent().getFullName(), job.getTitle(), a.getReviewedAt()));
+                            a.getStudent().getFullName(), job.getTitle(), a.getReviewedAt(),
+                            job.getEmploymentType().name()));
             notifications.notify(a.getStudent().getUserId(), "application_accepted", "Chúc mừng, bạn đã được nhận",
                     company + " đã nhận bạn vào vị trí \"" + job.getTitle() + "\". Hãy chú ý email, điện thoại và tin nhắn"
                             + " trên ViệcSV để nhà tuyển dụng liên hệ trao đổi lịch làm việc." + feedback,
@@ -403,7 +406,8 @@ public class EmployerService {
                 s.getStudyYear(), s.getCity(), s.getDateOfBirth(), s.getBio(),
                 s.getSkills().stream().map(Skill::getName).toList(), availabilityShifts(s),
                 a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count(),
-                a.getStage(), a.getInterviewInvitedAt(), vn.viecsv.common.SchoolEmail.isSchool(s.getEmail()));
+                a.getStage(), a.getInterviewInvitedAt(), vn.viecsv.common.SchoolEmail.isSchool(s.getEmail()),
+                s.getKind(), s.getGraduationYear());
     }
 
     /** Tóm tắt lịch rảnh thành các ca: sáng / chiều / tối / đêm. */
@@ -417,5 +421,19 @@ public class EmployerService {
 
     private static String trimToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    /** Số giờ mỗi ca bắt buộc khi trả lương theo giờ (để ước tính thu nhập), số buổi từ không lớn hơn số buổi đến. */
+    private static Double checkSchedule(JobCreateRequest req) {
+        if (req.daysMin() > req.daysMax()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Số buổi mỗi tuần: số đầu không được lớn hơn số sau.");
+        }
+        if ("hour".equals(req.salaryUnit())) {
+            if (req.hoursPerShift() == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Trả lương theo giờ thì vui lòng nhập số giờ mỗi ca.");
+            }
+            return req.hoursPerShift();
+        }
+        return req.hoursPerShift();
     }
 }

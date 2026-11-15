@@ -47,13 +47,16 @@ public final class JobDtos {
                              int salaryMin, int salaryMax, String salaryUnit, String employmentType,
                              List<String> shifts, int slots,
                              LocalDate deadline, Instant postedAt, String status, String rejectReason,
-                             String tier, int price, boolean freePost, boolean cvRequired) {
+                             String tier, int price, boolean freePost, boolean cvRequired,
+                             Double hoursPerShift, Integer daysMin, Integer daysMax,
+                             Integer weeklyMin, Integer weeklyMax) {
         public static JobSummary from(Job j) {
             return from(j, null);
         }
 
         public static JobSummary from(Job j, Double distanceKm) {
             Company c = j.getCompany();
+            int[] week = j.weeklyIncome();
             return new JobSummary(j.getId(), j.getTitle(), c.getUserId(), c.getCompanyName(),
                     c.getVerificationStatus() == VerificationStatus.verified,
                     j.getCategory().getId(), j.getCategory().getName(), j.getCity(), j.getAddress(),
@@ -61,7 +64,9 @@ public final class JobDtos {
                     j.getSalaryMin(), j.getSalaryMax(), j.getSalaryUnit().name(), j.getEmploymentType().name(),
                     j.getShifts().stream().sorted().map(Enum::name).toList(), j.getSlots(),
                     j.getDeadline(), j.getCreatedAt(), j.getStatus().name(), j.getRejectReason(),
-                    j.getTier().name(), JobFees.fee(j), j.isFreePost(), j.isCvRequired());
+                    j.getTier().name(), JobFees.fee(j), j.isFreePost(), j.isCvRequired(),
+                    j.getHoursPerShift(), j.getDaysMin(), j.getDaysMax(),
+                    week == null ? null : week[0], week == null ? null : week[1]);
         }
     }
 

@@ -4,6 +4,8 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Notice } from '../../components/ui'
 import { authApi, errorMessage } from '../../lib/api'
 import AuthShell, { OtpField } from './AuthShell'
+import { LegalLink } from '../public/LegalPage'
+import { isValidPhone, PHONE_HINT } from '../../lib/phone'
 
 type Step = 'form' | 'otp' | 'done'
 type RegisterRole = 'student' | 'employer'
@@ -46,7 +48,7 @@ export default function RegisterPage() {
 
   async function onSubmitForm(e: FormEvent) {
     e.preventDefault()
-    if (!/^[0-9 +().-]{8,20}$/.test(form.phone.trim())) return setError('Số điện thoại không hợp lệ.')
+    if (!isValidPhone(form.phone)) return setError('Số điện thoại không hợp lệ. ' + PHONE_HINT)
     if (form.password.length < 8) return setError('Mật khẩu cần ít nhất 8 ký tự.')
     if (form.password !== form.confirm) return setError('Mật khẩu nhập lại không khớp.')
     if (!agreed) return setError('Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.')
@@ -166,11 +168,11 @@ export default function RegisterPage() {
           <label htmlFor="reg-email" className="label">Email</label>
           <input id="reg-email" type="email" required className="input" value={form.email} onChange={e => set('email', e.target.value)} placeholder="ban@email.com" />
           {role === 'student' && (
-            /\.edu\.vn$/i.test(form.email.trim()) ? (
+            /@.+\.(edu|udn)\.vn$/i.test(form.email.trim()) ? (
               <p className="mt-1.5 text-xs font-medium text-emerald-700">Đây là email trường. Sau khi xác thực, tài khoản của bạn sẽ có huy hiệu Sinh viên.</p>
             ) : (
               <p className="mt-1.5 text-xs text-slate-500">
-                <b>Nên dùng email trường (đuôi .edu.vn)</b> để được gắn huy hiệu Sinh viên và được nhà tuyển dụng ưu tiên. Email cá nhân khác vẫn đăng ký được nhưng không có huy hiệu.
+                <b>Nên dùng email trường (đuôi .edu.vn hoặc .udn.vn)</b> để được gắn huy hiệu Sinh viên và được nhà tuyển dụng ưu tiên. Email cá nhân khác vẫn đăng ký được nhưng không có huy hiệu.
               </p>
             )
           )}
@@ -194,9 +196,9 @@ export default function RegisterPage() {
           <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" />
           <span>
             Tôi đã đọc và đồng ý với{' '}
-            <a href="/dieu-khoan-su-dung" target="_blank" rel="noopener" className="font-semibold text-brand-700 hover:underline">Điều khoản sử dụng</a>
+            <LegalLink doc="terms" className="font-semibold text-brand-700 hover:underline">Điều khoản sử dụng</LegalLink>
             {' '}và{' '}
-            <a href="/chinh-sach-bao-mat" target="_blank" rel="noopener" className="font-semibold text-brand-700 hover:underline">Chính sách bảo mật</a>
+            <LegalLink doc="privacy" className="font-semibold text-brand-700 hover:underline">Chính sách bảo mật</LegalLink>
             {' '}của ViệcSV.
           </span>
         </label>

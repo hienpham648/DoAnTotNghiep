@@ -136,10 +136,11 @@ public class CandidateService {
             applications.findByJob_IdAndStatusNotOrderByCreatedAtAsc(job.getId(), ApplicationStatus.cancelled)
                     .forEach(a -> applied.add(a.getStudent().getUserId()));
         }
+        // Web ưu tiên sinh viên nhất: luôn xếp Sinh viên trước, rồi Đã tốt nghiệp, rồi Tự do; trong cùng loại mới xét điểm
         Comparator<StudentProfile> order = job != null
-                ? Comparator.comparingInt((StudentProfile p) -> scores.get(p.getUserId()).score()).reversed()
-                        .thenComparing((StudentProfile p) -> !SchoolEmail.isSchool(p.getEmail()))
-                : Comparator.comparing((StudentProfile p) -> !SchoolEmail.isSchool(p.getEmail()))
+                ? Comparator.comparing(CandidateService::kindRank)
+                        .thenComparing(Comparator.comparingInt((StudentProfile p) -> scores.get(p.getUserId()).score()).reversed())
+                : Comparator.comparing(CandidateService::kindRank)
                         .thenComparing((StudentProfile p) -> p.getCvKey() == null);
         List<StudentProfile> sorted = found.stream()
                 .sorted(order.thenComparing(StudentProfile::getUserId, Comparator.reverseOrder()))
@@ -154,11 +155,16 @@ public class CandidateService {
         List<Card> items = slice.stream().map(p -> {
             RatingClient.Stat stat = stats.get(p.getUserId());
             Scored s = scores.get(p.getUserId());
-            return new Card(p.getUserId(), p.getFullName(), p.getSchool(), p.getMajor(), p.getStudyYear(), p.getCity(),
+            // Hồ sơ chưa mở: chỉ trả thông tin để chọn lọc (ngành, năm, thành phố, kỹ năng, ca, có CV),
+            // giấu thông tin nhận diện (họ tên chỉ còn chữ cái đầu, trường, đánh giá). Mở hồ sơ (tính lượt xem) mới thấy đủ.
+            // Giấu ngay ở đây để xem dữ liệu API cũng không lách được giới hạn lượt xem.
+            boolean open = viewed.containsKey(p.getUserId());
+            return new Card(p.getUserId(), open ? p.getFullName() : initials(p.getFullName()), open ? p.getSchool() : null,
+                    p.getMajor(), p.getStudyYear(), p.getCity(),
                     skills(p), shiftNames(shifts.get(p.getUserId())), p.getCvKey() != null,
-                    stat == null ? null : stat.average(), stat == null ? 0 : stat.count(),
+                    open && stat != null ? stat.average() : null, open && stat != null ? stat.count() : 0,
                     s == null ? null : s.score(), s == null ? List.of() : s.reasons(), applied.contains(p.getUserId()),
-                    viewed.get(p.getUserId()), SchoolEmail.isSchool(p.getEmail()));
+                    viewed.get(p.getUserId()), SchoolEmail.isSchool(p.getEmail()), p.getKind(), p.getGraduationYear());
         }).toList();
         return new SearchResult(items, sorted.size(), ai, viewsLeft(companyId), passes.activeUntil(companyId));
     }
@@ -196,7 +202,8 @@ public class CandidateService {
                 p.getStudyYear(), p.getCity(), p.getDateOfBirth(), p.getBio(), skills(p),
                 shiftNames(preferences.get(studentId).shiftSet()), p.getCvFileName(),
                 stat == null ? null : stat.average(), stat == null ? 0 : stat.count(), invites, appliedJobs,
-                viewsLeft(companyId), passes.activeUntil(companyId), SchoolEmail.isSchool(p.getEmail()));
+                viewsLeft(companyId), passes.activeUntil(companyId), SchoolEmail.isSchool(p.getEmail()),
+                p.getKind(), p.getGraduationYear());
     }
 
     /** CV hiện tại của sinh viên; chỉ mở được sau khi đã mở hồ sơ chi tiết (đã tính vào giới hạn mỗi ngày). */
@@ -262,10 +269,11 @@ public class CandidateService {
         List<String> reasons = new ArrayList<>();
         double fit;
         if (jobVector != null && studentVector != null) {
-            fit = RecommendationService.semanticFit(GeminiEmbeddings.dot(studentVector, jobVector));
-            if (fit >= 0.5) reasons.add("AI: ngành học, kỹ năng hợp với tin");
+            fit = RecommendationService.semanticFit(GeminiEmbeddings.dot(studentVector, jobVector), p.getMajor() != null);
+            if (fit >= 0.5) reasons.add(p.getMajor() != null ? "AI: ngành học, kỹ năng hợp với tin"
+                    : "AI: kỹ năng, kinh nghiệm hợp với tin");
         } else {
-            String why = RecommendationService.keywordCategories(p.getMajor(), skills(p)).get(job.getCategory().getName());
+            String why = RecommendationService.profileCategories(p.getMajor(), skills(p), p.getBio()).get(job.getCategory().getName());
             fit = why != null ? 1 : 0;
             if (why != null) reasons.add(why);
         }
@@ -360,6 +368,18 @@ public class CandidateService {
         return job;
     }
 
+    /** Họ tên chỉ còn chữ cái đầu mỗi chữ, ví dụ "Phạm Quang Hiền" thành "P. Q. H.". */
+    static String initials(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "Ứng viên";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String w : fullName.trim().split("\\s+")) {
+            sb.append(w.substring(0, w.offsetByCodePoints(0, 1)).toUpperCase()).append(". ");
+        }
+        return sb.toString().trim();
+    }
+
     private Map<Long, Instant> viewedBy(Long companyId, Collection<Long> studentIds) {
         Map<Long, Instant> result = new HashMap<>();
         if (studentIds.isEmpty()) {
@@ -428,5 +448,11 @@ public class CandidateService {
 
     private static String nz(String s) {
         return s == null ? "" : s;
+    }
+
+    /** Sinh viên (email trường) xếp trước, rồi đã tốt nghiệp, rồi tự do hoặc chưa chọn. */
+    static int kindRank(StudentProfile p) {
+        String kind = p.getKind();
+        return "student".equals(kind) ? 0 : "graduate".equals(kind) ? 1 : 2;
     }
 }

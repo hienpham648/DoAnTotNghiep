@@ -60,6 +60,12 @@ public class StudentProfile {
     @Column(name = "study_year")
     private Short studyYear;
 
+    @Column(name = "profile_kind")
+    private String profileKind;
+
+    @Column(name = "graduation_year")
+    private Short graduationYear;
+
     private String bio;
 
     @Column(name = "cv_url")
@@ -101,12 +107,25 @@ public class StudentProfile {
      * Nhà tuyển dụng cần các thông tin này để liên hệ và xét hồ sơ. Web kiểm tra giống hệt (lib/profile.ts).
      */
     public List<String> missingForApplying() {
+        // Ngành học và năm học chỉ bắt buộc với tài khoản sinh viên đăng ký bằng email trường (.edu.vn)
+        boolean schoolStudent = vn.viecsv.common.SchoolEmail.isSchool(email);
         List<String> missing = new ArrayList<>();
         if (isBlank(phone)) missing.add("số điện thoại");
-        if (isBlank(school)) missing.add("trường");
-        if (isBlank(major)) missing.add("ngành học");
-        if (studyYear == null) missing.add("năm học");
+        if (schoolStudent) {
+            if (isBlank(school)) missing.add("trường");
+            if (isBlank(major)) missing.add("ngành học");
+            if (studyYear == null) missing.add("năm học");
+        } else if (profileKind == null) {
+            missing.add("loại tài khoản (đã tốt nghiệp hoặc tự do)");
+        } else if ("graduate".equals(profileKind)) {
+            if (isBlank(school)) missing.add("trường");
+            if (isBlank(major)) missing.add("ngành học");
+            if (graduationYear == null) missing.add("năm tốt nghiệp");
+        }
+        if (dateOfBirth == null) missing.add("ngày sinh");
         if (isBlank(city)) missing.add("thành phố đang ở");
+        if (isBlank(bio)) missing.add("giới thiệu bản thân");
+        if (skills.isEmpty()) missing.add("kỹ năng");
         return missing;
     }
 
@@ -122,6 +141,16 @@ public class StudentProfile {
     public String getMajor() { return major; }
     public String getCity() { return city; }
     public Integer getStudyYear() { return studyYear == null ? null : studyYear.intValue(); }
+    public String getProfileKind() { return profileKind; }
+    public Integer getGraduationYear() { return graduationYear == null ? null : graduationYear.intValue(); }
+
+    /** student (email trường), graduate, free; null khi chưa chọn. */
+    public String getKind() { return vn.viecsv.common.SchoolEmail.isSchool(email) ? "student" : profileKind; }
+
+    public void setKind(String profileKind, Integer graduationYear) {
+        this.profileKind = profileKind;
+        this.graduationYear = graduationYear == null ? null : graduationYear.shortValue();
+    }
     public String getBio() { return bio; }
     /** Khóa file CV trong kho lưu trữ (cột cv_url) */
     public String getCvKey() { return cvUrl; }

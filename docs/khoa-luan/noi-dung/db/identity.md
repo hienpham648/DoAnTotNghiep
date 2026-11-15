@@ -1,6 +1,6 @@
 ### Schema identity
 
-Schema `identity` thuộc identity-service, gồm 11 bảng: tài khoản và ba bảng hồ sơ theo vai trò, danh mục kỹ năng và thành phố, mã OTP, phiên đăng nhập và bản nháp CV. Mỗi bảng hồ sơ có khóa ngoại kép (user_id, role) tới users(id, role) để cơ sở dữ liệu tự chặn việc gắn hồ sơ sai vai trò. Schema này không có khóa ngoại tới schema của dịch vụ khác. Các dịch vụ khác chỉ giữ mã người dùng (users.id) và bản sao dữ liệu cập nhật qua Kafka. Hình thứ nhất mô tả tài khoản và hồ sơ, hình thứ hai mô tả xác thực và CV nháp.
+Schema `identity` thuộc identity-service, gồm 13 bảng: tài khoản và ba bảng hồ sơ theo vai trò, danh mục kỹ năng và thành phố, mã OTP, phiên đăng nhập, bản nháp CV, yêu cầu xóa tài khoản và mã băm của tài khoản đã xóa. Mỗi bảng hồ sơ có khóa ngoại kép (user_id, role) tới users(id, role) để cơ sở dữ liệu tự chặn việc gắn hồ sơ sai vai trò. Schema này không có khóa ngoại tới schema của dịch vụ khác. Các dịch vụ khác chỉ giữ mã người dùng (users.id) và bản sao dữ liệu cập nhật qua Kafka. Hình thứ nhất mô tả tài khoản và hồ sơ, hình thứ hai mô tả xác thực và CV nháp.
 
 ![Sơ đồ cơ sở dữ liệu schema identity: tài khoản và hồ sơ](hinh/erd-identity-1)
 
@@ -21,6 +21,8 @@ Ghi chú: để gọn, hình chỉ giữ các cột khóa và cột quan trọng
 | email_otps | Mã OTP gửi qua email |
 | refresh_tokens | Phiên đăng nhập, mỗi thiết bị một dòng |
 | cv_drafts | Bản nháp CV trực tuyến dạng JSON |
+| account_deletion_requests | Lý do và thời điểm xóa tài khoản (dòng trạng thái done), quản trị viên xem ở mục Tài khoản đã xóa |
+| deleted_accounts | Mã băm SHA-256 của email và số điện thoại đã xóa, dùng chặn đăng ký lại trong 90 ngày |
 
 Bảng: Các bảng của schema identity
 
@@ -36,5 +38,9 @@ Ràng buộc và chỉ mục quan trọng:
 - refresh_tokens: UNIQUE token_hash (uq_refresh_tokens_hash). CHECK expires_at > created_at. Chỉ mục idx_refresh_tokens_user.
 - cv_drafts: khóa chính student_id. CHECK template thuộc classic, modern, photo.
 - cities: UNIQUE name (uq_cities_name).
+- users: cột terms_accepted_at, terms_version ghi lúc đồng ý Điều khoản, cột deleted_at đánh dấu tài khoản đã xóa (ẩn danh, email đổi thành deleted-<mã>@viecsv.invalid).
+- student_profiles: cột profile_kind (student, graduate, free) và graduation_year (năm tốt nghiệp của loại Đã tốt nghiệp). Loại student suy ra từ đuôi email trường (.edu.vn, .udn.vn).
+- account_deletion_requests: khóa ngoại user_id tới users, CHECK status thuộc pending, approved, rejected, cancelled, done (luồng hiện tại chỉ ghi done), chỉ mục idx_deletion_requests_user, idx_deletion_requests_status.
+- deleted_accounts: chỉ mục idx_deleted_accounts_email, idx_deleted_accounts_phone, không lưu email hay số điện thoại gốc.
 
-<!-- NGUON: backend/init-scripts/microservice/schema.sql, 09_anh_dai_dien.sql, 18_avatar_ngau_nhien.sql, 29_tao_cv.sql, 30_tim_ung_vien.sql; entity trong backend/identity-service -->
+<!-- NGUON: backend/init-scripts/microservice/schema.sql, 09_anh_dai_dien.sql, 18_avatar_ngau_nhien.sql, 29_tao_cv.sql, 30_tim_ung_vien.sql, 34_dong_y_dieu_khoan.sql, 37_loai_tai_khoan.sql, 41_xoa_tai_khoan.sql; entity trong backend/identity-service -->

@@ -1,6 +1,7 @@
 import { Flag } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EvidenceImages } from '../../components/ReportEvidence'
 import { Badge, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { adminApi } from '../../lib/endpoints'
@@ -62,6 +63,7 @@ function JobReportCard({ reports, onDone }: { reports: JobReport[]; onDone: () =
             <p className="mt-0.5 text-xs text-slate-500">
               {r.reporterName}{r.reporterEmail && ` · ${r.reporterEmail}`} · {formatDate(r.createdAt)}
             </p>
+            <EvidenceImages reviewId={r.id} count={r.images ?? 0} kind="job-report" />
           </li>
         ))}
       </ul>

@@ -27,4 +27,10 @@ public class Notifications {
         publisher.publish(Topics.NOTIFICATION_REQUESTED, String.valueOf(userId),
                 new NotificationEvent(event, userId, false, type, title, body, link));
     }
+
+    /** Gửi cho mọi quản trị viên. */
+    public void notifyAdmins(String event, String type, String title, String body, String link) {
+        publisher.publish(Topics.NOTIFICATION_REQUESTED, "admins",
+                new NotificationEvent(event, null, true, type, title, body, link));
+    }
 }

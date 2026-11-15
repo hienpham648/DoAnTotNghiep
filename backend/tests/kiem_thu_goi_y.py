@@ -83,7 +83,7 @@ try:
     category = [c for c in categories if c['name'] == 'Bán hàng'] or categories[:1]
     job = t('đăng tin thử (cùng thành phố, ca tối, cần kỹ năng)', 'POST', '/api/employer/jobs', em, {
         'title': 'Tin thu goi y %s' % skill, 'categoryId': category[0]['id'], 'city': city, 'address': 'Số 1 đường thử',
-        'latitude': None, 'longitude': None, 'salaryMin': 25000, 'salaryMax': 30000, 'salaryUnit': 'hour',
+        'latitude': None, 'longitude': None, 'salaryMin': 25000, 'salaryMax': 30000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
         'employmentType': 'part_time', 'tier': 'standard', 'cvRequired': False, 'shifts': ['evening'], 'slots': 1,
         'deadline': '2030-01-01', 'description': 'Tin thử, sẽ bị xóa. Cần kỹ năng %s.' % skill, 'requirements': '',
         'benefits': ''}, expect=201)
