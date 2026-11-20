@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.common.realtime.RealtimePush;
 import vn.viecsv.chat.chat.ChatDtos.ConversationSummary;
 import vn.viecsv.chat.chat.ChatDtos.MessageView;
 import vn.viecsv.chat.chat.RecruitmentClient.ApplicationRef;
@@ -40,11 +41,13 @@ public class ChatService {
     private final CompanyRepository companies;
     private final RecruitmentClient recruitment;
     private final vn.viecsv.chat.user.UserRepository users;
+    private final RealtimePush push;
 
     public ChatService(ConversationRepository conversations, ChatMessageRepository messages,
                        StudentProfileRepository students, CompanyRepository companies,
-                       RecruitmentClient recruitment, vn.viecsv.chat.user.UserRepository users) {
+                       RecruitmentClient recruitment, vn.viecsv.chat.user.UserRepository users, RealtimePush push) {
         this.users = users;
+        this.push = push;
         this.conversations = conversations;
         this.messages = messages;
         this.students = students;
@@ -110,8 +113,9 @@ public class ChatService {
             list = new ArrayList<>(messages.findTop200ByConversation_IdOrderByIdDesc(c.getId()));
             Collections.reverse(list);
         }
-        if (!list.isEmpty()) {
-            c.markRead(uid, list.getLast().getId());
+        // Vừa đọc xong: số tin chưa đọc đổi, báo cho các tab / máy khác của chính người này cập nhật theo
+        if (!list.isEmpty() && c.markRead(uid, list.getLast().getId())) {
+            push.push(uid, "unread:messages", "list:chat");
         }
         return list.stream().map(m -> view(m, uid)).toList();
     }
@@ -132,6 +136,10 @@ public class ChatService {
         ChatMessage m = messages.save(new ChatMessage(c, uid, text, now));
         c.touch(now);
         c.markRead(uid, m.getId());
+        // Báo ngay cho hai bên (sau khi giao dịch ghi xong): bên nhận thấy tin mới và số chưa đọc tăng,
+        // bên gửi (các tab khác) thấy tin vừa gửi. Mỗi bên tự gọi lại API để lấy dữ liệu.
+        push.push(partner, "chat:" + c.getId(), "list:chat", "unread:messages");
+        push.push(uid, "chat:" + c.getId(), "list:chat");
         return view(m, uid);
     }
 

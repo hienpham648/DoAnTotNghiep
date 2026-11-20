@@ -5,6 +5,7 @@ import ChatThread, { shortTime } from '../../components/ChatThread'
 import { Avatar, Badge, EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { refreshUnread } from '../../lib/chat'
 import { adminSupportApi } from '../../lib/endpoints'
+import { CHAT_SOCKET, useLiveReload } from '../../lib/realtime'
 import { ROLE_LABEL } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
 import type { SupportThread } from '../../types'
@@ -88,6 +89,7 @@ function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () =>
       emptyText="Chưa có tin nhắn. Bạn có thể nhắn trước cho người dùng này."
       readOnlyText={thread.locked ? undefined : 'Tài khoản này không bị khóa nên không trao đổi được nữa, chỉ xem lại.'}
       onActivity={() => { refreshUnread('adminSupport'); onChanged() }}
+      liveChannel={`adminSupport:${thread.id}`}
     />
   )
 }
@@ -99,11 +101,8 @@ export default function AdminSupportPage() {
   const activeId = id ? Number(id) : undefined
   const active = list.data?.find(t => t.id === activeId)
 
-  useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void list.reload() }, LIST_POLL_MS)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Danh sách tự làm mới: tức thì nhờ WebSocket, hỏi định kỳ chỉ là dự phòng
+  useLiveReload(CHAT_SOCKET, ['list:adminSupport'], () => { void list.reload() }, LIST_POLL_MS)
 
   // Vừa mở cuộc mới (từ trang Người dùng) mà danh sách chưa có: tải lại
   useEffect(() => {

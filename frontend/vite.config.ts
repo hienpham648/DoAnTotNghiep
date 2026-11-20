@@ -15,6 +15,8 @@ export default defineConfig({
     // Chuyển các lời gọi /api sang backend Spring Boot, để web và backend coi như cùng một địa chỉ
     proxy: {
       '/api': 'http://localhost:8080',
+      // WebSocket (tin nhắn, thông báo tức thì) cũng đi qua API Gateway
+      '/ws': { target: 'http://localhost:8080', ws: true },
     },
   },
 })

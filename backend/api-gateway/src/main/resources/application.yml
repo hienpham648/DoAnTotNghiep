@@ -58,6 +58,18 @@ spring:
                     name: identity-service
                     fallbackUri: forward:/fallback
 
+            # WebSocket: máy chủ đẩy tín hiệu tức thì xuống web (tin nhắn mới, thông báo mới). "lb:ws://" = chia tải qua
+            # Eureka nhưng giữ giao thức WebSocket. Không gắn giới hạn tần suất hay ngắt mạch kiểu HTTP vì kết nối kéo dài;
+            # token đăng nhập được dịch vụ đích kiểm tra ở khung CONNECT (trình duyệt không gắn được header vào WebSocket).
+            - id: ws-chat
+              uri: lb:ws://chat-service
+              predicates:
+                - Path=/ws/chat
+            - id: ws-notification
+              uri: lb:ws://notification-service
+              predicates:
+                - Path=/ws/notifications
+
             # Nhắn tin, giải trình của tài khoản bị khóa
             - id: chat
               uri: lb://chat-service

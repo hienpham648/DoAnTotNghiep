@@ -52,6 +52,34 @@ async function refreshSession() {
   }
 }
 
+/** Còn bao nhiêu mili giây nữa thì access token hết hạn (đọc thẳng từ token, không gọi server); lỗi đọc coi như đã hết. */
+function msUntilExpiry(token: string): number {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number }
+    return (payload.exp ?? 0) * 1000 - Date.now()
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Access token còn dùng được, tự làm mới nếu sắp hết hạn (dưới 30 giây). Trả null nếu đã đăng xuất hoặc làm mới thất bại.
+ * WebSocket không đi qua bộ tự làm mới của axios nên cần hàm này mỗi lần (kết nối lại) để gửi token đúng.
+ */
+export async function freshAccessToken(): Promise<string | null> {
+  const s = session.get()
+  if (!s) return null
+  if (msUntilExpiry(s.accessToken) < 30_000) {
+    try {
+      refreshing ??= refreshSession().finally(() => { refreshing = null })
+      await refreshing
+    } catch {
+      return null
+    }
+  }
+  return session.get()?.accessToken ?? null
+}
+
 const NO_RETRY = ['/auth/login', '/auth/refresh', '/auth/logout']
 
 api.interceptors.response.use(undefined, async (err: AxiosError) => {

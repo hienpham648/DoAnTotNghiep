@@ -48,13 +48,21 @@ public class SupportThread {
         this.createdAt = createdAt;
     }
 
-    /** Đánh dấu đã đọc đến tin {@code messageId}, cho phía quản trị hoặc phía người dùng (không lùi lại). */
-    public void markRead(boolean admin, long messageId) {
-        if (admin) {
-            adminLastReadId = Math.max(adminLastReadId, messageId);
-        } else {
-            userLastReadId = Math.max(userLastReadId, messageId);
+    /**
+     * Đánh dấu đã đọc đến tin {@code messageId}, cho phía quản trị hoặc phía người dùng (không lùi lại).
+     * Trả về true nếu mốc đã đọc thực sự tiến lên.
+     */
+    public boolean markRead(boolean admin, long messageId) {
+        long before = admin ? adminLastReadId : userLastReadId;
+        if (messageId <= before) {
+            return false;
         }
+        if (admin) {
+            adminLastReadId = messageId;
+        } else {
+            userLastReadId = messageId;
+        }
+        return true;
     }
 
     public void touch(Instant at) {

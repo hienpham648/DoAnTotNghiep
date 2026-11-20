@@ -6,6 +6,7 @@ import { Avatar, EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { refreshUnread, useMessagesPath } from '../../lib/chat'
 import { chatApi } from '../../lib/endpoints'
+import { CHAT_SOCKET, useLiveReload } from '../../lib/realtime'
 import { useApi } from '../../lib/useApi'
 import type { Conversation } from '../../types'
 
@@ -81,6 +82,7 @@ function Thread({ conversation, base, onActivity }: { conversation: Conversation
         ? 'Chưa có tin nhắn. Hãy chào ứng viên và hẹn lịch trao đổi.'
         : 'Chưa có tin nhắn. Hãy gửi lời chào tới nhà tuyển dụng.'}
       onActivity={() => { refreshUnread(); onActivity() }}
+      liveChannel={`chat:${id}`}
     />
   )
 }
@@ -95,12 +97,8 @@ export default function MessagesPage() {
   const activeId = id ? Number(id) : undefined
   const active = list.data?.find(c => c.id === activeId)
 
-  // Danh sách tự làm mới để thấy tin mới từ các cuộc khác
-  useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void list.reload() }, LIST_POLL_MS)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Danh sách tự làm mới để thấy tin mới từ các cuộc khác: tức thì nhờ WebSocket, hỏi định kỳ chỉ là dự phòng
+  useLiveReload(CHAT_SOCKET, ['list:chat'], () => { void list.reload() }, LIST_POLL_MS)
 
   // Mở một cuộc vừa tạo mà danh sách chưa có: tải lại danh sách
   useEffect(() => {

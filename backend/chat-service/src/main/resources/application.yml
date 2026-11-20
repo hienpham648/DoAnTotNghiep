@@ -41,6 +41,8 @@ server:
   port: ${SERVER_PORT:8083}
 
 app:
+  # Địa chỉ web được phép kết nối WebSocket (nhiều địa chỉ cách nhau bằng dấu phẩy)
+  web-url: ${WEB_URL:http://localhost:5173}
   jwt:
     # Khóa bí mật kiểm tra token, đặt trong backend/local.properties (app.jwt.secret), tối thiểu 32 ký tự
     secret: ${JWT_SECRET:}

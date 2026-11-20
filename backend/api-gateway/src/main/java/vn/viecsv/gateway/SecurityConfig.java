@@ -87,6 +87,9 @@ public class SecurityConfig {
                         .pathMatchers("/api/chat/**").hasAnyRole("student", "employer")
                         .pathMatchers("/api/support/**").hasAnyRole("student", "employer")
                         .pathMatchers("/api/assistant/**").hasAnyRole("student", "employer")
+                        // Bắt tay WebSocket: không có token trong HTTP. Dịch vụ đích bắt buộc token hợp lệ ở khung CONNECT,
+                        // chưa gửi CONNECT thì bị đóng sau vài giây
+                        .pathMatchers("/ws/chat", "/ws/notifications").permitAll()
                         // Kiểm tra sức khỏe và trang báo "hệ thống đang bận" của chính Gateway
                         .pathMatchers("/actuator/health/**", "/fallback").permitAll()
                         // Các API còn lại cần access token hợp lệ

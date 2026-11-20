@@ -37,6 +37,7 @@ export default function SupportChat({ emptyText }: { emptyText: string }) {
       send={content => supportApi.send(content).then(hideSender)}
       emptyText={emptyText}
       onActivity={() => refreshUnread('support')}
+      liveChannel="support:me"
       readOnlyText={user?.chatLocked
         ? `Bạn đã bị khóa nhắn tin với quản trị viên${user.chatLockReason ? ` (lý do: ${user.chatLockReason})` : ''}.`
         : undefined}

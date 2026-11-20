@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from './api'
 import { adminSupportApi, chatApi, notificationApi, supportApi } from './endpoints'
+import { CHAT_SOCKET, NOTIFICATION_SOCKET, SAFETY_EVERY, connectedChannel, isLive, onChannel } from './realtime'
 
-// Chưa dùng WebSocket: web hỏi server định kỳ. Trang đang mở cuộc trò chuyện hỏi vài giây một lần,
-// số tin chưa đọc (trên thanh đầu trang, menu) hỏi 20 giây một lần.
+// Tin mới tới ngay nhờ WebSocket (xem realtime.ts). Hỏi định kỳ chỉ còn là dự phòng: đều đặn khi WebSocket không nối được
+// (mỗi 3 giây trong cuộc trò chuyện đang mở, 20 giây cho số tin chưa đọc), thưa hơn nhiều khi đang nối.
 export const THREAD_POLL_MS = 3000
 const UNREAD_POLL_MS = 20000
 
@@ -21,9 +22,10 @@ const UNREAD_POLL_MS = 20000
 export type UnreadKind = 'messages' | 'support' | 'adminSupport' | 'notifications'
 
 // Mỗi loại một kho: chỉ hỏi server khi có chỗ đang hiển thị số đó, nhiều chỗ dùng chung một lần hỏi
-function createUnreadStore(fetchCount: () => Promise<number>) {
+function createUnreadStore(fetchCount: () => Promise<number>, channel: string, socket: string) {
   let value = 0
   let timer: ReturnType<typeof setInterval> | undefined
+  let offs: (() => void)[] = []
   const listeners = new Set<() => void>()
 
   const refresh = () => {
@@ -40,12 +42,20 @@ function createUnreadStore(fetchCount: () => Promise<number>) {
     listeners.add(listener)
     if (listeners.size === 1) {
       refresh()
-      timer = setInterval(() => { if (document.visibilityState === 'visible') refresh() }, UNREAD_POLL_MS)
+      // Có tín hiệu từ máy chủ (tin mới, đã đọc ở tab khác, vừa nối lại) thì hỏi lại ngay
+      offs = [onChannel(channel, refresh), onChannel(connectedChannel(socket), refresh)]
+      let ticks = 0
+      timer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return
+        if (!isLive(socket) || ++ticks % SAFETY_EVERY === 0) refresh()
+      }, UNREAD_POLL_MS)
     }
     return () => {
       listeners.delete(listener)
       if (listeners.size === 0) {
         clearInterval(timer)
+        offs.forEach(off => off())
+        offs = []
         value = 0
       }
     }
@@ -55,10 +65,10 @@ function createUnreadStore(fetchCount: () => Promise<number>) {
 }
 
 const stores: Record<UnreadKind, ReturnType<typeof createUnreadStore>> = {
-  messages: createUnreadStore(chatApi.unread),
-  support: createUnreadStore(supportApi.unread),
-  adminSupport: createUnreadStore(adminSupportApi.unread),
-  notifications: createUnreadStore(notificationApi.unread),
+  messages: createUnreadStore(chatApi.unread, 'unread:messages', CHAT_SOCKET),
+  support: createUnreadStore(supportApi.unread, 'unread:support', CHAT_SOCKET),
+  adminSupport: createUnreadStore(adminSupportApi.unread, 'unread:adminSupport', CHAT_SOCKET),
+  notifications: createUnreadStore(notificationApi.unread, 'unread:notifications', NOTIFICATION_SOCKET),
 }
 
 /** Hỏi lại ngay số tin chưa đọc (ví dụ sau khi vừa đọc một cuộc trò chuyện). */

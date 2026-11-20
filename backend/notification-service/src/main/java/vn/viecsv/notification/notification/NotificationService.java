@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.viecsv.common.realtime.RealtimePush;
 import vn.viecsv.notification.user.UserRepository;
 import vn.viecsv.notification.user.UserRole;
 
@@ -26,12 +27,17 @@ public class NotificationService {
     public record EmailSettingRequest(boolean enabled) {
     }
 
+    /** Kênh báo số thông báo chưa xem của một người đã đổi (web: refreshUnread('notifications')). */
+    private static final String CHANNEL = "unread:notifications";
+
     private final NotificationRepository notifications;
     private final UserRepository users;
     private final EmailSettingRepository emailSettings;
+    private final RealtimePush push;
 
     public NotificationService(NotificationRepository notifications, UserRepository users,
-                               EmailSettingRepository emailSettings) {
+                               EmailSettingRepository emailSettings, RealtimePush push) {
+        this.push = push;
         this.notifications = notifications;
         this.users = users;
         this.emailSettings = emailSettings;
@@ -59,14 +65,17 @@ public class NotificationService {
     @Transactional
     public void notify(Long userId, String type, String title, String body, String link) {
         notifications.save(new Notification(userId, type, title, body, link, Instant.now()));
+        // Báo ngay cho cái chuông của người nhận (sau khi ghi xong), web tự gọi lại API lấy số chưa xem
+        push.push(userId, CHANNEL);
     }
 
     /** Gửi cho mọi quản trị viên (ví dụ có tin mới chờ duyệt). Danh sách quản trị viên lấy từ bản sao tài khoản. */
     @Transactional
     public void notifyAdmins(String type, String title, String body, String link) {
         Instant now = Instant.now();
-        users.findByRole(UserRole.admin)
-                .forEach(a -> notifications.save(new Notification(a.getId(), type, title, body, link, now)));
+        List<Long> adminIds = users.findByRole(UserRole.admin).stream().map(a -> a.getId()).toList();
+        adminIds.forEach(id -> notifications.save(new Notification(id, type, title, body, link, now)));
+        push.push(adminIds, CHANNEL);
     }
 
     @Transactional(readOnly = true)
@@ -85,10 +94,12 @@ public class NotificationService {
     @Transactional
     public void markAllRead(Long userId) {
         notifications.markAllRead(userId, Instant.now());
+        push.push(userId, CHANNEL); // các tab / máy khác của người này tắt dấu đỏ theo
     }
 
     @Transactional
     public void markRead(Long userId, Long id) {
         notifications.markRead(id, userId, Instant.now());
+        push.push(userId, CHANNEL);
     }
 }

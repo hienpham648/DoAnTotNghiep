@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../lib/api'
 import { refreshUnread, useUnread } from '../lib/chat'
 import { notificationApi } from '../lib/endpoints'
+import { onChannel } from '../lib/realtime'
 import type { AppNotification } from '../types'
 
 // Biểu tượng và màu theo loại thông báo
@@ -91,6 +92,24 @@ export default function NotificationBell() {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
     }
+  }, [open])
+
+  // Đang mở chuông mà có thông báo mới: nạp thêm ngay, giữ nguyên phần tô nổi của các thông báo đã thấy là mới
+  useEffect(() => {
+    if (!open) return
+    return onChannel('unread:notifications', () => {
+      notificationApi.list()
+        .then(list => {
+          setItems(prev => {
+            const fresh = new Set((prev ?? []).filter(n => !n.read).map(n => n.id))
+            return list.map(n => (fresh.has(n.id) ? { ...n, read: false } : n))
+          })
+          if (list.some(n => !n.read)) {
+            notificationApi.readAll().then(() => refreshUnread('notifications')).catch(() => {})
+          }
+        })
+        .catch(() => {})
+    })
   }, [open])
 
   async function toggle() {

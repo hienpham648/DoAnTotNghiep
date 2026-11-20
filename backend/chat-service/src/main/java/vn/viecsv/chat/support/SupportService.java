@@ -13,8 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
+import vn.viecsv.common.realtime.RealtimePush;
 import vn.viecsv.chat.support.SupportDtos.MessageView;
 import vn.viecsv.chat.support.SupportDtos.ThreadSummary;
+import vn.viecsv.chat.user.AdminProfile;
+import vn.viecsv.chat.user.AdminProfileRepository;
 import vn.viecsv.chat.user.User;
 import vn.viecsv.chat.user.UserNames;
 import vn.viecsv.chat.user.UserRepository;
@@ -32,9 +35,13 @@ public class SupportService {
     private final SupportMessageRepository messages;
     private final UserRepository users;
     private final UserNames names;
+    private final AdminProfileRepository admins;
+    private final RealtimePush push;
 
     public SupportService(SupportThreadRepository threads, SupportMessageRepository messages,
-                          UserRepository users, UserNames names) {
+                          UserRepository users, UserNames names, AdminProfileRepository admins, RealtimePush push) {
+        this.admins = admins;
+        this.push = push;
         this.threads = threads;
         this.messages = messages;
         this.users = users;
@@ -149,8 +156,13 @@ public class SupportService {
             list = new ArrayList<>(messages.findTop200ByThread_IdOrderByIdDesc(t.getId()));
             Collections.reverse(list);
         }
-        if (!list.isEmpty()) {
-            t.markRead(admin, list.getLast().getId());
+        // Vừa đọc xong thì số tin chưa đọc đổi: báo để các tab / máy khác (hoặc các quản trị viên khác) cập nhật
+        if (!list.isEmpty() && t.markRead(admin, list.getLast().getId())) {
+            if (admin) {
+                push.push(adminIds(), "unread:adminSupport", "list:adminSupport");
+            } else {
+                push.push(t.getUser().getId(), "unread:support");
+            }
         }
         Map<Long, String> adminNames = new HashMap<>();
         return list.stream().map(m -> view(m, admin, adminNames)).toList();
@@ -165,7 +177,21 @@ public class SupportService {
         SupportMessage m = messages.save(new SupportMessage(t, senderId, admin, text, now));
         t.touch(now);
         t.markRead(admin, m.getId());
+        // Báo ngay cho bên kia (sau khi giao dịch ghi xong), mỗi bên tự gọi lại API để lấy tin
+        String thread = "adminSupport:" + t.getId();
+        if (admin) {
+            push.push(t.getUser().getId(), "support:me", "unread:support");
+            push.push(adminIds(), thread, "list:adminSupport");
+        } else {
+            push.push(adminIds(), thread, "list:adminSupport", "unread:adminSupport");
+            push.push(t.getUser().getId(), "support:me");
+        }
         return view(m, admin, new HashMap<>());
+    }
+
+    /** Mã mọi quản trị viên (lấy từ bản sao hồ sơ quản trị viên): hộp thư giải trình là hộp thư chung. */
+    private List<Long> adminIds() {
+        return admins.findAll().stream().map(AdminProfile::getUserId).toList();
     }
 
     private MessageView view(SupportMessage m, boolean viewerIsAdmin, Map<Long, String> adminNames) {

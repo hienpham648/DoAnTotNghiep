@@ -26,6 +26,12 @@
 			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 			<optional>true</optional>
 		</dependency>
+		<!-- WebSocket + STOMP: đẩy tín hiệu tức thì tới web (gói realtime), chỉ dịch vụ nào bật mới cần -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-websocket</artifactId>
+			<optional>true</optional>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa</artifactId>

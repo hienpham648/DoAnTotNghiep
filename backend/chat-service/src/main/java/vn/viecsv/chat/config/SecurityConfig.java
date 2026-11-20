@@ -33,6 +33,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/chat/**").hasAnyRole("student", "employer")
                         // Giải trình của tài khoản bị khóa với quản trị viên (SupportService chặn tài khoản không bị khóa)
                         .requestMatchers("/api/support/**").hasAnyRole("student", "employer")
+                        // Bắt tay WebSocket: không có token trong HTTP, token nằm trong khung CONNECT và được
+                        // StompAuthInterceptor kiểm tra (xem RealtimeConfig)
+                        .requestMatchers("/ws/chat/**").permitAll()
                         // Kiểm tra sức khỏe: Eureka và công cụ giám sát gọi, không cần token
                         .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().denyAll())

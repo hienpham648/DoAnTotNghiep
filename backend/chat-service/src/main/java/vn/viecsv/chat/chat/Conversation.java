@@ -67,13 +67,22 @@ public class Conversation {
         return company.getUserId().equals(userId);
     }
 
-    /** Đánh dấu đã đọc đến tin {@code messageId} cho người {@code userId} (không lùi lại). */
-    public void markRead(Long userId, long messageId) {
-        if (isStudent(userId)) {
-            studentLastReadId = Math.max(studentLastReadId, messageId);
-        } else {
-            companyLastReadId = Math.max(companyLastReadId, messageId);
+    /**
+     * Đánh dấu đã đọc đến tin {@code messageId} cho người {@code userId} (không lùi lại).
+     * Trả về true nếu mốc đã đọc thực sự tiến lên (để biết có cần báo số tin chưa đọc đã đổi không).
+     */
+    public boolean markRead(Long userId, long messageId) {
+        boolean student = isStudent(userId);
+        long before = student ? studentLastReadId : companyLastReadId;
+        if (messageId <= before) {
+            return false;
         }
+        if (student) {
+            studentLastReadId = messageId;
+        } else {
+            companyLastReadId = messageId;
+        }
+        return true;
     }
 
     public void touch(Instant at) {

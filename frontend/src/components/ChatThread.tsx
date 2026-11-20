@@ -2,6 +2,7 @@ import { Send } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { errorMessage } from '../lib/api'
 import { THREAD_POLL_MS } from '../lib/chat'
+import { CHAT_SOCKET, SAFETY_EVERY, connectedChannel, isLive, onChannel } from '../lib/realtime'
 import { ErrorBox, Loading } from './ui'
 
 /** Tin nhắn tối thiểu để hiển thị (chat thường và chat với quản trị viên đều có các trường này). */
@@ -26,12 +27,15 @@ function fullTime(iso: string) {
 }
 
 /**
- * Khung một cuộc trò chuyện: tải tin, hỏi tin mới định kỳ (chưa dùng WebSocket), gửi tin.
+ * Khung một cuộc trò chuyện: tải tin, nhận tin mới tức thì qua WebSocket (có tín hiệu ở liveChannel thì tải ngay phần mới),
+ * gửi tin. WebSocket không nối được thì hỏi định kỳ vài giây một lần như trước.
  * load(after): after = 0 lấy các tin gần nhất; lớn hơn 0 chỉ lấy tin mới hơn.
  * Đổi cuộc trò chuyện thì đặt key khác để tải lại từ đầu.
  */
-export default function ChatThread({ header, load, send, emptyText, onActivity, readOnlyText }: {
+export default function ChatThread({ header, load, send, emptyText, onActivity, readOnlyText, liveChannel }: {
   header: ReactNode
+  /** Kênh tín hiệu của cuộc trò chuyện này (ví dụ "chat:12"); không đặt thì chỉ hỏi định kỳ */
+  liveChannel?: string
   load: (after: number) => Promise<ThreadMessage[]>
   send: (content: string) => Promise<ThreadMessage>
   emptyText: string
@@ -70,8 +74,13 @@ export default function ChatThread({ header, load, send, emptyText, onActivity, 
       })
       .catch(err => alive && setError(errorMessage(err)))
 
-    const t = setInterval(() => {
-      if (document.visibilityState !== 'visible') return
+    // Lấy các tin mới hơn tin cuối đang có. Nhiều tín hiệu dồn dập thì gộp lại, không gọi chồng nhau
+    let busy = false
+    let again = false
+    const fetchNew = () => {
+      if (!alive) return
+      if (busy) { again = true; return }
+      busy = true
       fns.current.load(lastId.current)
         .then(list => {
           if (!alive || !list.length) return
@@ -79,9 +88,30 @@ export default function ChatThread({ header, load, send, emptyText, onActivity, 
           fns.current.onActivity?.()
         })
         .catch(() => {})
+        .finally(() => {
+          busy = false
+          if (again) { again = false; fetchNew() }
+        })
+    }
+
+    const offs = [onChannel(connectedChannel(CHAT_SOCKET), fetchNew)]
+    if (liveChannel) offs.push(onChannel(liveChannel, fetchNew))
+    // Dự phòng: đều đặn khi WebSocket không nối được, thưa khi đang nối. Quay lại tab thì tải bù ngay
+    let ticks = 0
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      if (!isLive(CHAT_SOCKET) || ++ticks % SAFETY_EVERY === 0) fetchNew()
     }, THREAD_POLL_MS)
-    return () => { alive = false; clearInterval(t) }
-  }, [])
+    const onVisible = () => { if (document.visibilityState === 'visible') fetchNew() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      alive = false
+      clearInterval(t)
+      offs.forEach(off => off())
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveChannel])
 
   // Có tin mới thì cuộn xuống cuối
   useEffect(() => {

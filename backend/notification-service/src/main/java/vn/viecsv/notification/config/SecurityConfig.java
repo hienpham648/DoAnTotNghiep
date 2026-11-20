@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        // Bắt tay WebSocket: token nằm trong khung CONNECT và được StompAuthInterceptor kiểm tra
+                        .requestMatchers("/ws/notifications/**").permitAll()
                         // Kiểm tra sức khỏe: Eureka và công cụ giám sát gọi, không cần token
                         .requestMatchers("/actuator/health/**").permitAll()
                         // Thông báo của mọi vai trò: chỉ cần access token hợp lệ (mỗi người chỉ đọc thông báo của mình)
