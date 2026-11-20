@@ -1,6 +1,7 @@
 import { CalendarDays, MapPin, MoreHorizontal, Pencil, Plus, Users, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import { TierTag } from '../../components/JobCard'
 import PaymentDialog from '../../components/PaymentDialog'
 import { Badge, EmptyState, ErrorBox, Loading, Notice, PageHeader } from '../../components/ui'
@@ -45,6 +46,7 @@ function Deadline({ job, view }: { job: Job; view: View }) {
 /** Menu ⋯ của một tin: sửa, đóng tin (hỏi lại trước khi đóng). Bấm ra ngoài hoặc nhấn Esc thì đóng menu. */
 function RowMenu({ job, onClose }: { job: Job; onClose: () => void }) {
   const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -68,6 +70,17 @@ function RowMenu({ job, onClose }: { job: Job; onClose: () => void }) {
 
   return (
     <div ref={ref} className="relative">
+      {confirming && (
+        <ConfirmDialog
+          danger
+          title={closeLabel}
+          message={`${closeLabel} “${job.title}”? Tin sẽ không còn nhận hồ sơ.`}
+          confirmLabel={closeLabel}
+          cancelLabel="Giữ lại"
+          onConfirm={() => { setConfirming(false); onClose() }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
       <button type="button" className="btn btn-outline btn-sm px-2" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <MoreHorizontal className="h-4 w-4" />
         <span className="sr-only">Thao tác khác</span>
@@ -86,7 +99,7 @@ function RowMenu({ job, onClose }: { job: Job; onClose: () => void }) {
               className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
               onClick={() => {
                 setOpen(false)
-                if (window.confirm(`${closeLabel} “${job.title}”? Tin sẽ không còn nhận hồ sơ.`)) onClose()
+                setConfirming(true)
               }}
             >
               <XCircle className="h-4 w-4" />{closeLabel}

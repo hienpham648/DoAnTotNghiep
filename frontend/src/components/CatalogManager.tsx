@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../lib/api'
 import { useApi } from '../lib/useApi'
+import ConfirmDialog from './ConfirmDialog'
 import { EmptyState, ErrorBox, Loading, PageHeader } from './ui'
 
 interface CatalogRow {
@@ -38,6 +39,7 @@ export default function CatalogManager<T extends CatalogRow>({
   const [adding, setAdding] = useState(false)
   // Dòng đang sửa tên và giá trị trong ô sửa
   const [editing, setEditing] = useState<{ id: number; name: string } | null>(null)
+  const [removing, setRemoving] = useState<T | null>(null)
   const [error, setError] = useState('')
 
   const ordered = (rows: T[]) => (sort ? [...rows].sort(sort) : rows)
@@ -72,8 +74,8 @@ export default function CatalogManager<T extends CatalogRow>({
     })
   }
 
-  function onRemove(row: T) {
-    if (!window.confirm(`Xóa ${noun} "${row.name}"?`)) return
+  function doRemove(row: T) {
+    setRemoving(null)
     void run(async () => {
       await remove(row.id)
       list.setData(old => old?.filter(r => r.id !== row.id))
@@ -82,6 +84,16 @@ export default function CatalogManager<T extends CatalogRow>({
 
   return (
     <>
+      {removing && (
+        <ConfirmDialog
+          danger
+          title={`Xóa ${noun}`}
+          message={`Xóa ${noun} “${removing.name}”? Việc này không hoàn tác được.`}
+          confirmLabel="Xóa"
+          onConfirm={() => doRemove(removing)}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
       <PageHeader title={title} description={description} />
 
       <form onSubmit={add} className="card mb-4 flex flex-wrap items-end gap-3 p-5">
@@ -150,7 +162,7 @@ export default function CatalogManager<T extends CatalogRow>({
                               className="btn btn-danger btn-sm"
                               disabled={used}
                               title={used ? 'Đang được sử dụng nên không xóa được' : undefined}
-                              onClick={() => onRemove(row)}
+                              onClick={() => setRemoving(row)}
                             >
                               Xóa
                             </button>

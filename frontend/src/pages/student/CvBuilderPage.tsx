@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Download, Plus, Save, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import { ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { studentApi } from '../../lib/endpoints'
@@ -128,6 +129,7 @@ export default function CvBuilderPage() {
   const [busy, setBusy] = useState<'' | 'save' | 'pdf' | 'use'>('')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+  const [confirmReplace, setConfirmReplace] = useState(false)
 
   // Nhận bản nháp lần đầu
   useEffect(() => {
@@ -157,10 +159,13 @@ export default function CvBuilderPage() {
     set({ skills: text.split(',').map(s => s.trim()).filter(Boolean) })
   }
 
-  async function run(kind: 'save' | 'pdf' | 'use') {
+  async function run(kind: 'save' | 'pdf' | 'use', replaceConfirmed = false) {
     if (!cv) return
-    if (kind === 'use' && profile.data?.cvFileName
-      && !window.confirm(`CV hiện tại (${profile.data.cvFileName}) sẽ được thay bằng CV này. Tiếp tục?`)) return
+    // Đang có CV: hỏi lại trước khi thay (hộp xác nhận hiện ở cuối trang, bấm đồng ý thì gọi lại với replaceConfirmed)
+    if (kind === 'use' && profile.data?.cvFileName && !replaceConfirmed) {
+      setConfirmReplace(true)
+      return
+    }
     setError('')
     setInfo('')
     setBusy(kind)
@@ -187,6 +192,16 @@ export default function CvBuilderPage() {
 
   return (
     <>
+      {confirmReplace && (
+        <ConfirmDialog
+          title="Thay CV hiện tại"
+          message={`CV hiện tại (${profile.data?.cvFileName ?? ''}) sẽ được thay bằng CV này. Tiếp tục?`}
+          confirmLabel="Thay CV"
+          cancelLabel="Giữ CV cũ"
+          onConfirm={() => { setConfirmReplace(false); void run('use', true) }}
+          onCancel={() => setConfirmReplace(false)}
+        />
+      )}
       <PageHeader
         title="Tạo CV"
         description="Điền nội dung, chọn mẫu, xem trước bên cạnh rồi tải PDF hoặc dùng làm CV để ứng tuyển. Mục để trống sẽ không hiện trên CV."
