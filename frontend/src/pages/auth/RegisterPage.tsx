@@ -166,7 +166,7 @@ export default function RegisterPage() {
         </div>
         <div>
           <label htmlFor="reg-email" className="label">Email</label>
-          <input id="reg-email" type="email" required className="input" value={form.email} onChange={e => set('email', e.target.value)} placeholder="ban@email.com" />
+          <input id="reg-email" type="email" required className="input" value={form.email} onChange={e => set('email', e.target.value)} placeholder="viecsinhvien@gmail.com" />
           {role === 'student' && (
             /@.+\.(edu|udn)\.vn$/i.test(form.email.trim()) ? (
               <p className="mt-1.5 text-xs font-medium text-emerald-700">Đây là email trường. Sau khi xác thực, tài khoản của bạn sẽ có huy hiệu Sinh viên.</p>
@@ -179,7 +179,7 @@ export default function RegisterPage() {
         </div>
         <div>
           <label htmlFor="reg-phone" className="label">Số điện thoại</label>
-          <input id="reg-phone" type="tel" autoComplete="tel" required className="input" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="0901234567" />
+          <input id="reg-phone" type="tel" autoComplete="tel" required className="input" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="0584154218" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

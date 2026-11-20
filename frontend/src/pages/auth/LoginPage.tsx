@@ -41,7 +41,7 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
           <label htmlFor="login-email" className="label">Email</label>
-          <input id="login-email" type="email" required className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="ban@email.com" />
+          <input id="login-email" type="email" required className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="viecsinhvien@gmail.com" />
         </div>
         <div>
           <div className="flex items-center justify-between">
