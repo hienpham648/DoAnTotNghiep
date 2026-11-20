@@ -12,7 +12,8 @@ Mọi ghi chú của đồ án nằm ngoài dự án, trong thư mục `Z:\DoAnT
 - [docs/02-co-so-du-lieu-tong-quat.html](Z:/DoAnTotNghiepData/docs/02-co-so-du-lieu-tong-quat.html): sơ đồ tổng quát cơ sở dữ liệu (7 schema, 50 bảng, đủ PK, FK, UK và tham chiếu giữa dịch vụ), ảnh `02-co-so-du-lieu-tong-quat.png`
 - [docs/04-microservice.md](Z:/DoAnTotNghiepData/docs/04-microservice.md): kiến trúc Microservices + Event-Driven hiện tại (mã trong `backend/`), cách chạy, kết quả kiểm thử, hạn chế
 - [docs/03-kien-truc-microservice.html](Z:/DoAnTotNghiepData/docs/03-kien-truc-microservice.html): sơ đồ kiến trúc, mở bằng trình duyệt
-- [docs/03-kien-truc-hoan-chinh.html](Z:/DoAnTotNghiepData/docs/03-kien-truc-hoan-chinh.html): sơ đồ kiến trúc mục tiêu khi đã có đủ 4 hạng mục bổ sung (WebSocket, Cloudinary / S3, giám sát, CI/CD và sao lưu), chưa làm xong, mở bằng trình duyệt
+- [docs/03-kien-truc-hien-trang.html](Z:/DoAnTotNghiepData/docs/03-kien-truc-hien-trang.html): **sơ đồ kiến trúc đúng hiện trạng đang chạy thật (20/11/2026)**: web Vercel, backend AWS Sydney, WebSocket, lưu file S3, sao lưu ra S3; chỉ GitHub Actions còn là "sẽ làm"; ảnh `03-kien-truc-hien-trang.png`. Dùng bản này cho báo cáo
+- [docs/03-kien-truc-hoan-chinh.html](Z:/DoAnTotNghiepData/docs/03-kien-truc-hoan-chinh.html): bản mục tiêu cũ (31/10/2026, còn Cloudinary, Prometheus, Grafana, đã lỗi thời), chỉ để đối chiếu
 - [docs/03-kien-truc-trien-khai-vercel-aws.html](Z:/DoAnTotNghiepData/docs/03-kien-truc-trien-khai-vercel-aws.html): sơ đồ kiến trúc triển khai đề xuất (web trên Vercel, backend và database trên một máy AWS EC2), chưa chốt
 
 @Z:/DoAnTotNghiepData/docs/00-tong-quan.md

@@ -47,6 +47,12 @@
 			<artifactId>spring-boot-starter-kafka</artifactId>
 			<optional>true</optional>
 		</dependency>
+		<!-- Lưu file lên Amazon S3 (S3FileStorage); dịch vụ nào lưu file thì tự khai báo thư viện này -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<optional>true</optional>
+		</dependency>
 		<!-- Gọi nội bộ giữa các dịch vụ (InternalClient): tìm dịch vụ qua Eureka, ngắt mạch -->
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>

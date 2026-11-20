@@ -47,8 +47,16 @@ server:
 
 app:
   storage:
-    # Kho lưu file dùng chung của các dịch vụ (CV). Tương đối so với thư mục chạy dịch vụ.
+    # Nơi lưu file (CV, ảnh): local = thư mục trên máy (mặc định, dùng khi phát triển), s3 = Amazon S3 (khi triển khai thật)
+    type: ${STORAGE_TYPE:local}
+    # Chỉ dùng khi type=local. Tương đối so với thư mục chạy dịch vụ.
     dir: ${STORAGE_DIR:../uploads}
+    s3:
+      # Chỉ dùng khi type=s3. Quyền truy cập lấy từ vai trò IAM gắn vào máy chủ, không ghi khóa vào cấu hình
+      bucket: ${S3_BUCKET:}
+      region: ${S3_REGION:ap-southeast-2}
+      # Tiền tố của mọi khóa file trong bucket (bucket còn chứa cả bản sao lưu ở thư mục backups/)
+      prefix: ${S3_PREFIX:uploads/}
   jwt:
     # Khóa bí mật ký token, đặt trong backend/local.properties (app.jwt.secret), tối thiểu 32 ký tự
     secret: ${JWT_SECRET:}

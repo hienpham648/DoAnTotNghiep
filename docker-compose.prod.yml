@@ -25,7 +25,12 @@ x-env: &env
   EUREKA_URL: http://eureka:8761/eureka
   JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env}
   WEB_URL: ${WEB_URL:?Thiếu WEB_URL trong .env}
+  # Nơi lưu file (CV, ảnh): local = thư mục deploy/uploads trên máy chủ, s3 = Amazon S3 (quyền truy cập lấy từ vai trò IAM gắn vào máy EC2)
+  STORAGE_TYPE: ${STORAGE_TYPE:-local}
   STORAGE_DIR: /data/uploads
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-ap-southeast-2}
+  S3_PREFIX: ${S3_PREFIX:-uploads/}
   TZ: Asia/Ho_Chi_Minh
 
 services:

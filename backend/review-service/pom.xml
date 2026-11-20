@@ -38,6 +38,11 @@
 			<scope>runtime</scope>
 		</dependency>
 		<!-- Redis: đọc danh sách tài khoản đang bị khóa -->
+		<!-- Lưu file (CV, ảnh) lên Amazon S3 khi bật app.storage.type=s3 -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-redis</artifactId>

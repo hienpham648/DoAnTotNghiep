@@ -9,12 +9,11 @@ import java.nio.file.StandardCopyOption;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.PathResource;
 import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Service;
 
 /**
  * Lưu file vào thư mục trên máy chủ (mặc định backend/uploads, đổi bằng app.storage.dir).
+ * Dùng khi phát triển trên máy; app.storage.type=s3 thì dùng {@link S3FileStorage}. Việc chọn nằm ở {@link StorageConfig}.
  */
-@Service
 public class LocalFileStorage implements FileStorage {
 
     private final Path root;
