@@ -123,8 +123,8 @@ export const ROLE_HOME: Record<Role, string> = {
 }
 
 export const COMPANY_SIZES: { value: CompanySize; label: string }[] = [
-  { value: '1-9', label: '1–9 nhân viên' },
-  { value: '10-49', label: '10–49 nhân viên' },
-  { value: '50-199', label: '50–199 nhân viên' },
+  { value: '1-9', label: '1-9 nhân viên' },
+  { value: '10-49', label: '10-49 nhân viên' },
+  { value: '50-199', label: '50-199 nhân viên' },
   { value: '200+', label: 'Trên 200 nhân viên' },
 ]

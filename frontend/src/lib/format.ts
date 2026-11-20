@@ -8,14 +8,14 @@ export function formatMoney(value: number) {
 export function formatSalary(job: Pick<Job, 'salaryMin' | 'salaryMax' | 'salaryUnit'>) {
   const range = job.salaryMin === job.salaryMax
     ? formatMoney(job.salaryMin)
-    : `${formatMoney(job.salaryMin)} – ${formatMoney(job.salaryMax)}`
+    : `${formatMoney(job.salaryMin)} - ${formatMoney(job.salaryMax)}`
   return `${range} đ/${SALARY_UNIT_LABEL[job.salaryUnit]}`
 }
 
-/** Thu nhập mỗi tuần dạng "300.000 – 600.000 đ/tuần" (null khi không có ước tính). */
+/** Thu nhập mỗi tuần dạng "300.000 - 600.000 đ/tuần" (null khi không có ước tính). */
 export function formatWeekly(min: number | null | undefined, max: number | null | undefined) {
   if (min == null || max == null) return null
-  return min === max ? `${formatMoney(min)} đ/tuần` : `${formatMoney(min)} – ${formatMoney(max)} đ/tuần`
+  return min === max ? `${formatMoney(min)} đ/tuần` : `${formatMoney(min)} - ${formatMoney(max)} đ/tuần`
 }
 
 /**

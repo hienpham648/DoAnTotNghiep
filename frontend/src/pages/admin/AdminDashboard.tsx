@@ -222,11 +222,11 @@ export default function AdminDashboard() {
           {/* Doanh thu lấy từ dịch vụ thanh toán; dịch vụ đó tạm ngừng thì hiện dấu gạch */}
           <Panel title="Doanh thu phí đăng tin" link={{ to: '/admin/payments', label: 'Giao dịch' }}>
             <div className="px-5 pb-5">
-              <p className="text-3xl font-bold tabular-nums text-slate-900">{d.revenue == null ? '—' : `${formatMoney(d.revenue)} đ`}</p>
+              <p className="text-3xl font-bold tabular-nums text-slate-900">{d.revenue == null ? '-' : `${formatMoney(d.revenue)} đ`}</p>
               <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm">
                 <div>
                   <dt className="text-slate-500">Đã thanh toán</dt>
-                  <dd className="font-semibold tabular-nums text-slate-900">{d.paidPayments ?? '—'} giao dịch</dd>
+                  <dd className="font-semibold tabular-nums text-slate-900">{d.paidPayments ?? '-'} giao dịch</dd>
                 </div>
                 <div>
                   <dt className="text-slate-500">Chờ thanh toán</dt>

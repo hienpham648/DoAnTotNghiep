@@ -43,7 +43,7 @@ function bucketLabel(date: string, bucket: AdminStats['bucket'], full = false) {
 
 const num = (v: number) => v.toLocaleString('vi-VN')
 const money = (v: number) => `${formatMoney(v)} đ`
-const pct = (part: number, whole: number) => (whole ? `${((100 * part) / whole).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '–')
+const pct = (part: number, whole: number) => (whole ? `${((100 * part) / whole).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '-')
 
 /** Các chỉ tiêu chính, dùng chung cho bảng trên trang và file CSV. */
 function indicators(s: AdminStats) {
@@ -442,7 +442,7 @@ export default function AdminStatsPage() {
                   ))}
                   <tr className="font-semibold">
                     <td className={TD}>Doanh thu bình quân mỗi giao dịch</td>
-                    <td className={TDR} colSpan={2}>{s.totals.payments ? money(Math.round(s.totals.revenue / s.totals.payments)) : '–'}</td>
+                    <td className={TDR} colSpan={2}>{s.totals.payments ? money(Math.round(s.totals.revenue / s.totals.payments)) : '-'}</td>
                   </tr>
                 </tbody>
               </table>

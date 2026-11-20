@@ -281,7 +281,7 @@ export default function ProfilePage() {
               <div>
                 <label htmlFor="p-year" className="label">Năm <span className="text-red-500">*</span></label>
                 <select id="p-year" className="input" value={form.studyYear ?? ''} onChange={e => set('studyYear', e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">–</option>
+                  <option value="">-</option>
                   {[1, 2, 3, 4, 5, 6, 7].map(y => <option key={y} value={y}>Năm {y}</option>)}
                 </select>
               </div>

@@ -58,7 +58,7 @@ function FeedbackCard({ feedback, onDone }: { feedback: Feedback; onDone: () => 
 
       {feedback.status !== 'pending' && (
         <p className="mt-2 text-sm text-slate-600">
-          Xử lý ngày {feedback.handledAt ? formatDate(feedback.handledAt) : '—'}
+          Xử lý ngày {feedback.handledAt ? formatDate(feedback.handledAt) : '-'}
           {feedback.adminNote && <>. Phản hồi: {feedback.adminNote}</>}
         </p>
       )}
