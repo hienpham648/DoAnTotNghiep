@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 DC="docker compose -f docker-compose.prod.yml --env-file .env"
 STAMP=$(date +%Y%m%d-%H%M)
 
-envval() { grep -E "^$1=" .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '' || true; }
+envval() { grep -E "^$1=" .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r' || true; }
 STORAGE_TYPE=$(envval STORAGE_TYPE); STORAGE_TYPE=${STORAGE_TYPE:-local}
 S3_BUCKET=$(envval S3_BUCKET)
 

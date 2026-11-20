@@ -7,7 +7,7 @@
 #   bash deploy/chuyen_file_len_s3.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-envval() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d '' || true; }
+envval() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d '\r' || true; }
 BUCKET=$(envval S3_BUCKET)
 PREFIX=$(envval S3_PREFIX); PREFIX=${PREFIX:-uploads/}
 [ -n "$BUCKET" ] || { echo "Thiếu S3_BUCKET trong .env"; exit 1; }

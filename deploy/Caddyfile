@@ -2,6 +2,9 @@
 # SITE_ADDRESS là tên miền API (ví dụ viecsv-api.duckdns.org): Caddy tự lấy chứng chỉ HTTPS và tự gia hạn.
 # Để ":80" thì chỉ chạy HTTP (chạy thử trên máy).
 {$SITE_ADDRESS::80} {
+	# Buộc trình duyệt luôn dùng HTTPS với tên miền này trong 1 năm (HTTP thường đã tự chuyển sang HTTPS)
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
 	# Mọi đường dẫn /api đi vào API Gateway trong mạng Docker. Trợ lý AI trả lời lâu nên cho chờ tới 120 giây
 	handle /api/* {
 		encode zstd gzip

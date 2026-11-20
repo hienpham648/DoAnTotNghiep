@@ -18,6 +18,8 @@ x-java: &java
 # Biến chung của các dịch vụ Java
 x-env: &env
   DB_URL: jdbc:postgresql://postgres:5432/viecsv
+  # Mặc định mọi dịch vụ dùng tài khoản postgres (chạy thử). Triển khai thật: chạy deploy/tao_tai_khoan_database.sh để mỗi dịch vụ có tài khoản riêng
+  # (DB_USER_<DỊCH VỤ>, DB_PASSWORD_<DỊCH VỤ> trong .env), chỉ có quyền trong schema của chính nó; ở từng dịch vụ bên dưới ghi đè hai biến này.
   DB_USERNAME: postgres
   DB_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env}
   REDIS_HOST: redis
@@ -94,7 +96,7 @@ services:
     <<: *java
     build: { context: ./backend, args: { SERVICE: identity-service } }
     image: viecsv/identity-service
-    environment: { <<: *env, JAVA_OPTS: -Xmx300m }
+    environment: { <<: *env, DB_USERNAME: "${DB_USER_IDENTITY:-postgres}", DB_PASSWORD: "${DB_PASSWORD_IDENTITY:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx300m }
     volumes: [./deploy/uploads:/data/uploads]
 
   recruitment-service:
@@ -103,6 +105,8 @@ services:
     image: viecsv/recruitment-service
     environment:
       <<: *env
+      DB_USERNAME: "${DB_USER_RECRUITMENT:-postgres}"
+      DB_PASSWORD: "${DB_PASSWORD_RECRUITMENT:-${DB_PASSWORD}}"
       JAVA_OPTS: -Xmx300m
       APP_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes: [./deploy/uploads:/data/uploads]
@@ -111,7 +115,7 @@ services:
     <<: *java
     build: { context: ./backend, args: { SERVICE: chat-service } }
     image: viecsv/chat-service
-    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+    environment: { <<: *env, DB_USERNAME: "${DB_USER_CHAT:-postgres}", DB_PASSWORD: "${DB_PASSWORD_CHAT:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
 
   notification-service:
     <<: *java
@@ -119,6 +123,8 @@ services:
     image: viecsv/notification-service
     environment:
       <<: *env
+      DB_USERNAME: "${DB_USER_NOTIFICATION:-postgres}"
+      DB_PASSWORD: "${DB_PASSWORD_NOTIFICATION:-${DB_PASSWORD}}"
       JAVA_OPTS: -Xmx256m
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-}
@@ -129,6 +135,8 @@ services:
     image: viecsv/payment-service
     environment:
       <<: *env
+      DB_USERNAME: "${DB_USER_PAYMENT:-postgres}"
+      DB_PASSWORD: "${DB_PASSWORD_PAYMENT:-${DB_PASSWORD}}"
       JAVA_OPTS: -Xmx256m
       PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
       PAYOS_API_KEY: ${PAYOS_API_KEY:-}
@@ -138,14 +146,14 @@ services:
     <<: *java
     build: { context: ./backend, args: { SERVICE: review-service } }
     image: viecsv/review-service
-    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+    environment: { <<: *env, DB_USERNAME: "${DB_USER_REVIEW:-postgres}", DB_PASSWORD: "${DB_PASSWORD_REVIEW:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
     volumes: [./deploy/uploads:/data/uploads]
 
   moderation-service:
     <<: *java
     build: { context: ./backend, args: { SERVICE: moderation-service } }
     image: viecsv/moderation-service
-    environment: { <<: *env, JAVA_OPTS: -Xmx256m }
+    environment: { <<: *env, DB_USERNAME: "${DB_USER_MODERATION:-postgres}", DB_PASSWORD: "${DB_PASSWORD_MODERATION:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
 
   assistant-service:
     <<: *java
