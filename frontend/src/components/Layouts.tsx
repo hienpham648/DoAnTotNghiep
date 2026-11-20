@@ -1,11 +1,12 @@
 import { Lock, LogOut, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useUnread } from '../lib/chat'
 import { session } from '../lib/session'
 import type { Role } from '../types'
 import Header from './Header'
+import { Loading } from './ui'
 
 function Footer() {
   return (
@@ -26,7 +27,7 @@ export function PublicLayout() {
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<Loading />}><Outlet /></Suspense>
       </main>
       <Footer />
     </div>
@@ -92,7 +93,7 @@ export function DashboardLayout({ items, banner, lockedPaths = [], replaceConten
         </aside>
         <main className="min-w-0 flex-1">
           {banner}
-          {replaceContent ?? <Outlet />}
+          {replaceContent ?? <Suspense fallback={<Loading />}><Outlet /></Suspense>}
         </main>
       </div>
     </div>

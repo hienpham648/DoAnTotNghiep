@@ -115,7 +115,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
       : { lat: '', lng: '', radius: '' })
   }
 
-  async function useMyLocation() {
+  async function locateMe() {
     setLocError('')
     setLocating(true)
     try {
@@ -135,7 +135,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
   useEffect(() => {
     if (!mapOnly || near || autoLocated.current) return
     autoLocated.current = true
-    void useMyLocation()
+    void locateMe()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -174,7 +174,7 @@ export default function JobListPage({ mapOnly = false }: { mapOnly?: boolean }) 
                 {RADII.map(r => <option key={r} value={r}>Trong {r} km</option>)}
               </select>
             )}
-            <button type="button" className="btn btn-primary" disabled={locating} onClick={() => void useMyLocation()}>
+            <button type="button" className="btn btn-primary" disabled={locating} onClick={() => void locateMe()}>
               <LocateFixed className="h-4 w-4" />{locating ? 'Đang lấy vị trí…' : 'Dùng vị trí hiện tại'}
             </button>
             <button type="button" className="btn btn-outline" onClick={() => setPicking(p => !p)}>

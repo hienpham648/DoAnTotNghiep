@@ -1,0 +1,20 @@
+# Caddy trên máy chủ: chỉ làm cổng HTTPS cho API (web nằm trên Vercel).
+# SITE_ADDRESS là tên miền API (ví dụ viecsv-api.duckdns.org): Caddy tự lấy chứng chỉ HTTPS và tự gia hạn.
+# Để ":80" thì chỉ chạy HTTP (chạy thử trên máy).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Mọi đường dẫn /api đi vào API Gateway trong mạng Docker. Trợ lý AI trả lời lâu nên cho chờ tới 120 giây
+	handle /api/* {
+		reverse_proxy api-gateway:8080 {
+			transport http {
+				response_header_timeout 120s
+			}
+		}
+	}
+
+	# Địa chỉ khác (ví dụ ai đó gõ thẳng tên miền API vào trình duyệt)
+	handle {
+		respond "ViecSV API" 200
+	}
+}

@@ -1,12 +1,17 @@
 package vn.viecsv.gateway;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -32,9 +37,31 @@ import vn.viecsv.common.JwtConstants;
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
+    /**
+     * CORS: cho phép web ở địa chỉ khác (Vercel) gọi API. Chỉ nhận đúng các địa chỉ khai trong WEB_URL
+     * (nhiều địa chỉ thì cách nhau bằng dấu phẩy). Chạy trên máy web và API cùng địa chỉ qua Vite nên không cần.
+     */
     @Bean
-    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    public CorsConfigurationSource corsConfigurationSource(@Value("${WEB_URL:http://localhost:5173}") String webUrl) {
+        CorsConfiguration cors = new CorsConfiguration();
+        List<String> origins = Arrays.stream(webUrl.split(",")).map(String::trim)
+                .map(s -> s.replaceAll("/+$", "")).filter(s -> !s.isEmpty()).toList();
+        cors.setAllowedOrigins(origins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("*"));
+        // Web đọc tổng số dòng của danh sách phân trang từ header này
+        cors.setExposedHeaders(List.of("X-Total-Count", "Content-Disposition"));
+        cors.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
+    }
+
+    @Bean
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http,
+                                                         CorsConfigurationSource corsConfigurationSource) {
         http
+                .cors(c -> c.configurationSource(corsConfigurationSource))
                 // API dùng token (JWT) gửi trong header, không dùng cookie phiên nên tắt CSRF
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)

@@ -54,11 +54,15 @@ public class AuthService {
     private final vn.viecsv.identity.account.DeletedAccounts deletedAccounts;
     private final SecureRandom random = new SecureRandom();
 
+    private final LoginAttempts loginAttempts;
+
     public AuthService(UserRepository users, StudentProfileRepository students, CompanyRepository companies,
                        EmailOtpRepository otps, RefreshTokenRepository refreshTokens,
                        PasswordResetTokens resetTokens, PasswordEncoder encoder,
                        EmailSender emailSender, OtpProperties otpProps, IdentityEvents events,
-                       DefaultAvatars defaultAvatars, vn.viecsv.identity.account.DeletedAccounts deletedAccounts) {
+                       DefaultAvatars defaultAvatars, vn.viecsv.identity.account.DeletedAccounts deletedAccounts,
+                       LoginAttempts loginAttempts) {
+        this.loginAttempts = loginAttempts;
         this.defaultAvatars = defaultAvatars;
         this.deletedAccounts = deletedAccounts;
         this.users = users;
@@ -180,6 +184,8 @@ public class AuthService {
         resetTokens.checkStillValid(req.resetToken(), user);
         user.setPasswordHash(encoder.encode(req.newPassword()));
         refreshTokens.revokeAllForUser(user.getId(), Instant.now());
+        // Đặt lại mật khẩu xong thì mở luôn khóa đăng nhập do nhập sai nhiều lần
+        loginAttempts.clear(user.getEmail());
     }
 
     /**

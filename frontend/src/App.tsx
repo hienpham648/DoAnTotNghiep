@@ -1,56 +1,59 @@
 import { BarChart3, Bookmark, BriefcaseBusiness, Building2, Eye, FileCheck2, FilePen, Flag, KeyRound, LayoutDashboard, LifeBuoy, Lightbulb, MapPin, MessageCircle, Receipt, ShieldCheck, Star, Tags, Target, ThumbsUp, UserRound, UserSearch, UserX, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AssistantWidget from './components/AssistantWidget'
 import { DashboardLayout, PublicLayout, RequireRole, type NavItem } from './components/Layouts'
-import { EmptyState } from './components/ui'
+import { EmptyState, Loading } from './components/ui'
 import { useAuth } from './context/AuthContext'
 import { ROLE_HOME } from './lib/labels'
 import { session } from './lib/session'
-import ChangePasswordPage from './pages/account/ChangePasswordPage'
-import DeleteAccountPage from './pages/account/DeleteAccountPage'
-import AdminDeletionRequestsPage from './pages/admin/AdminDeletionRequestsPage'
-import ReviewsPage from './pages/account/ReviewsPage'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminCategoriesPage from './pages/admin/AdminCategoriesPage'
-import AdminCitiesPage from './pages/admin/AdminCitiesPage'
-import AdminFeedbackPage from './pages/admin/AdminFeedbackPage'
-import AdminJobsPage from './pages/admin/AdminJobsPage'
-import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
-import AdminServiceRatingsPage from './pages/admin/AdminServiceRatingsPage'
-import AdminSupportPage from './pages/admin/AdminSupportPage'
-import AdminReportsPage from './pages/admin/AdminReportsPage'
-import AdminReviewsPage from './pages/admin/AdminReviewsPage'
-import AdminStatsPage from './pages/admin/AdminStatsPage'
-import AdminUsersPage from './pages/admin/AdminUsersPage'
-import MessagesPage from './pages/chat/MessagesPage'
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
-import LoginPage from './pages/auth/LoginPage'
-import RegisterPage from './pages/auth/RegisterPage'
-import ApplicantsPage from './pages/employer/ApplicantsPage'
-import CandidateDetailPage from './pages/employer/CandidateDetailPage'
-import CandidatesPage from './pages/employer/CandidatesPage'
-import CompanyProfilePage from './pages/employer/CompanyProfilePage'
-import EmployerDashboard from './pages/employer/EmployerDashboard'
-import EmployerLayout from './pages/employer/EmployerLayout'
-import EmployerJobsPage from './pages/employer/EmployerJobsPage'
-import EmployerPaymentsPage from './pages/employer/EmployerPaymentsPage'
-import EmployerStatsPage from './pages/employer/EmployerStatsPage'
-import FeedbackPage from './pages/employer/FeedbackPage'
-import JobFormPage from './pages/employer/JobFormPage'
-import CompanyPage from './pages/public/CompanyPage'
-import GuidePage from './pages/public/GuidePage'
-import LegalPage from './pages/public/LegalPage'
 import HomePage from './pages/public/HomePage'
-import JobDetailPage from './pages/public/JobDetailPage'
-import JobListPage from './pages/public/JobListPage'
-import ViewersPage from './pages/student/ViewersPage'
-import RecommendedPage from './pages/student/RecommendedPage'
-import CvBuilderPage from './pages/student/CvBuilderPage'
-import ApplicationsPage from './pages/student/ApplicationsPage'
-import ProfilePage from './pages/student/ProfilePage'
-import SavedJobsPage from './pages/student/SavedJobsPage'
-import LockedPage from './pages/support/LockedPage'
+
+// Mỗi trang tách thành một file riêng, chỉ tải khi người dùng mở trang đó, để lần mở web đầu tiên nhẹ hơn.
+// Trang chủ tải ngay cùng gói chính vì là trang mở đầu tiên.
+const ChangePasswordPage = lazy(() => import('./pages/account/ChangePasswordPage'))
+const DeleteAccountPage = lazy(() => import('./pages/account/DeleteAccountPage'))
+const AdminDeletionRequestsPage = lazy(() => import('./pages/admin/AdminDeletionRequestsPage'))
+const ReviewsPage = lazy(() => import('./pages/account/ReviewsPage'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
+const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'))
+const AdminCitiesPage = lazy(() => import('./pages/admin/AdminCitiesPage'))
+const AdminFeedbackPage = lazy(() => import('./pages/admin/AdminFeedbackPage'))
+const AdminJobsPage = lazy(() => import('./pages/admin/AdminJobsPage'))
+const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'))
+const AdminServiceRatingsPage = lazy(() => import('./pages/admin/AdminServiceRatingsPage'))
+const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'))
+const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'))
+const AdminReviewsPage = lazy(() => import('./pages/admin/AdminReviewsPage'))
+const AdminStatsPage = lazy(() => import('./pages/admin/AdminStatsPage'))
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
+const MessagesPage = lazy(() => import('./pages/chat/MessagesPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'))
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
+const ApplicantsPage = lazy(() => import('./pages/employer/ApplicantsPage'))
+const CandidateDetailPage = lazy(() => import('./pages/employer/CandidateDetailPage'))
+const CandidatesPage = lazy(() => import('./pages/employer/CandidatesPage'))
+const CompanyProfilePage = lazy(() => import('./pages/employer/CompanyProfilePage'))
+const EmployerDashboard = lazy(() => import('./pages/employer/EmployerDashboard'))
+const EmployerLayout = lazy(() => import('./pages/employer/EmployerLayout'))
+const EmployerJobsPage = lazy(() => import('./pages/employer/EmployerJobsPage'))
+const EmployerPaymentsPage = lazy(() => import('./pages/employer/EmployerPaymentsPage'))
+const EmployerStatsPage = lazy(() => import('./pages/employer/EmployerStatsPage'))
+const FeedbackPage = lazy(() => import('./pages/employer/FeedbackPage'))
+const JobFormPage = lazy(() => import('./pages/employer/JobFormPage'))
+const CompanyPage = lazy(() => import('./pages/public/CompanyPage'))
+const GuidePage = lazy(() => import('./pages/public/GuidePage'))
+const LegalPage = lazy(() => import('./pages/public/LegalPage'))
+const JobDetailPage = lazy(() => import('./pages/public/JobDetailPage'))
+const JobListPage = lazy(() => import('./pages/public/JobListPage'))
+const ViewersPage = lazy(() => import('./pages/student/ViewersPage'))
+const RecommendedPage = lazy(() => import('./pages/student/RecommendedPage'))
+const CvBuilderPage = lazy(() => import('./pages/student/CvBuilderPage'))
+const ApplicationsPage = lazy(() => import('./pages/student/ApplicationsPage'))
+const ProfilePage = lazy(() => import('./pages/student/ProfilePage'))
+const SavedJobsPage = lazy(() => import('./pages/student/SavedJobsPage'))
+const LockedPage = lazy(() => import('./pages/support/LockedPage'))
 
 const STUDENT_NAV: NavItem[] = [
   { to: '/student/recommended', label: 'Việc làm phù hợp', icon: Target },
@@ -122,6 +125,7 @@ function LockGate({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <LockGate>
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
@@ -202,6 +206,7 @@ export default function App() {
         <Route path="password" element={<ChangePasswordPage />} />
       </Route>
     </Routes>
+    </Suspense>
     <AssistantWidget />
     </LockGate>
   )

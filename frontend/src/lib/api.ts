@@ -2,8 +2,11 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { CurrentUser, Role } from '../types'
 import { session } from './session'
 
-// Mọi lời gọi backend đi qua /api (Vite chuyển tiếp sang http://localhost:8080 khi chạy dev)
-export const api = axios.create({ baseURL: '/api' })
+// Địa chỉ gốc của API. Chạy trên máy để trống: lời gọi đi qua /api và Vite chuyển tiếp sang http://localhost:8080.
+// Triển khai web trên Vercel, backend ở máy khác thì đặt VITE_API_URL=https://api.<tên miền> (không có dấu / ở cuối)
+export const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '')
+export const API_BASE = `${API_ORIGIN}/api`
+export const api = axios.create({ baseURL: API_BASE })
 
 export interface ApiError {
   message?: string
@@ -41,7 +44,7 @@ async function refreshSession() {
   const s = session.get()
   if (!s) throw new Error('Chưa đăng nhập')
   try {
-    const { data } = await axios.post<TokenResponse>('/api/auth/refresh', { refreshToken: s.refreshToken })
+    const { data } = await axios.post<TokenResponse>(`${API_BASE}/auth/refresh`, { refreshToken: s.refreshToken })
     session.set(toSession(data))
   } catch (err) {
     session.set(null)

@@ -47,13 +47,16 @@ public class SessionService {
     private final PasswordEncoder encoder;
     private final JwtEncoder jwtEncoder;
     private final JwtProperties jwtProps;
+    private final LoginAttempts attempts;
     private final SecureRandom random = new SecureRandom();
     // Dùng để so mật khẩu khi email không tồn tại, để thời gian phản hồi giống nhau
     // và người ngoài không dò được email nào đã đăng ký
     private final String dummyHash;
 
     public SessionService(UserRepository users, UserNames names, RefreshTokenRepository refreshTokens,
-                          PasswordEncoder encoder, JwtEncoder jwtEncoder, JwtProperties jwtProps) {
+                          PasswordEncoder encoder, JwtEncoder jwtEncoder, JwtProperties jwtProps,
+                          LoginAttempts attempts) {
+        this.attempts = attempts;
         this.users = users;
         this.names = names;
         this.refreshTokens = refreshTokens;
@@ -66,15 +69,21 @@ public class SessionService {
     @Transactional
     public TokenResponse login(LoginRequest req) {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
+        // Sai mật khẩu quá MAX_FAILURES lần thì tạm khóa đăng nhập email này, kể cả khi lần này nhập đúng
+        long locked = attempts.lockedMinutes(email);
+        if (locked > 0) {
+            throw loginLocked(locked);
+        }
         Optional<User> found = users.findByEmail(email);
         if (found.isEmpty()) {
             encoder.matches(req.password(), dummyHash);
-            throw badCredentials();
+            throw failed(email);
         }
         User user = found.get();
         if (!encoder.matches(req.password(), user.getPasswordHash())) {
-            throw badCredentials();
+            throw failed(email);
         }
+        attempts.clear(email);
 
         // Chỉ báo tình trạng tài khoản khi mật khẩu đã đúng
         if (user.getStatus() == UserStatus.unverified) {
@@ -189,6 +198,25 @@ public class SessionService {
 
     private static ApiException badCredentials() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng.");
+    }
+
+    /** Ghi một lần sai. Lần sai thứ MAX_FAILURES thì báo khóa luôn, các lần trước báo còn mấy lần thử. */
+    private ApiException failed(String email) {
+        long n = attempts.recordFailure(email);
+        if (n >= LoginAttempts.MAX_FAILURES) {
+            return loginLocked(LoginAttempts.WINDOW.toMinutes());
+        }
+        long left = LoginAttempts.MAX_FAILURES - n;
+        if (n > 0 && left <= 2) {
+            return new ApiException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng. Bạn còn " + left
+                    + " lần thử trước khi bị tạm khóa đăng nhập " + LoginAttempts.WINDOW.toMinutes() + " phút.");
+        }
+        return badCredentials();
+    }
+
+    private static ApiException loginLocked(long minutes) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Bạn đã nhập sai mật khẩu " + LoginAttempts.MAX_FAILURES
+                + " lần. Vui lòng thử lại sau " + minutes + " phút, hoặc dùng Quên mật khẩu để đặt lại.", "LOGIN_LOCKED");
     }
 
     private static ApiException invalidSession() {

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { api } from './api'
+import { api, API_BASE } from './api'
 
 // Trình duyệt giữ ảnh đại diện 5 phút. Khi người dùng vừa đổi ảnh của mình, thêm một số "phiên bản"
 // vào đường dẫn ảnh của họ để mọi chỗ đang hiện ảnh đó tải lại ngay, không chờ hết 5 phút.
@@ -19,7 +19,7 @@ function bump(userId: number) {
 /** Đường dẫn ảnh đại diện của một người dùng (ảnh đã tải lên, hoặc hình mặc định do server trả). */
 export function useAvatarUrl(userId: number) {
   const version = useSyncExternalStore(subscribe, () => versions.get(userId) ?? 0)
-  return `/api/avatars/${userId}${version ? `?v=${version}` : ''}`
+  return `${API_BASE}/avatars/${userId}${version ? `?v=${version}` : ''}`
 }
 
 /** Cạnh của ảnh vuông gửi lên server (điểm ảnh) */

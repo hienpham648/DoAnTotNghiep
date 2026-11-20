@@ -51,4 +51,14 @@
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
+
+	<!-- Kiểm thử đơn vị cho mọi module: JUnit 5, AssertJ, Mockito (phiên bản do Spring Boot quản lý).
+	     Chạy: ./mvnw test   (không cần bật database, Kafka hay các dịch vụ) -->
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
 </project>

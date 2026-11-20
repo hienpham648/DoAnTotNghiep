@@ -1,10 +1,10 @@
 # Toàn bộ hệ thống ViệcSV chạy bằng Docker, dùng khi triển khai lên máy chủ thật (và chạy thử trên máy).
 #   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 # Khóa bí mật, mật khẩu database, tên miền nằm trong file .env (mẫu: .env.example, không đưa .env lên Git).
-# Hướng dẫn đầy đủ: docs/07-trien-khai.md
+# Hướng dẫn đầy đủ: 07-trien-khai.md (thư mục tài liệu ngoài dự án)
 #
-# Chỉ mở ra ngoài cổng của web (80, 443). Database, Kafka, Redis, Eureka, các dịch vụ chỉ nói chuyện với nhau
-# trong mạng Docker; mọi lời gọi từ trình duyệt đi qua Caddy (web) → API Gateway.
+# Chỉ mở ra ngoài cổng của Caddy (80, 443). Database, Kafka, Redis, Eureka, các dịch vụ chỉ nói chuyện với nhau
+# trong mạng Docker; mọi lời gọi từ trình duyệt đi qua Caddy → API Gateway. Web React nằm trên Vercel (gọi thẳng tên miền API).
 name: viecsv
 
 x-java: &java
@@ -152,9 +152,9 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
   # ---------------------------------------------------------------- web (Caddy: file tĩnh + chuyển /api sang Gateway + HTTPS)
-  web:
-    build: { context: ./frontend }
-    image: viecsv/web
+  # Cổng HTTPS cho API. Web (React) nằm trên Vercel nên không chạy trong máy chủ này.
+  caddy:
+    image: caddy:2-alpine
     restart: unless-stopped
     depends_on: [api-gateway]
     environment:
@@ -163,6 +163,7 @@ services:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
     volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
 

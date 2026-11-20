@@ -6,6 +6,7 @@
     "dev": "npm run infra && npm run build:backend && concurrently --names eureka,gateway,identity,recruitment,chat,notification,payment,review,moderation,assistant,web --prefix-colors gray,blue,magenta,cyan,yellow,white,greenBright,blueBright,magentaBright,red,green \"npm:run:eureka\" \"npm:run:gateway\" \"npm:run:identity\" \"npm:run:recruitment\" \"npm:run:chat\" \"npm:run:notification\" \"npm:run:payment\" \"npm:run:review\" \"npm:run:moderation\" \"npm:run:assistant\" \"npm:dev:frontend\"",
     "infra": "docker compose up -d",
     "build:backend": "cd backend && .\\mvnw.cmd -q -DskipTests install",
+    "test:backend": "cd backend && .\\mvnw.cmd test",
     "run:eureka": "cd backend/eureka-server && java -Xmx192m -jar target/eureka-server-0.0.1-SNAPSHOT.jar",
     "run:gateway": "cd backend/api-gateway && java -Xmx256m -jar target/api-gateway-0.0.1-SNAPSHOT.jar",
     "run:identity": "cd backend/identity-service && java -Xmx300m -jar target/identity-service-0.0.1-SNAPSHOT.jar",

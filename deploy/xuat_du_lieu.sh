@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Chạy TRÊN MÁY ĐANG PHÁT TRIỂN (Git Bash), trước khi đưa lên máy chủ:
 # xuất database viecsv đang dùng ra deploy/backups/viecsv.dump và chép file người dùng tải lên (CV, ảnh)
-# từ backend/uploads sang deploy/uploads. Sau đó chép cả thư mục deploy/ lên máy chủ (xem docs/07-trien-khai.md).
+# từ backend/uploads sang deploy/uploads. Sau đó chép cả thư mục deploy/ lên máy chủ (xem 07-trien-khai.md trong thư mục tài liệu ngoài dự án).
 #   bash deploy/xuat_du_lieu.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."

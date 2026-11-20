@@ -10,4 +10,4 @@ npm run build    # kiểm tra kiểu và build bản production
 
 Đăng nhập thử: dùng nút "Đăng nhập nhanh" ở trang đăng nhập. Mã OTP thử nghiệm: `123456`.
 
-Xem thêm ghi chú dự án trong [../docs/00-tong-quan.md](../docs/00-tong-quan.md).
+Xem thêm ghi chú dự án trong [Z:/DoAnTotNghiepData/docs/00-tong-quan.md](Z:/DoAnTotNghiepData/docs/00-tong-quan.md).

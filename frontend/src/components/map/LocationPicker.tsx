@@ -50,7 +50,7 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', h
     }
   }
 
-  async function useMyLocation() {
+  async function locateMe() {
     setError('')
     setBusy(true)
     try {
@@ -77,7 +77,7 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', h
         <button type="button" className="btn btn-outline" disabled={busy} onClick={() => void search()}>
           <Search className="h-4 w-4" />Tìm
         </button>
-        <button type="button" className="btn btn-outline" disabled={busy} onClick={() => void useMyLocation()}>
+        <button type="button" className="btn btn-outline" disabled={busy} onClick={() => void locateMe()}>
           <LocateFixed className="h-4 w-4" />Vị trí của tôi
         </button>
       </div>
