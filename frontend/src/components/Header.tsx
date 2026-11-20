@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Building2, ChevronDown, GraduationCap, LogOut, MessageCircle, Search } from 'lucide-react'
+import { BriefcaseBusiness, Building2, ChevronDown, GraduationCap, Home, LogOut, Menu, MessageCircle, Search, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import logo from '../assets/logo.png'
@@ -138,6 +138,70 @@ function GuideMenu() {
   )
 }
 
+/** Menu ☰ cho màn hình hẹp (dưới md, nơi thanh điều hướng ngang bị ẩn): trượt xuống dưới thanh đầu trang, bấm ra ngoài / Esc / chuyển trang thì đóng. */
+function MobileMenu() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const showManage = !user || user.role === 'student'
+  const itemCls = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'}`
+  const groupCls = 'px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase'
+
+  return (
+    <div ref={box} className="md:hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={open ? 'Đóng menu' : 'Mở menu'}
+        onClick={() => setOpen(o => !o)}
+        className="-ml-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+      >
+        {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+      </button>
+      {open && (
+        <nav className="absolute inset-x-0 top-full z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-slate-200 bg-white px-4 pt-2 pb-4 shadow-lg">
+          <NavLink to="/" end className={itemCls}><Home className="h-5 w-5 shrink-0 text-brand-600" />Trang chủ</NavLink>
+          <NavLink to="/jobs" end className={itemCls}><Search className="h-5 w-5 shrink-0 text-brand-600" />Tìm việc làm</NavLink>
+          {user?.role === 'employer' && (
+            <NavLink to="/employer/candidates" className={itemCls}><Users className="h-5 w-5 shrink-0 text-brand-600" />Tìm ứng viên</NavLink>
+          )}
+          {showManage && (
+            <>
+              <div className={groupCls}>Quản lý việc làm</div>
+              {JOB_MANAGE_LINKS.map(l => <NavLink key={l.to} to={l.to} className={itemCls}><span className="pl-8">{l.label}</span></NavLink>)}
+            </>
+          )}
+          <div className={groupCls}>Hướng dẫn</div>
+          <NavLink to="/guide/student" className={itemCls}><GraduationCap className="h-5 w-5 shrink-0 text-brand-600" />Dành cho sinh viên</NavLink>
+          <NavLink to="/guide/employer" className={itemCls}><Building2 className="h-5 w-5 shrink-0 text-brand-600" />Dành cho nhà tuyển dụng</NavLink>
+          {!user && (
+            <div className="mt-4 flex gap-2">
+              <Link to="/login" className="btn btn-outline flex-1">Đăng nhập</Link>
+              <Link to="/register" className="btn btn-primary flex-1">Đăng ký</Link>
+            </div>
+          )}
+        </nav>
+      )}
+    </div>
+  )
+}
+
 export default function Header() {
   const { user, logout } = useAuth()
   const unread = useUnreadMessages()
@@ -145,7 +209,8 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white print:hidden">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 lg:gap-4">
+      <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 lg:gap-4">
+        {!user?.locked && <MobileMenu />}
         <Logo />
         {/* Tài khoản bị khóa chỉ ở trang giải trình với quản trị viên: ẩn các mục điều hướng */}
         {!user?.locked && (
