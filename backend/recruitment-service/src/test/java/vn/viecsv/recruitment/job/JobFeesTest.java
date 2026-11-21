@@ -13,12 +13,12 @@ import vn.viecsv.recruitment.job.JobEnums.JobTier;
 import vn.viecsv.recruitment.job.JobEnums.SalaryUnit;
 
 /**
- * Cách tính phí đăng tin: đơn giá mỗi ngày × số ngày hiển thị + phí ảnh (1.000 đ mỗi MB, làm tròn lên theo từng ảnh),
+ * Cách tính phí đăng tin: đơn giá mỗi ngày × số ngày hiển thị + phí ảnh (1.000 đ mỗi 100 KB, làm tròn lên theo từng ảnh),
  * thấp nhất 2.000 đ. Tin thường đầu tiên miễn phí khi hiển thị tối đa 7 ngày và không đăng ảnh.
  */
 class JobFeesTest {
 
-    private static final long MB = 1024L * 1024;
+    private static final long KB100 = 100L * 1024;
 
     /** Một tin tuyển dụng tối thiểu để thử, hạn nộp sau hôm nay (days - 1) ngày, tức hiển thị đúng days ngày. */
     static Job job(JobTier tier, int days) {
@@ -35,32 +35,35 @@ class JobFeesTest {
         }
 
         @Test
-        void anhDuoi1MBVanTinh1000d() {
-            assertThat(JobFees.imageFee(List.of(300_000L))).isEqualTo(1_000);
+        void anhDuoi100KBVanTinh1000d() {
+            assertThat(JobFees.imageFee(List.of(30L * 1024))).isEqualTo(1_000);
         }
 
         @Test
-        void anhDung1MBTinh1000d() {
-            assertThat(JobFees.imageFee(List.of(MB))).isEqualTo(1_000);
+        void anhDung100KBTinh1000d() {
+            assertThat(JobFees.imageFee(List.of(KB100))).isEqualTo(1_000);
         }
 
         @Test
-        void anh1Phay2MBLamTronLen2000d() {
-            assertThat(JobFees.imageFee(List.of((long) (1.2 * MB)))).isEqualTo(2_000);
+        void anhVuot100KBMotChutTinh2000d() {
+            assertThat(JobFees.imageFee(List.of(KB100 + 1))).isEqualTo(2_000);
+        }
+
+        @Test
+        void anh250KBLamTronLen3000d() {
+            assertThat(JobFees.imageFee(List.of(250L * 1024))).isEqualTo(3_000);
         }
 
         @Test
         void lamTronTheoTungAnhChuKhongCongDonRoiMoiLamTron() {
-            // 3 ảnh 0,2 + 0,3 + 0,4 MB, tổng 0,9 MB, nhưng mỗi ảnh tính 1.000 đ
-            assertThat(JobFees.imageFee(List.of((long) (0.2 * MB), (long) (0.3 * MB), (long) (0.4 * MB))))
-                    .isEqualTo(3_000);
+            // 3 ảnh 40 + 60 + 90 KB, tổng 190 KB (sẽ là 2 đơn vị nếu cộng dồn), nhưng mỗi ảnh tính 1.000 đ
+            assertThat(JobFees.imageFee(List.of(40L * 1024, 60L * 1024, 90L * 1024))).isEqualTo(3_000);
         }
 
         @Test
         void baAnhKichThuocKhacNhau() {
-            // 0,4 MB = 1, 0,9 MB = 1, 2,1 MB = 3, tổng 5 MB
-            assertThat(JobFees.imageFee(List.of((long) (0.4 * MB), (long) (0.9 * MB), (long) (2.1 * MB))))
-                    .isEqualTo(5_000);
+            // 80 KB = 1 đơn vị, 150 KB = 2, 1 MB = 11 (10,24 làm tròn lên), tổng 14 đơn vị
+            assertThat(JobFees.imageFee(List.of(80L * 1024, 150L * 1024, 1024L * 1024))).isEqualTo(14_000);
         }
     }
 
@@ -75,8 +78,8 @@ class JobFeesTest {
 
         @Test
         void congThemPhiAnh() {
-            // tin thường 7 ngày + 2 ảnh 0,5 MB = 7.000 + 2.000
-            assertThat(JobFees.fee(JobTier.standard, 7, List.of(MB / 2, MB / 2))).isEqualTo(9_000);
+            // tin thường 7 ngày + 2 ảnh 50 KB = 7.000 + 2.000
+            assertThat(JobFees.fee(JobTier.standard, 7, List.of(50L * 1024, 50L * 1024))).isEqualTo(9_000);
         }
 
         @Test

@@ -49,7 +49,7 @@ const TERMS: Section[] = [
   {
     id: 'phi', title: 'Phí dịch vụ',
     body: [
-      <>Phí đăng tin = đơn giá mỗi ngày × số ngày hiển thị (tối đa 90 ngày) + phí ảnh (mỗi ảnh 1.000 đ cho mỗi MB, làm tròn lên, không đăng ảnh thì không tính), thấp nhất 2.000 đ. Đơn giá: tin thường 1.000 đ, nổi bật 1.500 đ, tuyển gấp 2.000 đ mỗi ngày. Tin thường đầu tiên được miễn phí nếu hiển thị tối đa 7 ngày và không đăng ảnh.</>,
+      <>Phí đăng tin = đơn giá mỗi ngày × số ngày hiển thị (tối đa 90 ngày) + phí ảnh (mỗi ảnh 1.000 đ cho mỗi 100 KB, làm tròn lên, không đăng ảnh thì không tính), thấp nhất 2.000 đ. Đơn giá: tin thường 1.000 đ, nổi bật 1.500 đ, tuyển gấp 2.000 đ mỗi ngày. Tin thường đầu tiên được miễn phí nếu hiển thị tối đa 7 ngày và không đăng ảnh.</>,
       <>Tin được duyệt rồi mới thanh toán, nên tin bị từ chối không mất phí. Gói xem hồ sơ không giới hạn 24 giờ giá 10.000 đ. Thanh toán bằng mã VietQR của payOS, mã có hiệu lực 15 phút.</>,
       <>Tin đã thanh toán thì không sửa được. Muốn đổi thì đóng tin và đăng tin mới.</>,
     ],

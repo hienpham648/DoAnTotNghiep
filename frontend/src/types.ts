@@ -340,12 +340,14 @@ export interface Pricing {
 
 /**
  * Quy tắc tính phí: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh.
- * imagePricePerMb: giá mỗi MB ảnh, làm tròn lên theo từng ảnh (ảnh dưới 1 MB tính 1 MB). Không đăng ảnh thì không tính.
+ * imagePrice: giá cho mỗi imageUnitBytes (100 KB) của ảnh, làm tròn lên theo từng ảnh (ảnh dưới 100 KB tính 1 đơn vị).
+ * Không đăng ảnh thì không tính.
  */
 export interface FeeRules {
   maxDays: number
   freePostMaxDays: number
-  imagePricePerMb: number
+  imagePrice: number
+  imageUnitBytes: number
   maxImages: number
   maxImageBytes: number
   minFee: number

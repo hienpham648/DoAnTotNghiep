@@ -151,9 +151,9 @@ const EMPLOYER: Step[] = [
     id: 'phi', icon: CreditCard, title: 'Loại tin, phí và thanh toán',
     points: [
       <>Phí đăng tin tính theo <B>thời gian tin hiển thị</B> và <B>dung lượng ảnh</B>: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh. Đơn giá mỗi ngày: <B>tin thường 1.000 đ</B>, <B>tin nổi bật 1.500 đ</B>, <B>tin tuyển gấp 2.000 đ</B>. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp hồ sơ (tối đa 90 ngày). Phí thấp nhất 2.000 đ.</>,
-      <>Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên, mỗi ảnh tính 1.000 đ cho mỗi MB, làm tròn lên (ảnh dưới 1 MB tính 1.000 đ). Không đăng ảnh thì không mất phí ảnh. Trang đăng tin hiện <B>phí dự kiến</B> ngay khi bạn chọn hạn nộp, loại tin và ảnh.</>,
+      <>Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên, mỗi ảnh tính 1.000 đ cho mỗi 100 KB, làm tròn lên (ảnh dưới 100 KB tính 1.000 đ). Không đăng ảnh thì không mất phí ảnh. Trang đăng tin hiện <B>phí dự kiến</B> ngay khi bạn chọn hạn nộp, loại tin và ảnh.</>,
       <>Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.</>,
-      <>Mỗi tài khoản được <B>miễn phí tin thường đầu tiên</B> nếu tin hiển thị tối đa 7 ngày và ảnh trong mức miễn phí.</>,
+      <>Mỗi tài khoản được <B>miễn phí tin thường đầu tiên</B> nếu tin hiển thị tối đa 7 ngày và không đăng ảnh.</>,
       <>Bạn có thể ghi <B>ngành học phù hợp</B> cho tin. Sinh viên đang học đúng ngành đó được gợi ý tin của bạn trước, và bạn thấy họ ở đầu mục Tìm ứng viên.</>,
       <>Quy trình: đăng tin → quản trị viên duyệt nội dung → tin chuyển sang <B>Chờ thanh toán</B> → bạn quét mã QR chuyển khoản → tin hiển thị. Duyệt trước, thu sau, nên tin bị từ chối thì bạn chưa mất tiền.</>,
       <>Xem lại mọi giao dịch ở <B>Lịch sử thanh toán</B>. Giao dịch đang chờ thì bấm "Thanh toán tiếp" để mở lại mã QR.</>,

@@ -38,9 +38,10 @@ public final class EmployerDtos {
 
     /**
      * Quy tắc tính phí để trang đăng tin báo giá ngay khi nhà tuyển dụng chọn.
-     * imagePricePerMb: giá mỗi MB ảnh, làm tròn lên theo từng ảnh (ảnh dưới 1 MB tính 1 MB). Không đăng ảnh thì không tính.
+     * imagePrice: giá cho mỗi imageUnitBytes (100 KB) của ảnh, làm tròn lên theo từng ảnh (ảnh dưới 100 KB tính 1 đơn vị).
+     * Không đăng ảnh thì không tính.
      */
-    public record FeeRules(int maxDays, int freePostMaxDays, int imagePricePerMb, int maxImages,
+    public record FeeRules(int maxDays, int freePostMaxDays, int imagePrice, long imageUnitBytes, int maxImages,
                            long maxImageBytes, int minFee) {
     }
 

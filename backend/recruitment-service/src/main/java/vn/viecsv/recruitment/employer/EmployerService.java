@@ -151,8 +151,8 @@ public class EmployerService {
     public Pricing pricing(Long companyId) {
         List<TierPrice> tiers = Arrays.stream(JobTier.values()).map(t -> new TierPrice(t.name(), t.perDay())).toList();
         return new Pricing(tiers, !jobs.existsByCompany_UserIdAndFreePostTrue(companyId),
-                new FeeRules(JobFees.MAX_DAYS, JobFees.FREE_POST_MAX_DAYS, JobFees.IMAGE_PRICE_PER_MB,
-                        JobFees.MAX_IMAGES, JobFees.MAX_IMAGE_BYTES, JobFees.MIN_FEE));
+                new FeeRules(JobFees.MAX_DAYS, JobFees.FREE_POST_MAX_DAYS, JobFees.IMAGE_PRICE,
+                        JobFees.IMAGE_UNIT_BYTES, JobFees.MAX_IMAGES, JobFees.MAX_IMAGE_BYTES, JobFees.MIN_FEE));
     }
 
     /**

@@ -32,12 +32,13 @@ function displayDays(deadline: string, maxDays: number) {
   return Math.max(1, Math.min(maxDays, days))
 }
 
-/** Phí ảnh, giống JobFees.imageFee ở backend: cộng từng ảnh, mỗi ảnh số MB làm tròn lên (ít nhất 1 MB). Không có ảnh thì 0. */
+/** Phí ảnh, giống JobFees.imageFee ở backend: cộng từng ảnh, mỗi ảnh số đơn vị 100 KB làm tròn lên (ít nhất 1). Không có ảnh thì 0. */
 function imageFee(sizes: number[], rules: FeeRules) {
-  return sizes.reduce((sum, b) => sum + Math.max(1, Math.ceil(b / (1024 * 1024))), 0) * rules.imagePricePerMb
+  return sizes.reduce((sum, b) => sum + Math.max(1, Math.ceil(b / rules.imageUnitBytes)), 0) * rules.imagePrice
 }
 
-const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1).replace('.', ',')
+/** Dung lượng dễ đọc: dưới 1 MB ghi bằng KB, từ 1 MB ghi bằng MB. */
+const size = (bytes: number) => bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
 
 /** Doanh nghiệp đã được xác minh mới hiện form đăng tin; chưa thì báo và dẫn sang hồ sơ doanh nghiệp. */
 export default function JobFormPage() {
@@ -383,8 +384,8 @@ function JobForm({ initial }: { initial?: JobEdit }) {
               {pricing.data && (
                 <p className="text-xs text-slate-500">
                   Tối đa {pricing.data.rules.maxImages} ảnh JPG, PNG, WebP. Ảnh tự thu nhỏ trước khi tải lên.
-                  Mỗi ảnh {formatMoney(pricing.data.rules.imagePricePerMb)} đ cho mỗi MB, làm tròn lên (ảnh dưới 1 MB tính 1 MB).
-                  Đang chọn {imageCount} ảnh, {mb(imageBytes)} MB{imageCount > 0 && `, phí ảnh ${formatMoney(imageFee(imageSizes, pricing.data.rules))} đ`}.
+                  Mỗi ảnh {formatMoney(pricing.data.rules.imagePrice)} đ cho mỗi {Math.round(pricing.data.rules.imageUnitBytes / 1024)} KB, làm tròn lên (ảnh dưới {Math.round(pricing.data.rules.imageUnitBytes / 1024)} KB tính {formatMoney(pricing.data.rules.imagePrice)} đ).
+                  Đang chọn {imageCount} ảnh, {size(imageBytes)}{imageCount > 0 && `, phí ảnh ${formatMoney(imageFee(imageSizes, pricing.data.rules))} đ`}.
                 </p>
               )}
               {imageError && <p className="text-sm text-red-600">{imageError}</p>}
