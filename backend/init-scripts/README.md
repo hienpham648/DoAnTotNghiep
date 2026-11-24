@@ -8,10 +8,10 @@ phải viết thành script.
 ```
 backend/init-scripts/
 ├── microservice/
-│   ├── schema.sql              cấu trúc đầy đủ hiện tại (7 schema, 53 bảng), dùng để dựng database mới
+│   ├── schema.sql              cấu trúc đầy đủ hiện tại (7 schema, 55 bảng), dùng để dựng database mới
 │   ├── du-lieu-danh-muc.sql    dữ liệu ban đầu: 3 thành phố và 26 ngành nghề
 │   ├── tao-admin.sql           biến một tài khoản đã đăng ký thành quản trị viên
-│   ├── 03_... đến 34_...       lịch sử nâng cấp từng bước, chỉ dùng cho database đã tạo trước đó
+│   ├── 03_... đến 44_...       lịch sử nâng cấp từng bước, chỉ dùng cho database đã tạo trước đó
 │   └── 21_kafka_nhom_doc.sh    đặt vị trí đọc Kafka của các nhóm dịch vụ (khi nâng cấp từ bản cũ)
 └── du-lieu-mau/                dữ liệu để demo (không bắt buộc), xem README trong thư mục
 ```
@@ -26,7 +26,7 @@ PGPASSWORD=<mật khẩu> psql -U postgres -d viecsv -f backend/init-scripts/mic
 PGPASSWORD=<mật khẩu> psql -U postgres -d viecsv -f backend/init-scripts/microservice/du-lieu-danh-muc.sql
 ```
 
-Khi dùng `schema.sql` thì **không chạy** các script đánh số 03 đến 36, vì file này đã gồm kết quả của chúng.
+Khi dùng `schema.sql` thì **không chạy** các script đánh số 03 đến 44, vì file này đã gồm kết quả của chúng.
 
 ## Tạo quản trị viên
 

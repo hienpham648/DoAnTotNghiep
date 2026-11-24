@@ -63,13 +63,16 @@ public class AccountDeletionService {
     private final FileStorage storage;
     private final PasswordEncoder encoder;
     private final vn.viecsv.common.security.LockedAccounts lockedAccounts;
+    private final vn.viecsv.identity.dossier.DossierService dossier;
     private final SecureRandom random = new SecureRandom();
 
     public AccountDeletionService(DeletionRequestRepository requests, UserRepository users, StudentProfileRepository students,
                                   CompanyRepository companies, RefreshTokenRepository refreshTokens, AuthService auth,
                                   AccountBlockers blockers, DeletedAccounts deleted, IdentityEvents events,
                                   Notifications notifications, FileStorage storage, PasswordEncoder encoder,
-                                  vn.viecsv.common.security.LockedAccounts lockedAccounts) {
+                                  vn.viecsv.common.security.LockedAccounts lockedAccounts,
+                                  vn.viecsv.identity.dossier.DossierService dossier) {
+        this.dossier = dossier;
         this.requests = requests;
         this.users = users;
         this.students = students;
@@ -122,6 +125,7 @@ public class AccountDeletionService {
         requests.save(log);
         // Ẩn danh hồ sơ, xóa file CV và ảnh đại diện
         String cvKey = null;
+        List<String> dossierKeys = List.of();
         if (employer) {
             companies.findById(userId).ifPresent(c -> c.anonymize());
         } else {
@@ -130,6 +134,8 @@ public class AccountDeletionService {
                 cvKey = p.getCvKey();
                 p.anonymize();
             }
+            // Hồ sơ giấy tờ (CCCD, văn bằng, giấy khám sức khỏe) xóa hẳn, không giữ lại
+            dossierKeys = dossier.wipe(userId);
         }
         String avatarKey = u.getAvatarKey();
         byte[] pw = new byte[24];
@@ -142,10 +148,12 @@ public class AccountDeletionService {
                 (employer ? "Nhà tuyển dụng " : "Sinh viên ") + name + " đã xóa tài khoản. Lý do: "
                         + (why.length() > 200 ? why.substring(0, 200) + "…" : why), "/admin/deletion-requests");
         String cv = cvKey;
+        List<String> docKeys = dossierKeys;
         afterCommit(() -> {
             lockedAccounts.lock(userId);
             deleteQuietly(cv);
             deleteQuietly(avatarKey);
+            docKeys.forEach(this::deleteQuietly);
         });
     }
 

@@ -846,3 +846,43 @@ export interface DeletionRequestRow {
   decidedAt: string | null
   blockers: string[]
 }
+
+// ---------------------------------------------------------------- Hồ sơ giấy tờ của sinh viên (chỉ chính chủ xem)
+
+export type DossierKind = 'degree' | 'id_front' | 'id_back' | 'health'
+
+/** Lý lịch bổ sung. Ô nào cũng không bắt buộc. */
+export interface DossierInfo {
+  gender: 'male' | 'female' | 'other' | null
+  ethnicity: string | null
+  hometown: string | null
+  currentAddress: string | null
+  permanentAddress: string | null
+  idNumber: string | null
+  emergencyName: string | null
+  emergencyPhone: string | null
+  healthExamDate: string | null
+}
+
+/** Một giấy tờ đã tải lên: văn bằng (nhiều), CCCD hai mặt, giấy khám sức khỏe (mỗi loại một). */
+export interface DossierDoc {
+  id: number
+  kind: DossierKind
+  title: string | null
+  issuer: string | null
+  issuedYear: number | null
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  createdAt: string
+}
+
+export interface Dossier {
+  info: DossierInfo
+  documents: DossierDoc[]
+  hasCv: boolean
+}
+
+/** Các phần đưa vào hồ sơ khi xuất. */
+export type DossierPart = 'resume' | 'cv' | 'degrees' | 'id' | 'health'
+export type DossierFormat = 'pdf' | 'zip' | 'docx'

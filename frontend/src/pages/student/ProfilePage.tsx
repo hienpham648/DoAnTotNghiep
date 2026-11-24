@@ -11,6 +11,7 @@ import { session } from '../../lib/session'
 import { useApi } from '../../lib/useApi'
 import type { StudentProfile } from '../../types'
 import CvManager from './CvManager'
+import DossierSection from './DossierSection'
 import { isValidPhone, PHONE_HINT } from '../../lib/phone'
 
 /** Bật / tắt cho nhà tuyển dụng tìm thấy hồ sơ ở mục Tìm ứng viên; có hiệu lực ngay, không cần bấm Lưu. */
@@ -337,6 +338,9 @@ export default function ProfilePage() {
           <button className="btn btn-primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>
         </div>
       </form>
+
+      {/* Hồ sơ giấy tờ có nút lưu riêng, nằm ngoài form trên để "Lưu hồ sơ" không chuyển trang khi đang nhập giấy tờ */}
+      <DossierSection hasCv={!!loaded.data?.cvFileName} />
     </>
   )
 }

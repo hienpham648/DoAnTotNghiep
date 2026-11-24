@@ -1,6 +1,6 @@
 import type {
   AdminDashboard, AdminStats, AppNotification, Applicant, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, EmployerStats, Job, JobDetail, JobStatus,
-  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Role, SalaryUnit, ServiceKey, MyServiceRating, ServiceRatingOverview, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
+  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Dossier, DossierDoc, DossierFormat, DossierInfo, DossierKind, DossierPart, Role, SalaryUnit, ServiceKey, MyServiceRating, ServiceRatingOverview, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
   EmploymentType,
   JobPage,
   JobEdit,
@@ -101,6 +101,22 @@ export const studentApi = {
   },
   deleteCv: () => api.delete<StudentProfile>('/student/cv').then(r => r.data),
   cvBlob: () => api.get<Blob>('/student/cv', { responseType: 'blob' }).then(r => r.data),
+  // Hồ sơ giấy tờ (lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe): chỉ chính chủ xem, tự xuất ra PDF, Word, file nén
+  dossier: () => get<Dossier>('/student/dossier'),
+  saveDossier: (info: DossierInfo) => put<Dossier>('/student/dossier', info),
+  uploadDossierDoc: (kind: DossierKind, file: File, extra: { title?: string; issuer?: string; issuedYear?: number } = {}) => {
+    const form = new FormData()
+    form.append('kind', kind)
+    form.append('file', file)
+    if (extra.title) form.append('title', extra.title)
+    if (extra.issuer) form.append('issuer', extra.issuer)
+    if (extra.issuedYear) form.append('issuedYear', String(extra.issuedYear))
+    return api.post<DossierDoc>('/student/dossier/documents', form).then(r => r.data)
+  },
+  deleteDossierDoc: (id: number) => del(`/student/dossier/documents/${id}`),
+  dossierFile: (id: number) => api.get<Blob>(`/student/dossier/documents/${id}/file`, { responseType: 'blob' }).then(r => r.data),
+  exportDossier: (parts: DossierPart[], format: DossierFormat) =>
+    api.get<Blob>('/student/dossier/export', { params: { parts: parts.join(','), format }, responseType: 'blob' }).then(r => r.data),
   // Tạo CV trực tuyến: bản nháp, HTML xem trước, file PDF, đặt làm CV hiện tại
   cvDraft: () => get<CvDraft>('/student/cv-builder'),
   saveCvDraft: (content: CvContent) => api.put<CvDraft>('/student/cv-builder', content).then(r => r.data),
