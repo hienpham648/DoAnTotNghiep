@@ -201,7 +201,6 @@ public class DossierExport {
         return g == null ? null : switch (g) {
             case "male" -> "Nam";
             case "female" -> "Nữ";
-            case "other" -> "Khác";
             default -> null;
         };
     }

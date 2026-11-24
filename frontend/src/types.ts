@@ -853,7 +853,7 @@ export type DossierKind = 'degree' | 'id_front' | 'id_back' | 'health'
 
 /** Lý lịch bổ sung. Ô nào cũng không bắt buộc. */
 export interface DossierInfo {
-  gender: 'male' | 'female' | 'other' | null
+  gender: 'male' | 'female' | null
   ethnicity: string | null
   hometown: string | null
   currentAddress: string | null

@@ -263,7 +263,6 @@ function InfoForm({ initial, onSaved }: { initial: DossierInfo; onSaved: (d: Dos
             <option value="">Chưa chọn</option>
             <option value="male">Nam</option>
             <option value="female">Nữ</option>
-            <option value="other">Khác</option>
           </select>
         </div>
         <div>
@@ -308,10 +307,10 @@ function InfoForm({ initial, onSaved }: { initial: DossierInfo; onSaved: (d: Dos
   )
 }
 
-const FORMATS: { value: DossierFormat; label: string; hint: string }[] = [
-  { value: 'pdf', label: 'Một file PDF gộp', hint: 'Lý lịch ở trang đầu, các giấy tờ ở những trang sau' },
-  { value: 'zip', label: 'Nhiều file riêng', hint: 'File nén, mỗi giấy tờ một file' },
-  { value: 'docx', label: 'Word (chỉ sơ yếu lý lịch)', hint: 'Để tự sửa nội dung' },
+const FORMATS: { value: DossierFormat; label: string }[] = [
+  { value: 'pdf', label: 'PDF gộp' },
+  { value: 'zip', label: 'File riêng (ZIP)' },
+  { value: 'docx', label: 'Word' },
 ]
 
 /** Xuất hồ sơ: chọn phần đưa vào và cách xuất, rồi tải file về. */
@@ -328,14 +327,15 @@ function ExportBox({ dossier, hasCv }: { dossier: Dossier; hasCv: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const options: { part: DossierPart; label: string; enabled: boolean; note?: string }[] = [
-    { part: 'resume', label: 'Sơ yếu lý lịch', enabled: true },
-    { part: 'cv', label: 'CV của tôi', enabled: has.cv, note: has.cv ? undefined : 'chưa có CV' },
-    { part: 'degrees', label: 'Văn bằng, chứng chỉ', enabled: has.degrees, note: has.degrees ? undefined : 'chưa thêm' },
-    { part: 'id', label: 'CCCD', enabled: has.id, note: has.id ? undefined : 'chưa thêm' },
-    { part: 'health', label: 'Giấy khám sức khỏe', enabled: has.health, note: has.health ? undefined : 'chưa thêm' },
+  // Chỉ hiện những phần đã có nội dung, phần chưa có thì không cần nhắc
+  const options: { part: DossierPart; label: string }[] = [
+    { part: 'resume' as DossierPart, label: 'Sơ yếu lý lịch' },
+    ...(has.cv ? [{ part: 'cv' as DossierPart, label: 'CV' }] : []),
+    ...(has.degrees ? [{ part: 'degrees' as DossierPart, label: 'Văn bằng' }] : []),
+    ...(has.id ? [{ part: 'id' as DossierPart, label: 'CCCD' }] : []),
+    ...(has.health ? [{ part: 'health' as DossierPart, label: 'Giấy khám sức khỏe' }] : []),
   ]
-  const chosen = parts.filter(p => options.find(o => o.part === p)?.enabled)
+  const chosen = parts.filter(p => options.some(o => o.part === p))
   const word = format === 'docx'
   const noResume = word && !chosen.includes('resume')
 
@@ -363,29 +363,23 @@ function ExportBox({ dossier, hasCv }: { dossier: Dossier; hasCv: boolean }) {
 
   return (
     <div className="space-y-4">
-      <fieldset>
-        <legend className="label">Đưa vào hồ sơ</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {options.map(o => (
-            <label key={o.part} className={`flex items-center gap-2 text-sm ${o.enabled ? 'text-slate-700' : 'text-slate-400'}`}>
-              <input type="checkbox" className="h-4 w-4 accent-brand-600" disabled={!o.enabled} checked={o.enabled && parts.includes(o.part)} onChange={() => toggle(o.part)} />
-              {o.label}{o.note && <span className="text-xs">({o.note})</span>}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="label">Cách xuất</legend>
-        <div className="space-y-2">
-          {FORMATS.map(f => (
-            <label key={f.value} className="flex items-start gap-2 text-sm text-slate-700">
-              <input type="radio" name="dossier-format" className="mt-1 h-4 w-4 accent-brand-600" checked={format === f.value} onChange={() => setFormat(f.value)} />
-              <span><b>{f.label}</b><span className="block text-xs text-slate-500">{f.hint}</span></span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      {noResume && <p className="text-sm text-amber-700">Word chỉ xuất được sơ yếu lý lịch, hãy tick &quot;Sơ yếu lý lịch&quot;.</p>}
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {options.map(o => (
+          <label key={o.part} className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={parts.includes(o.part)} onChange={() => toggle(o.part)} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cách xuất">
+        {FORMATS.map(f => (
+          <button key={f.value} type="button" role="radio" aria-checked={format === f.value}
+            className={`btn btn-sm ${format === f.value ? 'btn-primary' : 'btn-outline'}`} onClick={() => setFormat(f.value)}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {noResume && <p className="text-sm text-amber-700">Word chỉ có sơ yếu lý lịch, hãy tick &quot;Sơ yếu lý lịch&quot;.</p>}
       {error && <ErrorBox message={error} />}
       <button type="button" className="btn btn-primary" disabled={busy || chosen.length === 0 || noResume} onClick={() => void run()}>
         <Download className="h-4 w-4" />{busy ? 'Đang tạo file…' : 'Xuất hồ sơ'}
@@ -426,15 +420,11 @@ export default function DossierSection({ hasCv }: { hasCv: boolean }) {
     <div className="mt-6 space-y-6">
       <section className="card p-6">
         <h2 className="flex items-center gap-2 font-semibold"><Lock className="h-4 w-4 text-brand-600" />Hồ sơ giấy tờ</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Lưu lý lịch, văn bằng, CCCD, giấy khám sức khỏe để xuất thành hồ sơ giấy khi nơi tuyển yêu cầu. Tất cả đều không bắt buộc.
-          <b> Chỉ mình bạn xem được, nhà tuyển dụng không thấy phần này.</b> Hãy cân nhắc trước khi gửi CCCD cho người khác.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">Không bắt buộc. <b>Chỉ mình bạn xem được, nhà tuyển dụng không thấy.</b></p>
       </section>
 
       <section className="card p-6">
         <h2 className="mb-4 font-semibold">Lý lịch bổ sung</h2>
-        <p className="mb-4 text-sm text-slate-500">Họ tên, ngày sinh, số điện thoại, ngành học, kỹ năng lấy sẵn từ hồ sơ ở trên.</p>
         <InfoForm initial={d.info} onSaved={updated => data.setData(() => updated)} />
       </section>
 
@@ -453,7 +443,7 @@ export default function DossierSection({ hasCv }: { hasCv: boolean }) {
           <SingleDoc kind="id_back" allowPdf={false} doc={single('id_back')} onChanged={data.reload} onDelete={id => void remove(id)} busy={busy} setBusy={setBusy} setError={setError} />
         </div>
         <SingleDoc kind="health" allowPdf doc={single('health')} onChanged={data.reload} onDelete={id => void remove(id)} busy={busy} setBusy={setBusy} setError={setError} />
-        <p className="text-xs text-slate-500">Ảnh JPG, PNG (văn bằng và giấy khám sức khỏe nhận thêm PDF), mỗi file tối đa 5 MB.</p>
+        <p className="text-xs text-slate-500">JPG, PNG, PDF, tối đa 5 MB mỗi file.</p>
       </section>
 
       {error && <ErrorBox message={error} />}

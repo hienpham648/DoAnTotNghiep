@@ -18,7 +18,7 @@ public final class DossierDtos {
 
     /** Lý lịch bổ sung. Ô nào cũng không bắt buộc. */
     public record Info(
-            @Pattern(regexp = "^$|^(male|female|other)$", message = "Giới tính không hợp lệ.")
+            @Pattern(regexp = "^$|^(male|female)$", message = "Giới tính không hợp lệ.")
             String gender,
             @Size(max = 50, message = "Dân tộc tối đa 50 ký tự.")
             String ethnicity,
