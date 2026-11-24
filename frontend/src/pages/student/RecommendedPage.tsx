@@ -72,7 +72,8 @@ function PrefsForm({ prefs, onSaved, onClose }: { prefs: JobPrefs; onSaved: () =
 /**
  * Việc làm phù hợp quanh bạn: gộp gợi ý việc làm thông minh với tìm việc theo vị trí trên bản đồ OpenStreetMap.
  * Chọn vị trí và bán kính thì chỉ lấy việc trong vùng đó, điểm phù hợp = ngành (50) + khoảng cách (30) + ca làm (20).
- * Bản đồ tô màu ghim theo điểm, danh sách bên dưới có % phù hợp, khoảng cách, lý do, và nút "Không quan tâm".
+ * Bản đồ tô màu ghim theo điểm (bấm ghim chỉ hiện thông tin ngay tại ghim, không cuộn trang), danh sách bên dưới có
+ * % phù hợp, khoảng cách, lý do, và nút "Không quan tâm".
  * Chưa chọn vị trí thì gợi ý theo thành phố trong hồ sơ như trước.
  */
 export default function RecommendedPage() {
@@ -170,12 +171,6 @@ export default function RecommendedPage() {
   /** Bấm vào tên tin trong danh sách gợi ý: ghi lại để đo tỉ lệ bấm (không chờ kết quả). */
   function onCardClick(e: MouseEvent, jobId: number) {
     if ((e.target as HTMLElement).closest(`a[href="/jobs/${jobId}"]`)) void studentApi.recommendationClick(jobId).catch(() => {})
-  }
-
-  /** Bấm ghim trên bản đồ: nhảy tới tin trong danh sách. Tin nằm ở trang khác thì chỉ tô sáng ghim. */
-  function selectFromMap(jobId: number) {
-    setSelectedId(jobId)
-    document.getElementById(`job-${jobId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   function showOnMap(r: Recommendation) {
@@ -280,7 +275,7 @@ export default function RecommendedPage() {
           <div ref={mapTop} className="mt-4 scroll-mt-20">
             <Suspense fallback={<Loading text="Đang tải bản đồ…" />}>
               <JobsMap center={near} radiusKm={radius} jobs={located.map(r => r.job)} height={420}
-                scores={scores} selectedId={selectedId} onSelect={selectFromMap} focus={focus} />
+                scores={scores} selectedId={selectedId} focus={focus} />
             </Suspense>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-green-600" />Từ 70%</span>
