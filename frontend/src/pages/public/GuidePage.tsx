@@ -49,18 +49,18 @@ const STUDENT: Step[] = [
       <>Lọc theo <B>khu vực, ngành nghề, hình thức</B> (bán thời gian hoặc thời vụ), <B>yêu cầu CV</B>, loại tin, cách trả lương (theo giờ, ca, tháng) và mức lương. Mỗi tin có dòng <B>ước tính thu nhập mỗi tuần</B> để bạn so sánh nhanh.</>,
       <>Tin <B>Tuyển gấp</B> và <B>Nổi bật</B> được xếp trước tin thường.</>,
       <>Bấm biểu tượng trái tim để lưu tin, xem lại ở <B>Việc làm đã lưu</B>.</>,
-      <>Mục <B>Việc làm phù hợp</B> gợi ý việc hợp với ngành học, kỹ năng, thành phố của bạn và ca bạn chọn ở <B>Tùy chỉnh gợi ý</B>. Việc ở thành phố khác không được gợi ý. Mỗi tin có % phù hợp và lý do. Tin không hợp thì bấm <B>Không quan tâm</B>. Trang chi tiết tin cũng ghi bạn phù hợp bao nhiêu và còn thiếu gì.</>,
+      <>Mục <B>Việc làm quanh bạn</B> gợi ý việc hợp với ngành học, kỹ năng của bạn, ca bạn chọn ở <B>Tùy chỉnh gợi ý</B> và khoảng cách từ vị trí bạn chọn. Mỗi tin có % phù hợp và lý do. Tin không hợp thì bấm <B>Không quan tâm</B>. Trang chi tiết tin cũng ghi bạn phù hợp bao nhiêu và còn thiếu gì.</>,
     ],
-    links: [{ to: '/student/recommended', label: 'Việc làm phù hợp' }, { to: '/jobs', label: 'Tìm việc làm' }, { to: '/jobs?cv=none', label: 'Việc không cần CV' }],
+    links: [{ to: '/student/recommended', label: 'Việc làm quanh bạn' }, { to: '/jobs', label: 'Tìm việc làm' }, { to: '/jobs?cv=none', label: 'Việc không cần CV' }],
   },
   {
     id: 'viec-gan-toi', icon: MapPinned, title: 'Tìm việc gần chỗ bạn',
     points: [
-      <>Bấm <B>Việc gần tôi</B>, cho phép trình duyệt dùng vị trí hiện tại hoặc tự chọn một điểm trên bản đồ (ví dụ cổng trường).</>,
-      <>Chọn bán kính từ 1 đến 20 km. Kết quả xếp từ gần đến xa. Nhiều việc ở cùng một địa điểm được gom thành một ghim có ghi số việc.</>,
+      <>Đăng nhập tài khoản sinh viên, vào <B>Việc làm quanh bạn</B>, cho phép trình duyệt dùng vị trí hiện tại hoặc tự chọn một điểm trên bản đồ (ví dụ cổng trường).</>,
+      <>Chọn bán kính từ 500 m đến 20 km. Bản đồ tô ghim theo mức phù hợp (xanh, vàng, xám), danh sách bên dưới xếp theo <B>Phù hợp nhất</B> hoặc <B>Gần nhất</B>. Nhiều việc ở cùng một địa điểm được gom thành một ghim có ghi số việc.</>,
       <>Trong trang chi tiết tin có bản đồ và nút <B>Chỉ đường</B> mở Google Maps.</>,
     ],
-    links: [{ to: '/jobs', label: 'Mở trang tìm việc' }],
+    links: [{ to: '/student/recommended', label: 'Mở Việc làm quanh bạn' }],
   },
   {
     id: 'ung-tuyen', icon: Send, title: 'Ứng tuyển',

@@ -47,6 +47,7 @@ const GuidePage = lazy(() => import('./pages/public/GuidePage'))
 const LegalPage = lazy(() => import('./pages/public/LegalPage'))
 const JobDetailPage = lazy(() => import('./pages/public/JobDetailPage'))
 const JobListPage = lazy(() => import('./pages/public/JobListPage'))
+const NearPage = lazy(() => import('./pages/public/NearPage'))
 const ViewersPage = lazy(() => import('./pages/student/ViewersPage'))
 const RecommendedPage = lazy(() => import('./pages/student/RecommendedPage'))
 const CvBuilderPage = lazy(() => import('./pages/student/CvBuilderPage'))
@@ -56,7 +57,7 @@ const SavedJobsPage = lazy(() => import('./pages/student/SavedJobsPage'))
 const LockedPage = lazy(() => import('./pages/support/LockedPage'))
 
 const STUDENT_NAV: NavItem[] = [
-  { to: '/student/recommended', label: 'Việc làm phù hợp', icon: Target },
+  { to: '/student/recommended', label: 'Việc làm quanh bạn', icon: Target },
   { to: '/student/applications', label: 'Việc đã ứng tuyển', icon: FileCheck2 },
   { to: '/student/viewers', label: 'Lượt xem hồ sơ', icon: Eye },
   { to: '/student/messages', label: 'Tin nhắn', icon: MessageCircle, badge: 'messages' },
@@ -130,7 +131,7 @@ export default function App() {
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="jobs" element={<JobListPage />} />
-        <Route path="jobs/near" element={<JobListPage mapOnly />} />
+        <Route path="jobs/near" element={<NearPage />} />
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="companies/:id" element={<CompanyPage />} />
         {/* Tin tìm việc của sinh viên đã bỏ (23/10/2026): đường dẫn cũ đưa về trang tìm việc */}

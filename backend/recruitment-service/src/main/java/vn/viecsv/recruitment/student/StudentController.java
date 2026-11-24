@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.viecsv.common.ApiException;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.student.StudentDtos.ApplyRequest;
 import vn.viecsv.recruitment.student.StudentDtos.CancelRequest;
@@ -45,8 +46,14 @@ public class StudentController {
     /** Việc làm phù hợp: chấm theo hồ sơ, tùy chỉnh gợi ý và hành vi (xem, lưu, ứng tuyển). */
     @GetMapping("/recommendations")
     public RecommendationService.Result recommendations(@AuthenticationPrincipal Jwt jwt,
-                                                        @RequestParam(defaultValue = "30") int limit) {
-        return recommendationService.recommend(me(jwt), limit);
+                                                        @RequestParam(defaultValue = "30") int limit,
+                                                        @RequestParam(required = false) Double lat,
+                                                        @RequestParam(required = false) Double lng,
+                                                        @RequestParam(defaultValue = "5") double radiusKm) {
+        if (lat != null && lng != null && (Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Vị trí không hợp lệ.");
+        }
+        return recommendationService.recommend(me(jwt), limit, lat, lng, radiusKm);
     }
 
     /** Độ phù hợp với một tin (trang chi tiết tin). */

@@ -30,7 +30,7 @@ function ForYouSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 pt-10">
       <div className="mb-4 flex items-end justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl"><Target className="h-6 w-6 text-brand-600" />Việc làm phù hợp</h2>
+        <h2 className="flex items-center gap-2 text-xl font-bold md:text-2xl"><Target className="h-6 w-6 text-brand-600" />Việc làm quanh bạn</h2>
         <Link to="/student/recommended" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Xem thêm</Link>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -25,7 +25,7 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 
 // Mục con của "Quản lý việc làm": các trang của sinh viên (khách bấm vào sẽ được đưa sang đăng nhập)
 const JOB_MANAGE_LINKS = [
-  { to: '/student/recommended', label: 'Việc làm phù hợp' },
+  { to: '/student/recommended', label: 'Việc làm quanh bạn' },
   { to: '/student/applications', label: 'Việc làm đã ứng tuyển' },
   { to: '/student/saved', label: 'Việc làm đã lưu' },
   { to: '/student/viewers', label: 'Lượt xem hồ sơ' },

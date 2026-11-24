@@ -118,7 +118,9 @@ export const studentApi = {
   invites: () => get<JobInvite[]>('/student/invites'),
   setSearchable: (searchable: boolean) => put<StudentProfile>('/student/profile/searchable', { searchable }),
   // Gợi ý việc làm: danh sách, độ phù hợp với một tin, "không quan tâm", ghi lần bấm, tùy chỉnh gợi ý
-  recommendations: (limit = 30) => get<RecommendationResult>('/student/recommendations', { limit }),
+  // Có vị trí (lat, lng) thì chỉ lấy việc trong bán kính radiusKm và chấm điểm theo khoảng cách
+  recommendations: (limit = 30, near?: { lat: number; lng: number; radiusKm: number }) =>
+    get<RecommendationResult>('/student/recommendations', { limit, ...near }),
   match: (jobId: number) => get<JobMatch>(`/student/recommendations/jobs/${jobId}`),
   dismiss: (jobId: number) => post<void>(`/student/recommendations/${jobId}/dismiss`),
   undoDismiss: (jobId: number) => del(`/student/recommendations/${jobId}/dismiss`),

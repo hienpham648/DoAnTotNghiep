@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.viecsv.common.ApiException;
 import vn.viecsv.recruitment.job.Application;
 import vn.viecsv.recruitment.job.ApplicationRepository;
+import vn.viecsv.recruitment.job.GeoUtils;
 import vn.viecsv.recruitment.job.Job;
 import vn.viecsv.recruitment.job.JobDtos.JobSummary;
 import vn.viecsv.recruitment.job.JobEnums.ApplicationStatus;
@@ -34,7 +35,9 @@ import vn.viecsv.recruitment.user.StudentProfileRepository;
 /**
  * Gợi ý việc làm thông minh cho sinh viên (chức năng mở rộng của đề tài).
  *
- * Điểm thang 100 = ngành nghề (50) + thành phố (30) + ca làm (20).
+ * Điểm thang 100 = ngành nghề (50) + thành phố hoặc khoảng cách (30) + ca làm (20).
+ * Khi sinh viên chọn một vị trí trên bản đồ (trang "Việc làm quanh bạn") thì 30 điểm này tính theo khoảng cách:
+ * trong 1 km đầu đủ điểm, giảm đều về 0 ở mép bán kính đã chọn.
  * - Ngành nghề: lấy mức cao hơn của hai phần.
  *   (a) Hợp hồ sơ: Gemini (AI) so độ gần về nghĩa giữa ngành học, kỹ năng của sinh viên và nội dung tin (embedding),
  *       nên hiểu được cả khi hai bên không có chữ nào trùng. Chưa có vector (Gemini lỗi, hết hạn mức, tin mới chưa
@@ -53,6 +56,8 @@ public class RecommendationService {
 
     private static final int MIN_SCORE = 40;
     private static final int MAX_ITEMS = 30;
+    /** Khi tìm quanh một vị trí, bản đồ cần nhiều tin hơn. */
+    private static final int MAX_ITEMS_NEAR = 100;
     /** Chỉ tính những việc đã xem, lưu, ứng tuyển trong chừng này ngày. */
     private static final Duration BEHAVIOR_WINDOW = Duration.ofDays(30);
     /**
@@ -160,26 +165,63 @@ public class RecommendationService {
     /** Danh sách việc làm phù hợp, điểm cao trước. Ghi lại các tin đã gợi ý để đo tỉ lệ bấm. */
     @Transactional
     public Result recommend(Long studentId, int limit) {
+        return recommend(studentId, limit, null, null, 0);
+    }
+
+    /**
+     * Như trên, nhưng khi có vị trí (lat, lng) thì chỉ lấy việc trong bán kính radiusKm và chấm điểm khoảng cách
+     * thay cho điểm thành phố. Tin chưa ghim vị trí vẫn được xét nếu cùng thành phố (không có khoảng cách).
+     */
+    @Transactional
+    public Result recommend(Long studentId, int limit, Double lat, Double lng, double radiusKm) {
         Context ctx = context(studentId);
+        Geo geo = lat == null || lng == null ? null : new Geo(lat, lng, Math.clamp(radiusKm, 0.5, 20));
         List<Job> open = jobs.findAll(JobSearch.open(LocalDate.now())).stream()
                 .filter(j -> !ctx.applied().contains(j.getId()) && !ctx.dismissed().contains(j.getId()))
-                // Khác thành phố thì không gợi ý (khi sinh viên đã điền thành phố)
-                .filter(j -> ctx.city() == null || ctx.city().equals(j.getCity()))
+                .filter(j -> geo == null ? sameCityOrUnknown(ctx, j) : inRange(ctx, j, geo))
                 .toList();
         Map<Long, float[]> vectors = ctx.vector() == null ? Map.of() : embeddings.jobVectors(open.stream().map(Job::getId).toList());
+        int max = geo == null ? MAX_ITEMS : MAX_ITEMS_NEAR;
         List<Recommendation> items = open.stream()
-                .map(j -> score(j, ctx, vectors.get(j.getId())))
+                .map(j -> score(j, ctx, vectors.get(j.getId()), geo))
                 .filter(s -> ctx.cold() || s.score() >= MIN_SCORE)
                 // Điểm bằng nhau thì tin được xem nhiều hơn, rồi tin mới hơn đứng trước
                 .sorted(Comparator.comparingInt(Scored::score).reversed()
                         .thenComparing(Comparator.comparingInt((Scored s) -> s.job().getViewCount()).reversed())
                         .thenComparing(Comparator.comparing((Scored s) -> s.job().getCreatedAt()).reversed()))
-                .limit(Math.min(Math.max(limit, 1), MAX_ITEMS))
-                .map(s -> new Recommendation(JobSummary.from(s.job()), s.score(),
+                .limit(Math.min(Math.max(limit, 1), max))
+                .map(s -> new Recommendation(JobSummary.from(s.job(), s.distanceKm()), s.score(),
                         ctx.cold() ? List.of("Được nhiều sinh viên xem") : s.reasons()))
                 .toList();
         interactions.recordShown(studentId, items.stream().map(r -> r.job().id()).toList());
         return new Result(ctx.missing(), ctx.cold(), !vectors.isEmpty(), ctx.prefs(), items);
+    }
+
+    /** Vị trí người tìm và bán kính (km). */
+    private record Geo(double lat, double lng, double radiusKm) {
+    }
+
+    /** Khác thành phố thì không gợi ý (khi sinh viên đã điền thành phố). */
+    private static boolean sameCityOrUnknown(Context ctx, Job j) {
+        return ctx.city() == null || ctx.city().equals(j.getCity());
+    }
+
+    /** Tin có ghim vị trí: nằm trong bán kính. Tin chưa ghim: cùng thành phố với sinh viên. */
+    private static boolean inRange(Context ctx, Job j, Geo geo) {
+        if (j.getLatitude() == null || j.getLongitude() == null) {
+            return sameCityOrUnknown(ctx, j);
+        }
+        return GeoUtils.distanceKm(geo.lat(), geo.lng(), j.getLatitude(), j.getLongitude()) <= geo.radiusKm();
+    }
+
+    /**
+     * Mức gần 0..1: trong 1 km đầu được trọn điểm, rồi giảm đều về 0 ở mép bán kính.
+     */
+    public static double distanceFit(double km, double radiusKm) {
+        if (km <= 1 || radiusKm <= 1) {
+            return km <= radiusKm ? 1 : 0;
+        }
+        return Math.max(0, Math.min(1, 1 - (km - 1) / (radiusKm - 1)));
     }
 
     /** Độ phù hợp của sinh viên với một tin, kèm điều còn thiếu (ví dụ tin yêu cầu CV mà chưa có CV). */
@@ -189,7 +231,7 @@ public class RecommendationService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         Context ctx = context(studentId);
         float[] v = ctx.vector() == null ? null : embeddings.jobVectors(List.of(jobId)).get(jobId);
-        Scored s = score(job, ctx, v);
+        Scored s = score(job, ctx, v, null);
         return new Match(jobId, s.score(), v != null, s.reasons(), s.gaps());
     }
 
@@ -347,11 +389,14 @@ public class RecommendationService {
 
     // ---------------------------------------------------------------- chấm điểm một tin
 
-    private record Scored(Job job, int score, List<String> reasons, List<String> gaps) {
+    private record Scored(Job job, int score, List<String> reasons, List<String> gaps, Double distanceKm) {
     }
 
-    /** jobVector: vector Gemini của tin (null: chưa có, so bằng bảng từ khóa). */
-    private Scored score(Job job, Context ctx, float[] jobVector) {
+    /**
+     * jobVector: vector Gemini của tin (null: chưa có, so bằng bảng từ khóa).
+     * geo: vị trí người tìm (null: chấm theo thành phố như trước, có: chấm theo khoảng cách).
+     */
+    private Scored score(Job job, Context ctx, float[] jobVector, Geo geo) {
         List<String> reasons = new ArrayList<>();
         List<String> gaps = new ArrayList<>();
         String cat = job.getCategory().getName();
@@ -382,7 +427,16 @@ public class RecommendationService {
         // 2. Thành phố (lý do "Ở …" thêm sau cùng: trong danh sách gợi ý việc nào cũng cùng thành phố)
         double city;
         boolean sameCity = false;
-        if (ctx.city() == null) {
+        Double distanceKm = null;
+        if (geo != null && job.getLatitude() != null && job.getLongitude() != null) {
+            // Có vị trí người tìm và tin có ghim: điểm theo khoảng cách thật
+            distanceKm = GeoUtils.distanceKm(geo.lat(), geo.lng(), job.getLatitude(), job.getLongitude());
+            city = distanceFit(distanceKm, geo.radiusKm());
+        } else if (geo != null) {
+            // Tin chưa ghim vị trí: không biết khoảng cách, cùng thành phố thì được nửa điểm
+            city = 0.5;
+            gaps.add("Tin chưa ghim vị trí nên chưa biết cách bạn bao xa");
+        } else if (ctx.city() == null) {
             city = 0.5;
         } else if (ctx.city().equals(job.getCity())) {
             city = 1;
@@ -415,7 +469,7 @@ public class RecommendationService {
             gaps.add("Tin yêu cầu CV, bạn chưa có CV trong hồ sơ");
         }
         int total = (int) Math.round(W_CATEGORY * category + W_CITY * city + W_SHIFT * shift);
-        return new Scored(job, total, reasons.stream().limit(3).toList(), gaps);
+        return new Scored(job, total, reasons.stream().limit(3).toList(), gaps, distanceKm);
     }
 
     private void requireJob(Long jobId) {

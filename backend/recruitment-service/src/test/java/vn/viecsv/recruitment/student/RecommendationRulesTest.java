@@ -38,6 +38,26 @@ class RecommendationRulesTest {
     }
 
     @Test
+    void trongMotKmDauDuDiemKhoangCach() {
+        assertThat(RecommendationService.distanceFit(0.2, 5)).isEqualTo(1.0);
+        assertThat(RecommendationService.distanceFit(1.0, 5)).isEqualTo(1.0);
+    }
+
+    @Test
+    void khoangCachGiamDeuVeKhongOMepBanKinh() {
+        // Bán kính 5 km: từ 1 km đến 5 km giảm đều, 3 km là một nửa
+        assertThat(RecommendationService.distanceFit(3.0, 5)).isCloseTo(0.5, within(1e-9));
+        assertThat(RecommendationService.distanceFit(5.0, 5)).isZero();
+        assertThat(RecommendationService.distanceFit(7.0, 5)).isZero();
+    }
+
+    @Test
+    void banKinhNhoHonMotKmThiTrongBanKinhLaDuDiem() {
+        assertThat(RecommendationService.distanceFit(0.4, 0.5)).isEqualTo(1.0);
+        assertThat(RecommendationService.distanceFit(0.6, 0.5)).isZero();
+    }
+
+    @Test
     void chuanHoaBoDauVaChuHoa() {
         assertThat(RecommendationService.normalize("Công Nghệ Thông Tin")).isEqualTo("cong nghe thong tin");
         assertThat(RecommendationService.normalize("Đồ họa")).isEqualTo("do hoa");

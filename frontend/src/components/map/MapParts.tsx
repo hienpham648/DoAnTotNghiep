@@ -51,6 +51,33 @@ export function jobCountIcon(count: number) {
 }
 export const selectedIcon = pin('#dc2626', 34)
 
+/** Màu ghim theo điểm phù hợp: từ 70 xanh lá, từ 50 vàng, thấp hơn xám. */
+export function scoreColor(score: number) {
+  return score >= 70 ? '#16a34a' : score >= 50 ? '#d97706' : '#64748b'
+}
+
+const scoreIcons = new Map<string, L.DivIcon>()
+/** Ghim tô màu theo điểm; địa điểm có nhiều việc thì ghim to hơn, ghi số việc. */
+export function scorePinIcon(score: number, count = 1, selected = false) {
+  const key = `${scoreColor(score)}|${count}|${selected}`
+  let icon = scoreIcons.get(key)
+  if (!icon) {
+    const size = selected ? 42 : count > 1 ? 36 : 30
+    icon = L.divIcon({
+      className: '',
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size],
+      popupAnchor: [0, -size],
+      html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${scoreColor(score)}" stroke="white" stroke-width="1.2">
+      <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>${count > 1
+        ? `<text x="12" y="13.2" text-anchor="middle" font-size="${count > 9 ? 6.5 : 8}" font-weight="700" font-family="Arial, sans-serif" fill="white" stroke="none">${count > 99 ? '99+' : count}</text>`
+        : '<circle cx="12" cy="10" r="2.6" fill="white" stroke="none"/>'}</svg>`,
+    })
+    scoreIcons.set(key, icon)
+  }
+  return icon
+}
+
 // Chấm xanh dương cho "vị trí của tôi"
 export const meIcon = L.divIcon({
   className: '',
