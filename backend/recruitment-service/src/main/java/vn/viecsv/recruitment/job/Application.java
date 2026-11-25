@@ -79,6 +79,10 @@ public class Application {
     @Column(name = "cancel_reason")
     private String cancelReason;
 
+    /** Lúc công việc hoàn thành (hai bên xác nhận làm xong), review-service báo qua sự kiện review.work_done; null là chưa xong */
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -131,6 +135,15 @@ public class Application {
         this.stageAt = now;
     }
 
+    /** Đánh dấu công việc đã hoàn thành. Trả về true nếu đây là lần đầu. */
+    public boolean markCompleted(Instant at) {
+        if (completedAt != null) {
+            return false;
+        }
+        completedAt = at;
+        return true;
+    }
+
     public void markInterviewInvited(Instant now) {
         markViewed(now);
         this.interviewInvitedAt = now;
@@ -150,6 +163,7 @@ public class Application {
     public Instant getStageAt() { return stageAt; }
     public Instant getInterviewInvitedAt() { return interviewInvitedAt; }
     public Instant getCancelledAt() { return cancelledAt; }
+    public Instant getCompletedAt() { return completedAt; }
     public String getCancelReason() { return cancelReason; }
     public Instant getCreatedAt() { return createdAt; }
 }

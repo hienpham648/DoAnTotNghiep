@@ -101,8 +101,11 @@ public class NotificationMailer {
                   <p style="font-size:15px;font-weight:bold;color:#5636c2;margin:0 0 16px">ViệcSV</p>
                   <h1 style="font-size:20px;margin:0 0 12px">%s</h1>
                   <p style="font-size:15px;line-height:1.6;margin:0 0 24px">%s</p>
-                  <p style="margin:0 0 24px">
-                    <a href="%s" style="display:inline-block;background:#7316d6;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:0">Xem chi tiết</a>
+                  <p style="margin:0 0 8px">
+                    <a href="%s" style="display:inline-block;background:#7316d6;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:0">Mở ViệcSV</a>
+                  </p>
+                  <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0 0 24px">
+                    Trên điện thoại đã cài ứng dụng ViệcSV, nút này mở thẳng trong ứng dụng. Chưa có ứng dụng thì mở bằng trình duyệt, trên máy tính thì mở trang web.
                   </p>
                   <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">
                     Không muốn nhận email thông báo? Tắt ở mục thông báo (biểu tượng cái chuông) trên ViệcSV.

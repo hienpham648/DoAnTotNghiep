@@ -117,6 +117,8 @@ export interface MyApplication {
   cancelledAt: string | null
   cancelReason: string | null
   withdrawable: boolean
+  // Lúc công việc hoàn thành (hai bên xác nhận làm xong); null là chưa xong
+  completedAt: string | null
 }
 
 export interface StudentProfile {
@@ -510,6 +512,7 @@ export interface Applicant {
   reviewCount: number
   stage: ApplicationStage | null
   interviewInvitedAt: string | null
+  completedAt?: string | null
 }
 
 export interface CandidateCard {

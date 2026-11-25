@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViệcSV",
     "slug": "viecsv",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,7 +12,44 @@
         "backgroundColor": "#8e19fe",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "viecsv.vercel.app",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "viecsv.vercel.app",
+              "pathPrefix": "/student"
+            },
+            {
+              "scheme": "https",
+              "host": "viecsv.vercel.app",
+              "pathPrefix": "/employer"
+            },
+            {
+              "scheme": "https",
+              "host": "viecsv.vercel.app",
+              "pathPrefix": "/jobs"
+            },
+            {
+              "scheme": "https",
+              "host": "viecsv.vercel.app",
+              "pathPrefix": "/companies"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-router",

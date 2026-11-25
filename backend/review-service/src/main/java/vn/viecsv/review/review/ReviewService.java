@@ -30,6 +30,7 @@ import vn.viecsv.review.user.Company;
 import vn.viecsv.review.user.CompanyRepository;
 import vn.viecsv.review.user.Student;
 import vn.viecsv.review.work.Work;
+import vn.viecsv.review.work.WorkDoneAnnouncer;
 import vn.viecsv.review.work.WorkRepository;
 
 /**
@@ -160,9 +161,12 @@ public class ReviewService {
     private final Notifications notifications;
     private final FileStorage storage;
     private final ReviewVisibility visibility;
+    private final WorkDoneAnnouncer announcer;
 
     public ReviewService(ReviewRepository reviews, WorkRepository works, CompanyRepository companies,
-                         Notifications notifications, FileStorage storage, ReviewVisibility visibility) {
+                         Notifications notifications, FileStorage storage, ReviewVisibility visibility,
+                         WorkDoneAnnouncer announcer) {
+        this.announcer = announcer;
         this.storage = storage;
         this.reviews = reviews;
         this.works = works;
@@ -226,6 +230,8 @@ public class ReviewService {
             Long partner = employer ? w.getStudent().getUserId() : w.getCompany().getUserId();
             String who = employer ? w.getCompany().getCompanyName() : w.getStudent().getFullName();
             String link = employer ? "/student/reviews" : "/employer/reviews";
+            // Hoàn thành thì báo recruitment-service để đơn ứng tuyển hiện "Đã hoàn thành"
+            announcer.announceIfDone(w, now);
             if (w.isDone(now)) {
                 String until = DAY.format(w.reviewDeadline());
                 notifications.notify(partner, "work_done", "Hai bên đã xác nhận làm xong",

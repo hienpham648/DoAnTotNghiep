@@ -127,7 +127,7 @@ public final class EmployerDtos {
                             List<String> availability, String cvFileName,
                             Long studentId, Double rating, long reviewCount, String stage,
                             Instant interviewInvitedAt, boolean schoolVerified, String profileKind,
-                            Integer graduationYear) {
+                            Integer graduationYear, Instant completedAt) {
     }
 
     public record JobApplicants(JobSummary job, long accepted, List<Applicant> applicants) {

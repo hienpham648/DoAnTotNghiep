@@ -1686,6 +1686,7 @@ CREATE TABLE recruitment.applications (
     interview_invited_at timestamp with time zone,
     cancelled_at timestamp with time zone,
     cancel_reason character varying(200),
+    completed_at timestamp with time zone,
     CONSTRAINT chk_applications_stage CHECK (((stage)::text = ANY ((ARRAY['reviewed'::character varying, 'interviewed'::character varying])::text[])))
 );
 
@@ -1695,6 +1696,13 @@ CREATE TABLE recruitment.applications (
 --
 
 COMMENT ON TABLE recruitment.applications IS 'Đơn ứng tuyển';
+
+
+--
+-- Name: COLUMN applications.completed_at; Type: COMMENT; Schema: recruitment; Owner: -
+--
+
+COMMENT ON COLUMN recruitment.applications.completed_at IS 'Lúc công việc hoàn thành (hai bên xác nhận làm xong), review-service báo qua sự kiện review.work_done';
 
 
 --
@@ -2444,6 +2452,7 @@ CREATE TABLE review.works (
     dispute_resolved_by bigint,
     dispute_result character varying(20),
     dispute_admin_note character varying(500),
+    done_announced_at timestamp with time zone,
     CONSTRAINT chk_works_dispute_result CHECK (((dispute_result IS NULL) OR ((dispute_result)::text = ANY ((ARRAY['worked'::character varying, 'not_worked'::character varying])::text[])))),
     CONSTRAINT works_kind_check CHECK (((kind)::text = 'application'::text))
 );

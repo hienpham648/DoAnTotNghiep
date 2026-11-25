@@ -407,7 +407,7 @@ public class EmployerService {
                 s.getSkills().stream().map(Skill::getName).toList(), availabilityShifts(s),
                 a.getCvFileName(), s.getUserId(), stat == null ? null : stat.average(), stat == null ? 0 : stat.count(),
                 a.getStage(), a.getInterviewInvitedAt(), vn.viecsv.common.SchoolEmail.isSchool(s.getEmail()),
-                s.getKind(), s.getGraduationYear());
+                s.getKind(), s.getGraduationYear(), a.getCompletedAt());
     }
 
     /** Tóm tắt lịch rảnh thành các ca: sáng / chiều / tối / đêm. */

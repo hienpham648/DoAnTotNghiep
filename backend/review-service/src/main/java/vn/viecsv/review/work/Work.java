@@ -74,6 +74,10 @@ public class Work {
     @Column(name = "student_done_at")
     private Instant studentDoneAt;
 
+    /** Lúc đã báo cho recruitment-service biết lần làm việc hoàn thành (sự kiện review.work_done); null là chưa báo */
+    @Column(name = "done_announced_at")
+    private Instant doneAnnouncedAt;
+
     /** Dữ liệu cũ: kết luận tranh chấp "đã làm xong" (chức năng đã bỏ); not_worked thì không được đánh giá */
     @Column(name = "dispute_result", updatable = false)
     private String disputeResult;
@@ -135,6 +139,10 @@ public class Work {
         return done != null && !now.isBefore(done);
     }
 
+    public void markDoneAnnounced(Instant now) {
+        this.doneAnnouncedAt = now;
+    }
+
     /** Dữ liệu cũ: quản trị viên đã xác định sinh viên chưa đi làm, lần làm việc không được đánh giá. */
     public boolean isNotWorked() {
         return NOT_WORKED.equals(disputeResult);
@@ -159,4 +167,5 @@ public class Work {
     public Instant getSince() { return since; }
     public Instant getEmployerDoneAt() { return employerDoneAt; }
     public Instant getStudentDoneAt() { return studentDoneAt; }
+    public Instant getDoneAnnouncedAt() { return doneAnnouncedAt; }
 }

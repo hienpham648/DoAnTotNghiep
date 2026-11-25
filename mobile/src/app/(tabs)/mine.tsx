@@ -26,13 +26,21 @@ export default function MineTab() {
   return user?.role === 'employer' ? <EmployerCandidates /> : <MineScreen />
 }
 
-type Tab = 'pending' | 'accepted' | 'saved' | 'rejected' | 'cancelled'
+type Tab = 'pending' | 'accepted' | 'saved' | 'rejected' | 'completed' | 'cancelled'
+
+/** Đơn thuộc mục nào: được nhận mà đã làm xong thì nằm ở "Đã hoàn thành", không còn ở "Được nhận". */
+function inTab(a: MyApplication, tab: Exclude<Tab, 'saved'>) {
+  if (tab === 'completed') return a.status === 'accepted' && !!a.completedAt
+  if (tab === 'accepted') return a.status === 'accepted' && !a.completedAt
+  return a.status === tab
+}
 
 const EMPTY: Record<Tab, string> = {
   pending: 'Không có hồ sơ nào đang chờ nhà tuyển dụng trả lời.',
   accepted: 'Chưa có hồ sơ nào được nhận.',
   saved: 'Chưa lưu việc nào. Bấm biểu tượng trái tim trên thẻ việc làm để lưu.',
   rejected: 'Không có hồ sơ nào bị đánh giá chưa phù hợp.',
+  completed: 'Chưa có công việc nào hoàn thành. Làm xong thì xác nhận ở mục Đánh giá, hai bên xác nhận là hoàn thành.',
   cancelled: 'Bạn chưa rút hồ sơ nào.',
 }
 
@@ -45,12 +53,13 @@ function MineScreen() {
   if (!user) return <LoginPrompt title="Hãy đăng nhập để xem việc đã ứng tuyển và việc đã lưu" />
   if (user.role !== 'student') return <Center><Text style={{ color: colors.textMuted }}>Chức năng này dành cho tài khoản sinh viên.</Text></Center>
   const apps = list.data ?? []
-  const count = (status: MyApplication['status']) => apps.filter(a => a.status === status).length
+  const count = (t: Exclude<Tab, 'saved'>) => apps.filter(a => inTab(a, t)).length
   const tabs: { value: Tab; label: string; n: number }[] = [
     { value: 'pending', label: 'Đã ứng tuyển', n: count('pending') },
     { value: 'accepted', label: 'Được nhận', n: count('accepted') },
     { value: 'saved', label: 'Đã lưu', n: savedJobs.length },
     { value: 'rejected', label: 'Chưa phù hợp', n: count('rejected') },
+    { value: 'completed', label: 'Đã hoàn thành', n: count('completed') },
     { value: 'cancelled', label: 'Đã rút hồ sơ', n: count('cancelled') },
   ]
   return (
@@ -105,7 +114,7 @@ function Applications({ list, status }: { list: ReturnType<typeof useApi<MyAppli
   return (
     <>
       <FlatList
-        data={(list.data ?? []).filter(a => a.status === status)}
+        data={(list.data ?? []).filter(a => inTab(a, status))}
         keyExtractor={a => String(a.id)}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void list.reload()} colors={[colors.brand600]} />}
         ListHeaderComponent={error ? <ErrorBox message={error} /> : undefined}
@@ -122,7 +131,10 @@ function Applications({ list, status }: { list: ReturnType<typeof useApi<MyAppli
                 <Text style={styles.salary}>{formatSalary(app.job)}</Text>
                 <Text style={styles.muted}>Ứng tuyển ngày {formatDate(app.appliedAt)}</Text>
               </Pressable>
-              {app.status === 'accepted' && (
+              {app.status === 'accepted' && app.completedAt && (
+                <Text style={[styles.muted, { marginTop: 8 }]}>Công việc đã hoàn thành ngày {formatDate(app.completedAt)}. Bạn vẫn nhắn tin được với nhà tuyển dụng, và xem đánh giá ở mục Đánh giá.</Text>
+              )}
+              {app.status === 'accepted' && !app.completedAt && (
                 <View style={{ marginTop: 10 }}>
                   <Notice tone="green">
                     Chúc mừng, bạn đã được nhận! Hãy chú ý điện thoại, email và tin nhắn để nhà tuyển dụng liên hệ.

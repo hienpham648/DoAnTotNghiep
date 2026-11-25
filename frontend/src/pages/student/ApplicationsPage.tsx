@@ -118,21 +118,32 @@ function WithdrawDialog({ app, onClose, onDone }: {
   )
 }
 
-const TABS: { value: ApplicationStatus | 'all'; label: string }[] = [
+type Tab = ApplicationStatus | 'completed' | 'all'
+
+const TABS: { value: Tab; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
   { value: 'pending', label: 'Đang chờ' },
   { value: 'accepted', label: 'Được nhận' },
+  { value: 'completed', label: 'Đã hoàn thành' },
   { value: 'rejected', label: 'Không phù hợp' },
   { value: 'cancelled', label: 'Đã rút' },
 ]
 
+/** Đơn thuộc mục nào: được nhận mà đã làm xong thì nằm ở "Đã hoàn thành", không còn ở "Được nhận". */
+function inTab(a: MyApplication, tab: Tab) {
+  if (tab === 'all') return true
+  if (tab === 'completed') return a.status === 'accepted' && !!a.completedAt
+  if (tab === 'accepted') return a.status === 'accepted' && !a.completedAt
+  return a.status === tab
+}
+
 export default function ApplicationsPage() {
   const apps = useApi(() => studentApi.applications(), [])
-  const [tab, setTab] = useState<ApplicationStatus | 'all'>('all')
+  const [tab, setTab] = useState<Tab>('all')
   const [withdrawing, setWithdrawing] = useState<MyApplication | null>(null)
 
   const mine = apps.data ?? []
-  const shown = tab === 'all' ? mine : mine.filter(a => a.status === tab)
+  const shown = mine.filter(a => inTab(a, tab))
   const paged = usePaged(shown, 10, tab)
 
   return (
@@ -141,7 +152,7 @@ export default function ApplicationsPage() {
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
         {TABS.map(t => {
-          const count = t.value === 'all' ? mine.length : mine.filter(a => a.status === t.value).length
+          const count = mine.filter(a => inTab(a, t.value)).length
           return (
             <button
               key={t.value}
@@ -194,7 +205,12 @@ export default function ApplicationsPage() {
                         Hãy kiểm tra hộp thư (cả mục Thư rác) và trả lời nhà tuyển dụng.
                       </p>
                     )}
-                    {app.status === 'accepted' && <AcceptedBlock app={app} />}
+                    {app.status === 'accepted' && !app.completedAt && <AcceptedBlock app={app} />}
+                    {app.status === 'accepted' && app.completedAt && (
+                      <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">
+                        Công việc đã hoàn thành ngày {formatDate(app.completedAt)}. Bạn vẫn nhắn tin được với nhà tuyển dụng, và xem đánh giá ở mục Đánh giá.
+                      </p>
+                    )}
                     {app.status === 'cancelled' && app.cancelledAt && (
                       <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
                         Bạn đã rút hồ sơ ngày {formatDate(app.cancelledAt)}{app.cancelReason && <>. Lý do: {app.cancelReason}</>}

@@ -53,9 +53,11 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone
  * nhà tuyển dụng gắn "đã xem xét", "đã phỏng vấn", rồi tuyển dụng hoặc từ chối.
  */
 export function applicationLabel(
-  app: { status: ApplicationStatus; stage: ApplicationStage | null; viewedAt?: string | null },
+  app: { status: ApplicationStatus; stage: ApplicationStage | null; viewedAt?: string | null; completedAt?: string | null },
   viewer: 'student' | 'employer',
 ): { label: string; tone: Tone } {
+  // Được nhận rồi làm xong thì thành "Đã hoàn thành" (hai bên đã xác nhận làm xong)
+  if (app.status === 'accepted' && app.completedAt) return { label: 'Đã hoàn thành', tone: 'blue' }
   if (app.status === 'accepted') return { label: viewer === 'student' ? 'Được nhận' : 'Đã tuyển dụng', tone: 'green' }
   if (app.status === 'rejected') return { label: viewer === 'student' ? 'Chưa phù hợp' : 'Đã từ chối', tone: 'red' }
   if (app.status === 'cancelled') return { label: 'Đã rút hồ sơ', tone: 'slate' }

@@ -47,7 +47,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   const existing = mine.data?.find(a => a.job.id === job.id && a.status !== 'cancelled')
 
   if (existing) {
-    const s = APPLICATION_STATUS[existing.status]
+    const s = existing.completedAt ? { label: 'Đã hoàn thành', tone: 'blue' as const } : APPLICATION_STATUS[existing.status]
     return (
       <div className="space-y-2">
         <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">

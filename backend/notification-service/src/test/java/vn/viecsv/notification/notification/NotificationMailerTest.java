@@ -63,6 +63,16 @@ class NotificationMailerTest {
     }
 
     @Test
+    void emailCoNutMoViecSVTroVeDungTrang() {
+        mailer.mail(USER, "application_accepted", "Tiêu đề", "Nội dung", "/student/applications", Instant.now());
+        org.mockito.ArgumentCaptor<String> html = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(sender).send(eq("sv@example.com"), eq("Tiêu đề"), html.capture(), anyString());
+        // Liên kết https của web: điện thoại đã cài app thì mở thẳng app, chưa cài thì mở trình duyệt
+        org.junit.jupiter.api.Assertions.assertTrue(html.getValue().contains("href=\"https://viecsv.example/student/applications\""));
+        org.junit.jupiter.api.Assertions.assertTrue(html.getValue().contains("Mở ViệcSV"));
+    }
+
+    @Test
     void duocNhanThiGuiEmail() {
         send("application_accepted");
         verify(sender).send(eq("sv@example.com"), eq("Tiêu đề"), anyString(), anyString());

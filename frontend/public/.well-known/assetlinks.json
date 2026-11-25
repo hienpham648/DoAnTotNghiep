@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.viecsv.app",
+      "sha256_cert_fingerprints": [
+        "01:74:17:13:64:6D:63:3A:59:3D:3D:72:2C:E1:E6:39:88:BD:08:8D:35:25:5A:BE:E4:E2:35:8E:55:66:A9:59"
+      ]
+    }
+  }
+]

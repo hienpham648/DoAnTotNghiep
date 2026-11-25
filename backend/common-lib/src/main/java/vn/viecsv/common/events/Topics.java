@@ -24,4 +24,6 @@ public final class Topics {
     public static final String PAYMENT_PAID = "payment.paid";
     /** recruitment phát, review nhận: nhà tuyển dụng nhận một hồ sơ, bắt đầu một lần làm việc. */
     public static final String RECRUITMENT_WORK = "recruitment.work";
+    /** review phát, recruitment nhận: một lần làm việc đã hoàn thành (hai bên xác nhận làm xong, hoặc bên kia quá hạn tự xác nhận). */
+    public static final String REVIEW_WORK_DONE = "review.work_done";
 }

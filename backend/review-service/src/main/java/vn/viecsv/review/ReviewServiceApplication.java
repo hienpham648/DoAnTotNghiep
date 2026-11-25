@@ -2,6 +2,7 @@ package vn.viecsv.review;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * review-service: nhà tuyển dụng đánh giá sinh viên sau khi làm việc (một chiều), sinh viên báo cáo đánh giá
@@ -9,6 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Lần làm việc mới do recruitment-service báo qua sự kiện recruitment.work. Dữ liệu nằm trong schema "review";
  * ảnh minh chứng nằm trong kho lưu file dùng chung.
  */
+@EnableScheduling
 @SpringBootApplication(scanBasePackages = {"vn.viecsv.review", "vn.viecsv.common"})
 public class ReviewServiceApplication {
 

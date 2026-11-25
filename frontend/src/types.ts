@@ -137,6 +137,8 @@ export interface MyApplication {
   cancelReason: string | null
   // Còn rút được: đơn đang chờ và chưa từng rút hồ sơ khỏi tin này
   withdrawable: boolean
+  // Lúc công việc hoàn thành (hai bên xác nhận làm xong, hoặc bên kia quá hạn tự xác nhận); null là chưa xong
+  completedAt: string | null
 }
 
 /** Trạng thái nhà tuyển dụng gắn cho hồ sơ đang chờ (giống TopCV). Đã tuyển dụng / đã từ chối nằm ở status. */
@@ -410,6 +412,8 @@ export interface Applicant {
   reviewCount: number
   stage: ApplicationStage | null
   interviewInvitedAt: string | null
+  // Lúc công việc hoàn thành; null là chưa xong
+  completedAt: string | null
 }
 
 export interface EmployerDashboard {

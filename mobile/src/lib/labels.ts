@@ -28,7 +28,8 @@ export const SHIFTS: Shift[] = ['morning', 'afternoon', 'evening', 'night']
 export type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue'
 
 /** Trạng thái hồ sơ ứng tuyển như sinh viên thấy (giống web). */
-export function applicationLabel(app: { status: ApplicationStatus; stage: ApplicationStage | null; viewedAt?: string | null }): { label: string; tone: Tone } {
+export function applicationLabel(app: { status: ApplicationStatus; stage: ApplicationStage | null; viewedAt?: string | null; completedAt?: string | null }): { label: string; tone: Tone } {
+  if (app.status === 'accepted' && app.completedAt) return { label: 'Đã hoàn thành', tone: 'blue' }
   if (app.status === 'accepted') return { label: 'Được nhận', tone: 'green' }
   if (app.status === 'rejected') return { label: 'Chưa phù hợp', tone: 'red' }
   if (app.status === 'cancelled') return { label: 'Đã rút hồ sơ', tone: 'slate' }
@@ -38,7 +39,8 @@ export function applicationLabel(app: { status: ApplicationStatus; stage: Applic
 }
 
 /** Trạng thái hồ sơ ứng tuyển như nhà tuyển dụng thấy. */
-export function employerApplicationLabel(app: { status: ApplicationStatus; stage: ApplicationStage | null }): { label: string; tone: Tone } {
+export function employerApplicationLabel(app: { status: ApplicationStatus; stage: ApplicationStage | null; completedAt?: string | null }): { label: string; tone: Tone } {
+  if (app.status === 'accepted' && app.completedAt) return { label: 'Đã hoàn thành', tone: 'blue' }
   if (app.status === 'accepted') return { label: 'Đã tuyển dụng', tone: 'green' }
   if (app.status === 'rejected') return { label: 'Đã từ chối', tone: 'red' }
   if (app.status === 'cancelled') return { label: 'Đã rút hồ sơ', tone: 'slate' }

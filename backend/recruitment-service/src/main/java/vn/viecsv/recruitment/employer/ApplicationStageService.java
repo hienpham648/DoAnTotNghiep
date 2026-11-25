@@ -3,6 +3,7 @@ package vn.viecsv.recruitment.employer;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,9 +51,11 @@ public class ApplicationStageService {
     private final ApplicationRepository applications;
     private final NotificationService notifications;
     private final EventPublisher events;
+    private final String webUrl;
 
     public ApplicationStageService(ApplicationRepository applications, NotificationService notifications,
-                                   EventPublisher events) {
+                                   EventPublisher events, @Value("${app.web-url}") String webUrl) {
+        this.webUrl = webUrl;
         this.applications = applications;
         this.notifications = notifications;
         this.events = events;
@@ -106,7 +109,7 @@ public class ApplicationStageService {
         }
         Company company = a.getJob().getCompany();
         events.publish(Topics.EMAIL_REQUESTED, email, new EmailEvent(email, subject,
-                html(company, a.getJob().getTitle(), a.getStudent().getFullName(), subject, content),
+                html(company, a.getJob().getTitle(), a.getStudent().getFullName(), subject, content, webUrl + "/student/applications"),
                 content + "\n\n" + company.getCompanyName() + " mời bạn phỏng vấn vị trí \"" + a.getJob().getTitle()
                         + "\". Hãy trả lời trực tiếp nhà tuyển dụng."));
         a.markInterviewInvited(now);
@@ -130,7 +133,7 @@ public class ApplicationStageService {
     }
 
     /** Thư mời phỏng vấn: nội dung nhà tuyển dụng viết, kèm cách liên hệ công ty để ứng viên trả lời. */
-    private static String html(Company c, String jobTitle, String studentName, String subject, String content) {
+    private static String html(Company c, String jobTitle, String studentName, String subject, String content, String url) {
         String body = HtmlUtils.htmlEscape(content).replace("\n", "<br>");
         StringBuilder contact = new StringBuilder();
         if (c.getContactName() != null) contact.append("Người liên hệ: ").append(HtmlUtils.htmlEscape(c.getContactName())).append("<br>");
@@ -148,6 +151,12 @@ public class ApplicationStageService {
                   <div style="font-size:14px;line-height:1.6;background:#f3f4f6;border-radius:8px;padding:12px 16px;margin:0 0 20px">
                     <b>Liên hệ %s</b><br>%s
                   </div>
+                  <p style="margin:0 0 8px">
+                    <a href="%s" style="display:inline-block;background:#7316d6;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:0">Mở ViệcSV</a>
+                  </p>
+                  <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0 0 20px">
+                    Trên điện thoại đã cài ứng dụng ViệcSV, nút này mở thẳng trong ứng dụng. Chưa có ứng dụng thì mở bằng trình duyệt, trên máy tính thì mở trang web.
+                  </p>
                   <p style="font-size:12px;color:#6b7280;line-height:1.5;margin:0">
                     Thư được ViệcSV gửi thay mặt nhà tuyển dụng. Hãy trả lời trực tiếp nhà tuyển dụng qua số điện thoại,
                     email ở trên hoặc nhắn tin trên ViệcSV. ViệcSV không bao giờ yêu cầu bạn đóng phí để được phỏng vấn.
@@ -155,7 +164,7 @@ public class ApplicationStageService {
                 </div>
                 """.formatted(HtmlUtils.htmlEscape(subject), HtmlUtils.htmlEscape(c.getCompanyName()),
                 HtmlUtils.htmlEscape(studentName), HtmlUtils.htmlEscape(jobTitle), body,
-                HtmlUtils.htmlEscape(c.getCompanyName()), contact);
+                HtmlUtils.htmlEscape(c.getCompanyName()), contact, HtmlUtils.htmlEscape(url));
     }
 
     private static String trim(String s) {

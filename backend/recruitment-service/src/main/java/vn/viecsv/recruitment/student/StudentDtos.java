@@ -33,18 +33,19 @@ public final class StudentDtos {
      * @param interviewInvitedAt lần gần nhất nhà tuyển dụng gửi email mời phỏng vấn
      * @param contact            cách liên hệ nhà tuyển dụng, chỉ có khi đã được nhận
      * @param withdrawable       còn rút được: đơn đang chờ và chưa từng rút hồ sơ khỏi tin này
+     * @param completedAt        lúc công việc hoàn thành (hai bên xác nhận làm xong); null là chưa xong
      */
     public record MyApplication(Long id, String status, String message, String feedback, Instant appliedAt,
                                 String cvFileName, JobSummary job, Instant viewedAt, String stage,
                                 Instant interviewInvitedAt, EmployerContact contact, Instant cancelledAt,
-                                String cancelReason, boolean withdrawable) {
+                                String cancelReason, boolean withdrawable, Instant completedAt) {
         public static MyApplication from(Application a, boolean withdrawnBefore) {
             return new MyApplication(a.getId(), a.getStatus().name(), a.getMessage(), a.getFeedback(),
                     a.getCreatedAt(), a.getCvFileName(), JobSummary.from(a.getJob()), a.getViewedAt(),
                     a.getStage(), a.getInterviewInvitedAt(),
                     a.getStatus() == ApplicationStatus.accepted ? EmployerContact.of(a.getJob().getCompany()) : null,
                     a.getCancelledAt(), a.getCancelReason(),
-                    a.getStatus() == ApplicationStatus.pending && !withdrawnBefore);
+                    a.getStatus() == ApplicationStatus.pending && !withdrawnBefore, a.getCompletedAt());
         }
     }
 
