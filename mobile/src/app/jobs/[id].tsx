@@ -128,6 +128,7 @@ export default function JobDetailScreen() {
             <Text style={styles.body}>Bạn đã ứng tuyển việc này:</Text>
             <Badge tone={st.tone}>{st.label}</Badge>
           </View>
+          {existing.completedAt ? <Text style={styles.muted}>Bạn đã làm xong việc này. Muốn làm lại thì nhắn tin với nhà tuyển dụng, không cần nộp hồ sơ lại.</Text> : null}
           <Button label="Nhắn tin với nhà tuyển dụng" icon="chatbubble-outline" onPress={() => void openChat()} />
         </View>
       )

@@ -53,6 +53,9 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
         <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
           Bạn đã ứng tuyển ngày {formatDate(existing.appliedAt)} <Badge tone={s.tone}>{s.label}</Badge>
         </p>
+        {existing.completedAt && (
+          <p className="text-sm text-slate-600">Bạn đã làm xong công việc này. Muốn làm lại thì nhắn tin với nhà tuyển dụng, không cần nộp hồ sơ lại.</p>
+        )}
         {withSave(<ChatButton applicationId={existing.id} label="Nhắn tin với nhà tuyển dụng" className={applyBtn} />)}
         <Link to="/student/applications" className="block text-sm font-semibold text-brand-700 hover:underline">
           Xem hồ sơ đã ứng tuyển
