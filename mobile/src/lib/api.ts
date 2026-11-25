@@ -118,7 +118,9 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
   }
   if (!res.ok) throw await toError(res)
   if (opts.text) return (await res.text()) as T
-  return (res.status === 204 ? undefined : await res.json()) as T
+  // Một số đường trả 200 mà không có nội dung (ví dụ xác nhận xóa tài khoản), đọc JSON sẽ lỗi nên kiểm tra trước
+  const raw = res.status === 204 ? '' : await res.text()
+  return (raw ? JSON.parse(raw) : undefined) as T
 }
 
 /** Còn bao nhiêu mili giây nữa thì token hết hạn (đọc thẳng từ token, không gọi máy chủ). */
