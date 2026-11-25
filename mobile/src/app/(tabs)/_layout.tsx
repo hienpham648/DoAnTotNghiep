@@ -1,33 +1,25 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { Tabs } from 'expo-router/tabs'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { chatApi, notificationApi } from '../../lib/api'
+import { refreshUnread, resetUnread, useUnreadCounts } from '../../lib/unread'
 import AppHeader from '../../components/AppHeader'
 import type { IconName } from '../../components/ui'
 import { colors } from '../../lib/theme'
 import { useAuth } from '../../lib/useAuth'
 
-/** Số tin nhắn và thông báo chưa đọc, hỏi lại máy chủ mỗi 30 giây khi đã đăng nhập (sinh viên hoặc nhà tuyển dụng). */
+/** Số tin nhắn và thông báo chưa đọc: hỏi lại máy chủ mỗi 30 giây khi đã đăng nhập, và ngay khi đọc xong (kho dùng chung). */
 function useUnread(enabled: boolean) {
-  const [counts, setCounts] = useState({ chat: 0, notif: 0 })
+  const counts = useUnreadCounts()
   useEffect(() => {
     if (!enabled) {
-      setCounts({ chat: 0, notif: 0 })
+      resetUnread()
       return
     }
-    let alive = true
-    const load = () => {
-      void Promise.all([chatApi.unread().catch(() => 0), notificationApi.unread().catch(() => 0)])
-        .then(([chat, notif]) => { if (alive) setCounts({ chat, notif }) })
-    }
-    load()
-    const t = setInterval(load, 30_000)
-    return () => {
-      alive = false
-      clearInterval(t)
-    }
+    void refreshUnread()
+    const t = setInterval(() => void refreshUnread(), 30_000)
+    return () => clearInterval(t)
   }, [enabled])
   return counts
 }

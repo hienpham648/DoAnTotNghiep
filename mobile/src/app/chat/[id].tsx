@@ -7,11 +7,14 @@ import { ErrorBox, Loading } from '../../components/ui'
 import { chatApi } from '../../lib/api'
 import { formatTime } from '../../lib/format'
 import { colors } from '../../lib/theme'
+import { refreshUnread } from '../../lib/unread'
 import type { ChatMessage, Conversation } from '../../lib/types'
 
 /** Cuộc trò chuyện với một nhà tuyển dụng. Hỏi lại máy chủ mỗi 4 giây để thấy tin mới. */
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  // Mở cuộc trò chuyện là đã đọc: rời đi thì cập nhật dấu đỏ tin nhắn ở thanh tab
+  useEffect(() => () => { void refreshUnread() }, [])
   const insets = useSafeAreaInsets()
   const [conv, setConv] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])

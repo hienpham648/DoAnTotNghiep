@@ -6,6 +6,7 @@ import Avatar from '../../components/Avatar'
 import ThemeRow from '../../components/ThemeRow'
 import { avatarApi, pickAvatar } from '../../lib/avatar'
 import { useApi } from '../../lib/useApi'
+import { useUnreadCounts } from '../../lib/unread'
 import { LoginPrompt, MenuRow } from '../../components/ui'
 import { notificationApi } from '../../lib/api'
 import { authApi } from '../../lib/api'
@@ -15,10 +16,7 @@ import { useAuth } from '../../lib/useAuth'
 /** Trang Tài khoản: thông tin người dùng và các lối vào theo vai trò (sinh viên: hồ sơ, giấy tờ; nhà tuyển dụng: hồ sơ doanh nghiệp, thanh toán). */
 export default function AccountScreen() {
   const { user } = useAuth()
-  const [unread, setUnread] = useState(0)
-  useEffect(() => {
-    if (user?.role === 'student' || user?.role === 'employer') void notificationApi.unread().then(setUnread).catch(() => undefined)
-  }, [user])
+  const unread = useUnreadCounts().notif
 
   if (!user) {
     return (

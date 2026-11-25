@@ -20,25 +20,47 @@ const REASONS = [
   'Tôi nộp nhầm tin',
 ]
 
-/** Việc của tôi: hồ sơ đã ứng tuyển và việc đã lưu. */
 /** Nhà tuyển dụng thấy Tìm ứng viên, sinh viên thấy việc của mình. */
 export default function MineTab() {
   const { user } = useAuth()
   return user?.role === 'employer' ? <EmployerCandidates /> : <MineScreen />
 }
 
+type Tab = 'pending' | 'accepted' | 'saved' | 'rejected' | 'cancelled'
+
+const EMPTY: Record<Tab, string> = {
+  pending: 'Không có hồ sơ nào đang chờ nhà tuyển dụng trả lời.',
+  accepted: 'Chưa có hồ sơ nào được nhận.',
+  saved: 'Chưa lưu việc nào. Bấm biểu tượng trái tim trên thẻ việc làm để lưu.',
+  rejected: 'Không có hồ sơ nào bị đánh giá chưa phù hợp.',
+  cancelled: 'Bạn chưa rút hồ sơ nào.',
+}
+
 function MineScreen() {
   const { user } = useAuth()
-  const [tab, setTab] = useState<'apps' | 'saved'>('apps')
+  const [tab, setTab] = useState<Tab>('pending')
+  const list = useApi(() => studentApi.applications(), [], user?.role === 'student')
+  useReloadOnFocus(list.reload)
+  const { savedJobs } = useSaved()
   if (!user) return <LoginPrompt title="Hãy đăng nhập để xem việc đã ứng tuyển và việc đã lưu" />
   if (user.role !== 'student') return <Center><Text style={{ color: colors.textMuted }}>Chức năng này dành cho tài khoản sinh viên.</Text></Center>
+  const apps = list.data ?? []
+  const count = (status: MyApplication['status']) => apps.filter(a => a.status === status).length
+  const tabs: { value: Tab; label: string; n: number }[] = [
+    { value: 'pending', label: 'Đã ứng tuyển', n: count('pending') },
+    { value: 'accepted', label: 'Được nhận', n: count('accepted') },
+    { value: 'saved', label: 'Đã lưu', n: savedJobs.length },
+    { value: 'rejected', label: 'Chưa phù hợp', n: count('rejected') },
+    { value: 'cancelled', label: 'Đã rút hồ sơ', n: count('cancelled') },
+  ]
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.tabs}>
-        <Chip label="Đã ứng tuyển" selected={tab === 'apps'} onPress={() => setTab('apps')} />
-        <Chip label="Đã lưu" selected={tab === 'saved'} onPress={() => setTab('saved')} />
+      <View style={{ height: 64 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+          {tabs.map(t => <Chip key={t.value} label={`${t.label} (${t.n})`} selected={tab === t.value} onPress={() => setTab(t.value)} />)}
+        </ScrollView>
       </View>
-      {tab === 'apps' ? <Applications /> : <Saved />}
+      {tab === 'saved' ? <Saved /> : <Applications list={list} status={tab} />}
     </View>
   )
 }
@@ -53,15 +75,13 @@ function Saved() {
       keyExtractor={j => String(j.id)}
       renderItem={({ item }) => <JobCard job={item} />}
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reloadSaved().catch(() => undefined)} colors={[colors.brand600]} />}
-      ListEmptyComponent={<Text style={styles.empty}>Chưa lưu việc nào. Bấm biểu tượng trái tim trên thẻ việc làm để lưu.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{EMPTY.saved}</Text>}
       contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}
     />
   )
 }
 
-function Applications() {
-  const list = useApi(() => studentApi.applications(), [])
-  useReloadOnFocus(list.reload)
+function Applications({ list, status }: { list: ReturnType<typeof useApi<MyApplication[]>>; status: Exclude<Tab, 'saved'> }) {
   const [withdrawing, setWithdrawing] = useState<MyApplication | null>(null)
   const [error, setError] = useState('')
 
@@ -85,11 +105,11 @@ function Applications() {
   return (
     <>
       <FlatList
-        data={list.data ?? []}
+        data={(list.data ?? []).filter(a => a.status === status)}
         keyExtractor={a => String(a.id)}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void list.reload()} colors={[colors.brand600]} />}
         ListHeaderComponent={error ? <ErrorBox message={error} /> : undefined}
-        ListEmptyComponent={<Text style={styles.empty}>Bạn chưa ứng tuyển việc nào.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{EMPTY[status]}</Text>}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}
         renderItem={({ item: app }) => {
           const st = applicationLabel(app)
@@ -173,7 +193,7 @@ function WithdrawModal({ app, onClose, onDone }: { app: MyApplication; onClose: 
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 8 },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingBottom: 8 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32, lineHeight: 20 },
   card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginHorizontal: 16, marginBottom: 12 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 4 },

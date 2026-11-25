@@ -6,6 +6,7 @@ import { Center, ErrorBox, Loading, LoginPrompt } from '../../components/ui'
 import { chatApi } from '../../lib/api'
 import { formatTime } from '../../lib/format'
 import { colors } from '../../lib/theme'
+import { refreshUnread } from '../../lib/unread'
 import { useApi, useReloadOnFocus } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
 
@@ -20,7 +21,7 @@ export default function MessagesScreen() {
 function Conversations({ employer }: { employer: boolean }) {
   const list = useApi(() => chatApi.conversations(), [])
   const reload = list.reload
-  useReloadOnFocus(reload)
+  useReloadOnFocus(() => { void reload(); void refreshUnread() })
   // Hỏi lại mỗi 10 giây để thấy tin mới
   useEffect(() => {
     const t = setInterval(() => void reload(), 10_000)

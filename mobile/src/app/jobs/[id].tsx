@@ -13,7 +13,7 @@ import { missingProfileFields } from '../../lib/profile'
 import { useSaved } from '../../lib/saved'
 import { colors, radius } from '../../lib/theme'
 import type { JobDetail } from '../../lib/types'
-import { useApi } from '../../lib/useApi'
+import { useApi, useReloadOnFocus } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -50,6 +50,8 @@ function Row({ label, value }: { label: string; value: string }) {
 /** Mức độ phù hợp của sinh viên với tin: điểm, điểm cộng và điều còn thiếu. */
 function MatchBox({ jobId }: { jobId: number }) {
   const match = useApi(() => studentApi.match(jobId), [jobId])
+  // Quay lại từ trang cập nhật hồ sơ thì tính lại mức phù hợp
+  useReloadOnFocus(match.reload)
   const m = match.data
   if (!m) return null
   return (
@@ -75,6 +77,8 @@ export default function JobDetailScreen() {
 
   const mine = useApi(() => studentApi.applications(), [id], student)
   const profile = useApi(() => studentApi.profile(), [id], student)
+  // Quay lại từ trang Hồ sơ (hoặc sau khi ứng tuyển) thì tải lại ngay, không phải kéo để làm mới
+  useReloadOnFocus(() => { if (student) { void profile.reload(); void mine.reload() } })
 
   const load = useCallback(async () => {
     setLoading(true)

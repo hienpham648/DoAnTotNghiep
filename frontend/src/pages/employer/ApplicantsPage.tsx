@@ -162,13 +162,14 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-500">Cập nhật trạng thái:</span>
-            {([['reviewed', 'Đã xem xét'], ['interviewed', 'Đã phỏng vấn']] as const).map(([value, label]) => (
-              <button key={value} type="button" disabled={app.stage === value} onClick={() => void setStage(value)}
-                className={`btn btn-sm ${app.stage === value ? 'btn-primary' : 'btn-outline'}`}>{label}</button>
-            ))}
+            {/* Theo đúng thứ tự tuyển dụng: xem xét hồ sơ, mời phỏng vấn, rồi mới tới đã phỏng vấn */}
+            <button type="button" disabled={app.stage === 'reviewed'} onClick={() => void setStage('reviewed')}
+              className={`btn btn-sm ${app.stage === 'reviewed' ? 'btn-primary' : 'btn-outline'}`}>Đã xem xét</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setInviting(v => !v)}>
               <Mail className="h-4 w-4" />Gửi email mời phỏng vấn
             </button>
+            <button type="button" disabled={app.stage === 'interviewed'} onClick={() => void setStage('interviewed')}
+              className={`btn btn-sm ${app.stage === 'interviewed' ? 'btn-primary' : 'btn-outline'}`}>Đã phỏng vấn</button>
           </div>
           {app.interviewInvitedAt && (
             <p className="mt-2 text-xs text-slate-500">Đã gửi email mời phỏng vấn lúc {new Date(app.interviewInvitedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</p>

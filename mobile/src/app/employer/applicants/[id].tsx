@@ -169,16 +169,14 @@ function Row({ app, job, full, onChanged }: { app: Applicant; job: Job; full: bo
       {app.status === 'pending' && (
         <>
           <Text style={[styles.muted, { marginTop: 12 }]}>Cập nhật trạng thái</Text>
-          <View style={styles.actions}>
-            {([['reviewed', 'Đã xem xét'], ['interviewed', 'Đã phỏng vấn']] as const).map(([value, label]) => (
-              <Button key={value} label={label} variant={app.stage === value ? 'primary' : 'outline'} disabled={app.stage === value} style={{ flex: 1 }} onPress={() => void setStage(value)} />
-            ))}
-          </View>
+          {/* Theo đúng thứ tự tuyển dụng: xem xét hồ sơ, mời phỏng vấn, rồi mới tới đã phỏng vấn */}
+          <Button label="Đã xem xét" variant={app.stage === 'reviewed' ? 'primary' : 'outline'} disabled={app.stage === 'reviewed'} style={{ marginTop: 8 }} onPress={() => void setStage('reviewed')} />
           <Button label="Gửi email mời phỏng vấn" icon="mail-outline" variant="outline" style={{ marginTop: 8 }} onPress={() => setInviting(v => !v)} />
           {app.interviewInvitedAt ? (
             <Text style={[styles.muted, { marginTop: 6 }]}>Đã gửi email mời phỏng vấn lúc {new Date(app.interviewInvitedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</Text>
           ) : null}
           {inviting && <InviteForm app={app} job={job} onClose={() => setInviting(false)} onSent={() => { setInviting(false); onChanged() }} />}
+          <Button label="Đã phỏng vấn" variant={app.stage === 'interviewed' ? 'primary' : 'outline'} disabled={app.stage === 'interviewed'} style={{ marginTop: 8 }} onPress={() => void setStage('interviewed')} />
 
           <View style={styles.decide}>
             <Field label="Phản hồi cho ứng viên (không bắt buộc)" value={feedback} onChangeText={setFeedback} maxLength={1000}

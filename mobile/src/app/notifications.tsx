@@ -6,6 +6,7 @@ import { notificationApi, notificationSettingsApi } from '../lib/api'
 import { formatTime } from '../lib/format'
 import { openLink } from '../lib/links'
 import { colors } from '../lib/theme'
+import { clearNotifications, refreshUnread } from '../lib/unread'
 import { useApi } from '../lib/useApi'
 import { useAuth } from '../lib/useAuth'
 
@@ -41,7 +42,11 @@ function List() {
   const list = useApi(() => notificationApi.list(), [])
   // Chỉ đánh dấu đã xem sau khi danh sách đã hiện (để vẫn thấy tin nào mới)
   useEffect(() => {
-    if (list.data?.some(n => !n.read)) void notificationApi.readAll().catch(() => undefined)
+    if (list.data?.some(n => !n.read)) {
+      // Dấu đỏ ở thanh tab và trang Tài khoản mất ngay, máy chủ ghi nhận đã đọc ở nền
+      clearNotifications()
+      void notificationApi.readAll().then(() => refreshUnread()).catch(() => undefined)
+    }
   }, [list.data])
 
   if (list.loading && !list.data) return <Loading />
