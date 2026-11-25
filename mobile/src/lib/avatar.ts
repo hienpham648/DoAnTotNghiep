@@ -4,6 +4,8 @@ import { API_BASE, appendFile, request } from './api'
 
 // Điện thoại giữ ảnh theo đường dẫn. Khi người dùng vừa đổi ảnh của mình, thêm một số "phiên bản" vào đường dẫn ảnh
 // của họ để mọi chỗ đang hiện ảnh đó tải lại ngay.
+// Mỗi lần mở app dùng một số mới, để ảnh cũ (kể cả hình mặc định) do điện thoại giữ lại không hiện thay ảnh vừa đổi
+const launchedAt = Date.now()
 const versions = new Map<number, number>()
 const listeners = new Set<() => void>()
 
@@ -19,8 +21,8 @@ function bump(userId: number) {
 
 /** Đường dẫn ảnh đại diện của một người dùng (ảnh đã tải lên, hoặc hình mặc định do máy chủ trả). Ai cũng xem được. */
 export function useAvatarUrl(userId: number) {
-  const version = useSyncExternalStore(subscribe, () => versions.get(userId) ?? 0)
-  return `${API_BASE}/avatars/${userId}${version ? `?v=${version}` : ''}`
+  const version = useSyncExternalStore(subscribe, () => versions.get(userId) ?? launchedAt)
+  return `${API_BASE}/avatars/${userId}?v=${version}`
 }
 
 const MAX_BYTES = 2 * 1024 * 1024

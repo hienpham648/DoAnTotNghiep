@@ -1,6 +1,5 @@
 package vn.viecsv.identity.profile;
 
-import java.util.concurrent.TimeUnit;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -44,8 +43,9 @@ public class AvatarController {
         AvatarService.Image image = service.load(userId);
         return ResponseEntity.ok()
                 .contentType(image.type())
-                // Trình duyệt giữ ảnh 5 phút, không tải lại mỗi lần hiện một thẻ việc làm
-                .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic())
+                // Trình duyệt luôn hỏi lại máy chủ (nhẹ, ảnh không đổi thì trả 304) để ảnh mới đổi hiện ngay trên mọi thiết bị
+                .cacheControl(CacheControl.noCache().cachePublic())
+                .eTag("\"" + image.version() + "\"")
                 .header("X-Content-Type-Options", "nosniff")
                 .body(image.content());
     }

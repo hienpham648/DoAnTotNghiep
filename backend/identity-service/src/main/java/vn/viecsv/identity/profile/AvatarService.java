@@ -33,7 +33,7 @@ public class AvatarService {
     private static final String PREFIX = "identity/avatar/";
 
     /** Một ảnh để trả về cho trình duyệt: nội dung, kiểu file, và là ảnh người dùng tải lên hay hình mặc định. */
-    public record Image(Resource content, MediaType type, boolean custom) {
+    public record Image(Resource content, MediaType type, boolean custom, String version) {
     }
 
     private final UserRepository users;
@@ -84,17 +84,17 @@ public class AvatarService {
         if (user.getAvatarKey() != null) {
             Resource file = storage.load(user.getAvatarKey());
             if (file != null && file.exists()) {
-                return new Image(file, MediaType.parseMediaType(user.getAvatarType()), true);
+                return new Image(file, MediaType.parseMediaType(user.getAvatarType()), true, user.getAvatarKey());
             }
         }
         // Chưa tải ảnh: hình có sẵn đã gán ngẫu nhiên lúc đăng ký, lấy trong bộ hình của vai trò đó
         Resource assigned = defaults.image(user.getRole(), user.getDefaultAvatar());
         if (assigned != null) {
-            return new Image(assigned, MediaType.IMAGE_JPEG, false);
+            return new Image(assigned, MediaType.IMAGE_JPEG, false, "d" + user.getDefaultAvatar());
         }
         // Không có hình được gán (tài khoản cũ, hoặc bộ hình trống): hình mặc định chung theo vai trò
         String name = user.getRole() == UserRole.employer ? "employer" : "student";
-        return new Image(new ClassPathResource("avatars/" + name + ".png"), MediaType.IMAGE_PNG, false);
+        return new Image(new ClassPathResource("avatars/" + name + ".png"), MediaType.IMAGE_PNG, false, "d-" + name);
     }
 
     // ----------------------------------------------------------------

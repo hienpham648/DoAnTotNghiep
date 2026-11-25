@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system'
+import * as Updates from 'expo-updates'
 import { session, type Session } from './session'
 import type {
   CvContent, CvDraft, DeletionStatus, MyServiceRating, ServiceKey, SupportMessage,
@@ -56,8 +58,9 @@ async function attempt(path: string, opts: Options): Promise<Response> {
       body: opts.form ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
       signal: controller.signal,
     })
-  } catch {
-    throw new ApiError(NO_NETWORK, 0)
+  } catch (e) {
+    // TẠM: ghi lỗi thật khi tải file để tìm nguyên nhân (sẽ bỏ)
+    throw new ApiError(`${NO_NETWORK} [v3 ${Updates.updateId?.slice(0, 6) ?? 'goc'} ${path} ${String((e as Error)?.name)}: ${String((e as Error)?.message ?? e)}]`, 0)
   } finally {
     clearTimeout(timer)
   }
@@ -105,6 +108,9 @@ async function refreshSession() {
 const NO_RETRY = ['/auth/login', '/auth/refresh', '/auth/logout']
 
 export async function request<T>(path: string, opts: Options = {}): Promise<T> {
+  // Gói tải file (FormData) chỉ gửi được một lần trên điện thoại, gửi lại sau khi bị 401 sẽ báo lỗi mạng.
+  // Nên làm mới token trước khi gửi nếu sắp hết hạn, để không phải gửi lại.
+  if (opts.form && opts.auth !== false) await freshAccessToken()
   let res = await attempt(path, opts)
   if (res.status === 401 && session.get() && opts.auth !== false && !NO_RETRY.some(p => path.startsWith(p))) {
     refreshing ??= refreshSession().finally(() => { refreshing = null })
@@ -146,7 +152,8 @@ export async function freshAccessToken(): Promise<string | null> {
 
 /** Đưa một file trên điện thoại vào FormData (cách React Native gửi file: mô tả bằng uri, tên, loại). */
 export function appendFile(form: FormData, field: string, file: { uri: string; name: string; type: string }) {
-  form.append(field, file as unknown as Blob)
+  // Bản Expo hiện tại không còn nhận kiểu mô tả { uri, name, type }, phải đưa file thật (File của expo-file-system) vào
+  form.append(field, new File(file.uri) as unknown as Blob, file.name)
 }
 
 // ---------------------------------------------------------------------
