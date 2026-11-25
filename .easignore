@@ -1,0 +1,10 @@
+# Kho code gồm cả backend và web; việc build app Android chỉ cần thư mục mobile/
+backend/
+frontend/
+deploy/
+.git/
+**/node_modules/
+**/.expo/
+**/dist/
+mobile/android/
+mobile/ios/

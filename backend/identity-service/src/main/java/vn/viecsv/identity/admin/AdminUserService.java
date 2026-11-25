@@ -120,7 +120,15 @@ public class AdminUserService {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Vui lòng nhập lý do khóa tài khoản (tối thiểu " + MIN_LOCK_REASON + " ký tự).", "LOCK_REASON_REQUIRED");
         }
+        boolean wasLocked = u.getStatus() == UserStatus.locked;
         u.lock(adminId, why, Instant.now());
+        // Báo cho người bị khóa (thông báo và email): họ có thể không mở ứng dụng nên không biết vì sao không dùng được.
+        // Khóa lại tài khoản đã khóa sẵn thì không gửi thêm
+        if (!wasLocked) {
+            notifications.notify("AccountLocked", userId, "account_locked", "Tài khoản của bạn đã bị khóa",
+                    "Lý do: " + why + ". Bạn vẫn đăng nhập được để nhắn tin giải trình với quản trị viên. "
+                            + "Khi được mở khóa, bạn sẽ nhận được email thông báo.", null);
+        }
         events.accountChanged(u);
         afterCommit(() -> lockedAccounts.lock(userId));
     }

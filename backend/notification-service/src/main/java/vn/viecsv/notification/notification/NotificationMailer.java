@@ -31,7 +31,7 @@ public class NotificationMailer {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationMailer.class);
 
-    /** Các loại thông báo có gửi email: kết quả ứng tuyển, việc cần người dùng làm tiếp, kết quả kiểm duyệt, tin chờ thanh toán. */
+    /** Các loại thông báo có gửi email: kết quả ứng tuyển (được nhận, chưa phù hợp), việc cần người dùng làm tiếp, kết quả kiểm duyệt, tin chờ thanh toán, tài khoản bị khóa hoặc mở khóa. Nhà tuyển dụng xem hồ sơ (candidate_viewed, application_viewed) chỉ báo ở cái chuông, không gửi email. */
     static final Set<String> IMPORTANT = Set.of(
             // sinh viên
             "application_accepted", "application_rejected", "job_invited",
@@ -39,7 +39,13 @@ public class NotificationMailer {
             "job_approved", "job_rejected", "job_awaiting_payment", "job_removed",
             "company_verified", "company_rejected",
             // cả hai
-            "account_unlocked", "work_confirmed", "work_done");
+            "account_locked", "account_unlocked", "work_confirmed", "work_done");
+
+    /**
+     * Thông báo về chính tài khoản (bị khóa) vẫn gửi email dù người dùng đã tắt "gửi email khi có việc quan trọng",
+     * vì họ cần biết để giải trình. Các loại còn lại tôn trọng cài đặt của người dùng.
+     */
+    static final Set<String> ALWAYS = Set.of("account_locked");
 
     /** Sự kiện xảy ra lâu hơn khoảng này thì coi là sự kiện cũ được phát lại, không gửi email */
     private static final Duration FRESH = Duration.ofMinutes(10);
@@ -68,7 +74,7 @@ public class NotificationMailer {
             return;
         }
         User user = users.findById(userId).orElse(null);
-        if (user == null || user.getRole() == UserRole.admin || !isEnabled(userId)) {
+        if (user == null || user.getRole() == UserRole.admin || (!isEnabled(userId) && !ALWAYS.contains(type))) {
             return;
         }
         String url = link == null ? webUrl : webUrl + link;

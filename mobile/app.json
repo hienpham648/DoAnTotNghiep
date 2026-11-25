@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "ViệcSV",
+    "slug": "viecsv",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "vn.viecsv.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#8e19fe",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ViệcSV dùng vị trí của bạn để tìm việc làm gần bạn. Vị trí chỉ dùng khi tìm, không được lưu."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "ViệcSV cần dùng camera để chụp giấy tờ (văn bằng, CCCD, giấy khám sức khỏe).",
+          "photosPermission": "ViệcSV cần truy cập ảnh để bạn chọn ảnh giấy tờ."
+        }
+      ],
+      "expo-font"
+    ],
+    "scheme": "viecsv",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "30960b9f-639c-42de-90e4-ce6a80d2c0c0"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/30960b9f-639c-42de-90e4-ce6a80d2c0c0",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}

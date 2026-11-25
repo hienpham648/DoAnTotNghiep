@@ -1,0 +1,105 @@
+import { Ionicons } from '@expo/vector-icons'
+import { router } from 'expo-router'
+import { Tabs } from 'expo-router/tabs'
+import { useEffect, useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { chatApi, notificationApi } from '../../lib/api'
+import AppHeader from '../../components/AppHeader'
+import type { IconName } from '../../components/ui'
+import { colors } from '../../lib/theme'
+import { useAuth } from '../../lib/useAuth'
+
+/** Số tin nhắn và thông báo chưa đọc, hỏi lại máy chủ mỗi 30 giây khi đã đăng nhập (sinh viên hoặc nhà tuyển dụng). */
+function useUnread(enabled: boolean) {
+  const [counts, setCounts] = useState({ chat: 0, notif: 0 })
+  useEffect(() => {
+    if (!enabled) {
+      setCounts({ chat: 0, notif: 0 })
+      return
+    }
+    let alive = true
+    const load = () => {
+      void Promise.all([chatApi.unread().catch(() => 0), notificationApi.unread().catch(() => 0)])
+        .then(([chat, notif]) => { if (alive) setCounts({ chat, notif }) })
+    }
+    load()
+    const t = setInterval(load, 30_000)
+    return () => {
+      alive = false
+      clearInterval(t)
+    }
+  }, [enabled])
+  return counts
+}
+
+/** Biểu tượng cho thanh tab (màu do thanh tab truyền vào). */
+function icon(name: IconName) {
+  return ({ color, size }: { color: unknown; size: number }) => <Ionicons name={name} size={size} color={color as string} />
+}
+
+function HeaderActions({ student, unread }: { student: boolean; unread: number }) {
+  if (!student) {
+    return (
+      <Pressable onPress={() => router.push('/login')} hitSlop={10} style={{ marginRight: 16 }}>
+        <Text style={styles.headerLink}>Đăng nhập</Text>
+      </Pressable>
+    )
+  }
+  return (
+    <View style={styles.actions}>
+      <Pressable onPress={() => router.push('/assistant')} hitSlop={10} accessibilityLabel="Trợ lý AI">
+        <Ionicons name="sparkles-outline" size={24} color="#fff" />
+      </Pressable>
+      <Pressable onPress={() => router.push('/notifications')} hitSlop={10} accessibilityLabel="Thông báo">
+        <Ionicons name="notifications-outline" size={24} color="#fff" />
+        {unread > 0 && <View style={styles.dot}><Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text></View>}
+      </Pressable>
+    </View>
+  )
+}
+
+export default function TabsLayout() {
+  const { user } = useAuth()
+  const student = user?.role === 'student'
+  const employer = user?.role === 'employer'
+  const signedIn = student || employer
+  const counts = useUnread(signedIn)
+
+  return (
+    <Tabs
+      screenOptions={{
+        header: props => <AppHeader {...props} />,
+        tabBarActiveTintColor: colors.brand600,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        headerRight: () => <HeaderActions student={signedIn} unread={counts.notif} />,
+        sceneStyle: { backgroundColor: colors.background },
+      }}
+    >
+      {employer ? (
+        <Tabs.Screen name="index" options={{ title: 'Tổng quan', tabBarLabel: 'Tổng quan', tabBarIcon: icon('grid-outline') }} />
+      ) : (
+        <Tabs.Screen name="index" options={{ title: 'ViệcSV', tabBarLabel: 'Việc làm', tabBarIcon: icon('briefcase-outline') }} />
+      )}
+      {employer ? (
+        <Tabs.Screen name="near" options={{ title: 'Tin tuyển dụng', tabBarLabel: 'Tin của tôi', tabBarIcon: icon('briefcase-outline') }} />
+      ) : (
+        <Tabs.Screen name="near" options={{ title: 'Việc làm quanh bạn', tabBarLabel: 'Quanh bạn', tabBarIcon: icon('location-outline') }} />
+      )}
+      {employer ? (
+        <Tabs.Screen name="mine" options={{ title: 'Tìm ứng viên', tabBarLabel: 'Ứng viên', tabBarIcon: icon('people-outline') }} />
+      ) : (
+        <Tabs.Screen name="mine" options={{ title: 'Việc của tôi', tabBarLabel: 'Của tôi', tabBarIcon: icon('document-text-outline') }} />
+      )}
+      <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', tabBarLabel: 'Tin nhắn', tabBarBadge: counts.chat > 0 ? counts.chat : undefined, tabBarIcon: icon('chatbubble-ellipses-outline') }} />
+      <Tabs.Screen name="account" options={{ title: 'Tài khoản', tabBarLabel: 'Tài khoản', tabBarIcon: icon('person-outline') }} />
+    </Tabs>
+  )
+}
+
+const styles = StyleSheet.create({
+  headerLink: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 18, marginRight: 16 },
+  dot: { position: 'absolute', top: -6, right: -8, backgroundColor: colors.danger, borderRadius: 9, minWidth: 18, height: 18, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  dotText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+})

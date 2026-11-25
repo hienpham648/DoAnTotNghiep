@@ -103,7 +103,7 @@ jobs:
           # Không đụng tới file bí mật, dữ liệu người dùng và bản sao lưu đang nằm trên máy chủ
           rsync -az \
             --exclude='.git/' --exclude='.github/' --exclude='.env' --exclude='.env.*' \
-            --exclude='node_modules/' --exclude='target/' --exclude='dist/' \
+            --exclude='node_modules/' --exclude='target/' --exclude='dist/' --exclude='mobile/' \
             --exclude='deploy/uploads/' --exclude='deploy/backups/' \
             --exclude='backend/uploads/' --exclude='backend/logs/' --exclude='backend/local.properties' \
             -e "ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes" \

@@ -1,0 +1,6 @@
+# Không đưa lên máy chủ build của Expo: thư viện (máy chủ tự cài lại), cache, thư mục sinh tự động
+node_modules/
+.expo/
+dist/
+android/
+ios/
