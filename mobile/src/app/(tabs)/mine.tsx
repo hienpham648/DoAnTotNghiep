@@ -1,9 +1,9 @@
 import { router } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Alert, FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import JobCard from '../../components/JobCard'
 import { Badge, Button, Center, Chip, ErrorBox, Field, Loading, LoginPrompt, ModalSafe, NavBarSpacer, Notice } from '../../components/ui'
-import { chatApi, studentApi } from '../../lib/api'
+import { chatApi, reviewApi, studentApi } from '../../lib/api'
 import { formatDate, formatSalary } from '../../lib/format'
 import { applicationLabel } from '../../lib/labels'
 import { colors, radius } from '../../lib/theme'
@@ -93,6 +93,28 @@ function Saved() {
 function Applications({ list, status }: { list: ReturnType<typeof useApi<MyApplication[]>>; status: Exclude<Tab, 'saved'> }) {
   const [withdrawing, setWithdrawing] = useState<MyApplication | null>(null)
   const [error, setError] = useState('')
+  const [doneBusy, setDoneBusy] = useState<number | null>(null)
+  // Việc nào mình đã bấm "Đã làm xong" rồi (lấy từ trang Đánh giá)
+  const board = useApi(() => reviewApi.board('student'), [])
+  useReloadOnFocus(board.reload)
+  const confirmedIds = new Set((board.data?.pending ?? []).filter(e => e.confirmed).map(e => e.id))
+
+  function confirmDone(app: MyApplication) {
+    Alert.alert('Đã làm xong?', 'Xác nhận bạn đã làm xong việc này? Bấm rồi không rút lại được.', [
+      { text: 'Chưa', style: 'cancel' },
+      {
+        text: 'Đã làm xong',
+        onPress: () => {
+          setError('')
+          setDoneBusy(app.id)
+          reviewApi.confirm(app.id, 'student')
+            .then(() => Promise.all([list.reload(), board.reload()]))
+            .catch(e => setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.'))
+            .finally(() => setDoneBusy(null))
+        },
+      },
+    ])
+  }
 
   async function openChat(app: MyApplication) {
     setError('')
@@ -142,6 +164,9 @@ function Applications({ list, status }: { list: ReturnType<typeof useApi<MyAppli
                     {app.contact?.email ? `\nEmail: ${app.contact.email}` : ''}
                   </Notice>
                   {app.contact?.phone && <Button label="Gọi nhà tuyển dụng" icon="call-outline" variant="outline" style={{ marginTop: 8 }} onPress={() => void Linking.openURL(`tel:${app.contact!.phone}`)} />}
+                  {confirmedIds.has(app.id)
+                    ? <Text style={[styles.muted, { marginTop: 8 }]}>Bạn đã xác nhận làm xong, chờ nhà tuyển dụng xác nhận.</Text>
+                    : <Button label="Đã làm xong" icon="checkmark-done-outline" variant="outline" busy={doneBusy === app.id} style={{ marginTop: 8 }} onPress={() => confirmDone(app)} />}
                 </View>
               )}
               {app.feedback ? <Text style={styles.feedback}>Phản hồi: {app.feedback}</Text> : null}

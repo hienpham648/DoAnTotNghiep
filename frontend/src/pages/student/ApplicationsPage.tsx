@@ -1,10 +1,10 @@
-import { Mail, MapPin, PartyPopper, Phone, UserRound } from 'lucide-react'
+import { CheckCheck, Mail, MapPin, PartyPopper, Phone, UserRound } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import ChatButton from '../../components/ChatButton'
 import { Avatar, Badge, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
-import { studentApi } from '../../lib/endpoints'
+import { reviewApi, studentApi } from '../../lib/endpoints'
 import { formatDate, formatSalary } from '../../lib/format'
 import { applicationLabel } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
@@ -118,6 +118,36 @@ function WithdrawDialog({ app, onClose, onDone }: {
   )
 }
 
+/** Nút "Đã làm xong" của sinh viên cho một việc đã được nhận. Bấm rồi không rút lại; nhà tuyển dụng cũng phải bấm thì việc mới hoàn thành. */
+function DoneButton({ appId, confirmed, onDone }: { appId: number; confirmed: boolean; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (confirmed) {
+    return <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600"><CheckCheck className="h-4 w-4" />Bạn đã xác nhận làm xong, chờ nhà tuyển dụng</span>
+  }
+  async function press() {
+    if (!window.confirm('Xác nhận bạn đã làm xong việc này? Bấm rồi không rút lại được.')) return
+    setError('')
+    setBusy(true)
+    try {
+      await reviewApi.confirm('student', { applicationId: appId })
+      onDone()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => void press()}>
+        <CheckCheck className="h-4 w-4" />{busy ? 'Đang gửi…' : 'Đã làm xong'}
+      </button>
+      {error && <span className="text-sm text-red-600">{error}</span>}
+    </>
+  )
+}
+
 type Tab = ApplicationStatus | 'completed' | 'all'
 
 const TABS: { value: Tab; label: string }[] = [
@@ -139,6 +169,9 @@ function inTab(a: MyApplication, tab: Tab) {
 
 export default function ApplicationsPage() {
   const apps = useApi(() => studentApi.applications(), [])
+  // Việc nào mình đã bấm "Đã làm xong" rồi (lấy từ trang Đánh giá)
+  const board = useApi(() => reviewApi.board('student'), [])
+  const confirmedIds = new Set((board.data?.pending ?? []).filter(e => e.confirmed).map(e => e.id))
   const [tab, setTab] = useState<Tab>('all')
   const [withdrawing, setWithdrawing] = useState<MyApplication | null>(null)
 
@@ -224,6 +257,9 @@ export default function ApplicationsPage() {
                     {app.status !== 'cancelled' && (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <ChatButton applicationId={app.id} label="Nhắn tin với nhà tuyển dụng" />
+                        {app.status === 'accepted' && !app.completedAt && (
+                          <DoneButton appId={app.id} confirmed={confirmedIds.has(app.id)} onDone={() => { apps.reload(); board.reload() }} />
+                        )}
                         {app.withdrawable && (
                           <button type="button" className="btn btn-outline btn-sm" onClick={() => setWithdrawing(app)}>
                             Rút hồ sơ
