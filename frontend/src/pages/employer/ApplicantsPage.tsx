@@ -70,6 +70,7 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
   const [busy, setBusy] = useState(false)
   const [inviting, setInviting] = useState(false)
   const s = applicationLabel(app, 'employer')
+  const reviewedDone = app.stage === 'reviewed' || app.stage === 'interviewed'
 
   async function setStage(stage: ApplicationStage) {
     setError('')
@@ -163,9 +164,11 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-500">Cập nhật trạng thái:</span>
             {/* Theo đúng thứ tự tuyển dụng: xem xét hồ sơ, mời phỏng vấn, rồi mới tới đã phỏng vấn */}
-            <button type="button" disabled={app.stage === 'reviewed'} onClick={() => void setStage('reviewed')}
-              className={`btn btn-sm ${app.stage === 'reviewed' ? 'btn-primary' : 'btn-outline'}`}>Đã xem xét</button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setInviting(v => !v)}>
+            {/* Mỗi bước chỉ bấm một lần: bấm rồi thì nút tím và khóa */}
+            <button type="button" disabled={reviewedDone} onClick={() => void setStage('reviewed')}
+              className={`btn btn-sm ${reviewedDone ? 'btn-primary' : 'btn-outline'}`}>Đã xem xét</button>
+            <button type="button" disabled={!!app.interviewInvitedAt} onClick={() => setInviting(v => !v)}
+              className={`btn btn-sm ${app.interviewInvitedAt ? 'btn-primary' : 'btn-outline'}`}>
               <Mail className="h-4 w-4" />Gửi email mời phỏng vấn
             </button>
             <button type="button" disabled={app.stage === 'interviewed'} onClick={() => void setStage('interviewed')}

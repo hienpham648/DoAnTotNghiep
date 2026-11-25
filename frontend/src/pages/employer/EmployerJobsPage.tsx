@@ -21,13 +21,13 @@ function viewOf(job: Job): View {
 }
 
 const TABS: { value: View | 'all'; label: string }[] = [
-  { value: 'all', label: 'Tất cả' },
   { value: 'approved', label: 'Đang tuyển' },
   { value: 'pending', label: 'Chờ duyệt' },
   { value: 'awaiting_payment', label: 'Chờ thanh toán' },
   { value: 'expired', label: 'Hết hạn' },
   { value: 'closed', label: 'Đã đóng' },
   { value: 'rejected', label: 'Bị từ chối' },
+  { value: 'all', label: 'Tất cả' },
 ]
 
 /** Hạn nộp kèm số ngày còn lại; còn từ 3 ngày thì tô đỏ. */

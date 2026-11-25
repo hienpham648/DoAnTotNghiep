@@ -170,8 +170,8 @@ function Row({ app, job, full, onChanged }: { app: Applicant; job: Job; full: bo
         <>
           <Text style={[styles.muted, { marginTop: 12 }]}>Cập nhật trạng thái</Text>
           {/* Theo đúng thứ tự tuyển dụng: xem xét hồ sơ, mời phỏng vấn, rồi mới tới đã phỏng vấn */}
-          <Button label="Đã xem xét" variant={app.stage === 'reviewed' ? 'primary' : 'outline'} disabled={app.stage === 'reviewed'} style={{ marginTop: 8 }} onPress={() => void setStage('reviewed')} />
-          <Button label="Gửi email mời phỏng vấn" icon="mail-outline" variant="outline" style={{ marginTop: 8 }} onPress={() => setInviting(v => !v)} />
+          <Button label="Đã xem xét" variant={app.stage === 'reviewed' || app.stage === 'interviewed' ? 'primary' : 'outline'} disabled={app.stage === 'reviewed' || app.stage === 'interviewed'} style={{ marginTop: 8 }} onPress={() => void setStage('reviewed')} />
+          <Button label="Gửi email mời phỏng vấn" icon="mail-outline" variant={app.interviewInvitedAt ? 'primary' : 'outline'} disabled={!!app.interviewInvitedAt} style={{ marginTop: 8 }} onPress={() => setInviting(v => !v)} />
           {app.interviewInvitedAt ? (
             <Text style={[styles.muted, { marginTop: 6 }]}>Đã gửi email mời phỏng vấn lúc {new Date(app.interviewInvitedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</Text>
           ) : null}
