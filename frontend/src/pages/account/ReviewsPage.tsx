@@ -16,7 +16,7 @@ const LOW_RATING_MIN_COMMENT = 30
 const REPORT_MAX_RATING = 3
 
 function workRef(item: ReviewEngagement) {
-  return { applicationId: item.kind === 'application' ? item.id : null, pickId: item.kind === 'pick' ? item.id : null }
+  return { applicationId: item.id }
 }
 
 /**

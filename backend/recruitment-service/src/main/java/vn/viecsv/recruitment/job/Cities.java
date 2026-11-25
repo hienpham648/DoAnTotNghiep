@@ -17,7 +17,7 @@ public class Cities {
         this.cities = cities;
     }
 
-    /** Thành phố bắt buộc (tin tuyển dụng, tin tìm việc). */
+    /** Thành phố bắt buộc (tin tuyển dụng, hồ sơ). */
     public String require(String city) {
         String c = city == null ? "" : city.trim();
         if (c.isEmpty() || !cities.existsByName(c)) {

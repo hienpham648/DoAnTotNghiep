@@ -18,8 +18,8 @@ import vn.viecsv.review.user.Student;
 import vn.viecsv.review.work.Work;
 
 /**
- * Một đánh giá sau khi làm việc. Gắn với đúng một "lần làm việc" (Work): đơn ứng tuyển đã được nhận,
- * hoặc lần chốt ứng viên trước đây. Cột application_id / pick_id giữ mã gốc bên recruitment-service để tra cứu.
+ * Một đánh giá sau khi làm việc. Gắn với đúng một "lần làm việc" (Work): một đơn ứng tuyển đã được nhận.
+ * Cột application_id giữ mã đơn bên recruitment-service để tra cứu.
  */
 @Entity
 @Table(name = "reviews")
@@ -51,13 +51,9 @@ public class Review {
     @JoinColumn(name = "work_id")
     private Work work;
 
-    /** Mã đơn ứng tuyển bên recruitment-service (khi lần làm việc là một đơn được nhận) */
+    /** Mã đơn ứng tuyển bên recruitment-service */
     @Column(name = "application_id")
     private Long applicationId;
-
-    /** Mã lần chốt ứng viên (dữ liệu cũ) */
-    @Column(name = "pick_id")
-    private Long pickId;
 
     /** Số sao, từ 1 đến 5 */
     @Column(nullable = false)
@@ -131,11 +127,7 @@ public class Review {
         this.work = work;
         this.company = work.getCompany();
         this.student = work.getStudent();
-        if (Work.APPLICATION.equals(work.getKind())) {
-            this.applicationId = work.getSourceId();
-        } else {
-            this.pickId = work.getSourceId();
-        }
+        this.applicationId = work.getSourceId();
         this.rating = (short) rating;
         this.criterion1 = (short) criterion1;
         this.criterion2 = (short) criterion2;

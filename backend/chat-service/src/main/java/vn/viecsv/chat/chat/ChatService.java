@@ -29,7 +29,6 @@ import vn.viecsv.chat.user.StudentProfileRepository;
  * - Sinh viên: phải có đơn ứng tuyển (chưa hủy) vào tin của nhà tuyển dụng đó.
  * - Nhà tuyển dụng: phải nhận (accepted) đơn ứng tuyển của sinh viên trước.
  * Đơn ứng tuyển do recruitment-service quản lý: mở từ đơn thì dịch vụ này gọi sang recruitment-service để kiểm tra.
- * Các cuộc trò chuyện mở từ việc chốt ứng viên trước đây (chức năng đã bỏ ngày 23/10/2026) vẫn dùng bình thường.
  * Cuộc trò chuyện đã mở thì hai bên nhắn qua lại bình thường, không cần dịch vụ nào khác.
  */
 @Service
@@ -90,9 +89,9 @@ public class ChatService {
         }
         Conversation existing = conversations.findByStudent_UserIdAndCompany_UserId(a.studentId(), a.companyId())
                 .orElse(null);
-        // Nhà tuyển dụng phải chốt (nhận) ứng viên mới được nhắn trước; sinh viên đã nhắn trước thì trả lời được
+        // Nhà tuyển dụng phải nhận ứng viên mới được nhắn trước; sinh viên đã nhắn trước thì trả lời được
         if (!student && existing == null && !"accepted".equals(a.status())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Hãy nhận (chốt) ứng viên này trước khi nhắn tin.");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Hãy nhận ứng viên này trước khi nhắn tin.");
         }
         Conversation c = existing != null ? existing
                 : create(a.studentId(), a.companyId(), "Ứng tuyển: " + a.jobTitle());

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import vn.viecsv.common.storage.FileStorage;
 
 /**
- * Tạo "bản chụp" CV lúc sinh viên ứng tuyển hoặc đăng tin tìm việc: sao chép file CV hiện tại của sinh viên
+ * Tạo "bản chụp" CV lúc sinh viên ứng tuyển: sao chép file CV hiện tại của sinh viên
  * (do identity-service quản lý) thành một file riêng của recruitment-service.
  * Sau đó sinh viên thay hay xóa CV thì hồ sơ đã nộp vẫn giữ đúng file lúc nộp.
  */
@@ -24,7 +24,7 @@ public class CvSnapshots {
 
     /**
      * @param sourceKey khóa file CV hiện tại của sinh viên (null nếu chưa có CV)
-     * @param folder    "applications" hoặc "posts"
+     * @param folder    thư mục lưu, hiện là "applications"
      * @return khóa bản chụp, hoặc null nếu sinh viên không có CV hay không đọc được file gốc
      */
     public String take(String sourceKey, String folder) {

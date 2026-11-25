@@ -10,7 +10,6 @@ import vn.viecsv.common.ApiException;
 import vn.viecsv.recruitment.job.Category;
 import vn.viecsv.recruitment.job.CategoryRepository;
 import vn.viecsv.recruitment.job.JobRepository;
-import vn.viecsv.recruitment.post.StudentPostRepository;
 
 /**
  * Quản lý danh mục ngành nghề (UC27): quản trị viên thêm, đổi tên, xóa.
@@ -26,20 +25,17 @@ public class CategoryService {
     }
 
     /**
-     * @param jobs  số tin tuyển dụng thuộc ngành nghề này (mọi trạng thái)
-     * @param posts số tin tìm việc của sinh viên thuộc ngành nghề này
+     * @param jobs số tin tuyển dụng thuộc ngành nghề này (mọi trạng thái)
      */
-    public record CategoryRow(Integer id, String name, long jobs, long posts) {
+    public record CategoryRow(Integer id, String name, long jobs) {
     }
 
     private final CategoryRepository categories;
     private final JobRepository jobs;
-    private final StudentPostRepository posts;
 
-    public CategoryService(CategoryRepository categories, JobRepository jobs, StudentPostRepository posts) {
+    public CategoryService(CategoryRepository categories, JobRepository jobs) {
         this.categories = categories;
         this.jobs = jobs;
-        this.posts = posts;
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +67,7 @@ public class CategoryService {
     @Transactional
     public void delete(Integer id) {
         Category category = find(id);
-        long used = jobs.countByCategory_Id(id) + posts.countByCategory_Id(id);
+        long used = jobs.countByCategory_Id(id);
         if (used > 0) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Ngành nghề \"" + category.getName() + "\" đang được " + used + " tin sử dụng nên không xóa được. Bạn có thể đổi tên.");
@@ -91,7 +87,7 @@ public class CategoryService {
     }
 
     private CategoryRow row(Category c) {
-        return new CategoryRow(c.getId(), c.getName(), jobs.countByCategory_Id(c.getId()), posts.countByCategory_Id(c.getId()));
+        return new CategoryRow(c.getId(), c.getName(), jobs.countByCategory_Id(c.getId()));
     }
 
     /** Bỏ khoảng trắng thừa ở hai đầu và giữa các từ. */

@@ -13,7 +13,6 @@ import vn.viecsv.common.events.Topics;
 import vn.viecsv.recruitment.job.City;
 import vn.viecsv.recruitment.job.CityRepository;
 import vn.viecsv.recruitment.job.JobRepository;
-import vn.viecsv.recruitment.post.StudentPostRepository;
 import vn.viecsv.recruitment.user.CompanyRepository;
 import vn.viecsv.recruitment.user.StudentProfileRepository;
 
@@ -38,24 +37,21 @@ public class CityService {
 
     /**
      * @param jobs     số tin tuyển dụng ở thành phố này (mọi trạng thái)
-     * @param posts    số tin tìm việc của sinh viên
      * @param profiles số hồ sơ sinh viên và doanh nghiệp đang chọn thành phố này
      */
-    public record CityRow(Integer id, String name, long jobs, long posts, long profiles) {
+    public record CityRow(Integer id, String name, long jobs, long profiles) {
     }
 
     private final CityRepository cities;
     private final JobRepository jobs;
-    private final StudentPostRepository posts;
     private final CompanyRepository companies;
     private final StudentProfileRepository students;
     private final EventPublisher publisher;
 
-    public CityService(CityRepository cities, JobRepository jobs, StudentPostRepository posts,
+    public CityService(CityRepository cities, JobRepository jobs,
                        CompanyRepository companies, StudentProfileRepository students, EventPublisher publisher) {
         this.cities = cities;
         this.jobs = jobs;
-        this.posts = posts;
         this.companies = companies;
         this.students = students;
         this.publisher = publisher;
@@ -101,7 +97,7 @@ public class CityService {
     public void delete(Integer id) {
         City city = find(id);
         CityRow usage = row(city);
-        long used = usage.jobs() + usage.posts() + usage.profiles();
+        long used = usage.jobs() + usage.profiles();
         if (used > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Địa điểm \"" + city.getName() + "\" đang được " + used
                     + " tin hoặc hồ sơ sử dụng nên không xóa được. Bạn có thể đổi tên.");
@@ -128,7 +124,7 @@ public class CityService {
 
     private CityRow row(City c) {
         String name = c.getName();
-        return new CityRow(c.getId(), name, jobs.countByCity(name), posts.countByCity(name),
+        return new CityRow(c.getId(), name, jobs.countByCity(name),
                 companies.countByCity(name) + students.countByCity(name));
     }
 

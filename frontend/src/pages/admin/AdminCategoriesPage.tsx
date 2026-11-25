@@ -17,8 +17,7 @@ export default function AdminCategoriesPage() {
       columns={[
         { label: 'Tin tuyển dụng', value: c => c.jobs },
       ]}
-      // Tin tìm việc cũ của sinh viên (chức năng đã bỏ) vẫn nằm trong database nên vẫn tính là đang dùng
-      inUse={c => c.jobs + c.posts}
+      inUse={c => c.jobs}
       sort={(a, b) => a.name.localeCompare(b.name, 'vi')}
     />
   )

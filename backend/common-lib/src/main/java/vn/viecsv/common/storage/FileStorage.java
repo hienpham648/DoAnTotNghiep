@@ -18,7 +18,7 @@ public interface FileStorage {
     void delete(String key);
 
     /**
-     * Sao chép file sang khóa mới. Dùng để tạo "bản chụp" CV lúc ứng tuyển / đăng tin tìm việc:
+     * Sao chép file sang khóa mới. Dùng để tạo "bản chụp" CV lúc ứng tuyển:
      * bản chụp thuộc về dịch vụ tuyển dụng, sinh viên đổi hay xóa CV gốc không ảnh hưởng.
      */
     default void copy(String fromKey, String toKey) {

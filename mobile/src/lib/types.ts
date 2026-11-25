@@ -272,7 +272,7 @@ export interface ReviewSummary {
 
 /** Một lần làm việc chờ mình đánh giá: cả hai bên bấm "Đã làm xong" rồi có 7 ngày để đánh giá nhau. */
 export interface ReviewEngagement {
-  kind: 'application' | 'pick'
+  kind: 'application'
   id: number
   partnerId: number
   partnerName: string

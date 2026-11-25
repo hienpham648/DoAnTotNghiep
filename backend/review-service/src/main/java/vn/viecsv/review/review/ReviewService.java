@@ -35,8 +35,7 @@ import vn.viecsv.review.work.WorkRepository;
 /**
  * Đánh giá sau khi làm việc (UC22), hai chiều: nhà tuyển dụng đánh giá sinh viên và sinh viên đánh giá nhà tuyển dụng.
  *
- * Một "lần làm việc" (Work) là một đơn ứng tuyển đã được nhận (recruitment-service báo qua sự kiện recruitment.work),
- * hoặc một lần chốt ứng viên trước đây.
+ * Một "lần làm việc" (Work) là một đơn ứng tuyển đã được nhận (recruitment-service báo qua sự kiện recruitment.work).
  * - Làm xong: nhà tuyển dụng bấm "Xác nhận đã làm xong", không bấm thì 14 ngày sau khi nhận tự coi là làm xong.
  * - Từ lúc làm xong, mỗi bên có 14 ngày để đánh giá bên kia. Đánh giá hiện ngay, không chờ bên kia.
  * - Mỗi đánh giá gồm số sao chung, hai tiêu chí và nhận xét. Chấm 1-2 sao (cả hai bên) thì nhận xét tối thiểu
@@ -50,10 +49,9 @@ import vn.viecsv.review.work.WorkRepository;
 @Service
 public class ReviewService {
 
-    /** Gửi đúng một trong hai: applicationId (đơn ứng tuyển đã được nhận) hoặc pickId (lần chốt ứng viên). */
+    /** applicationId: đơn ứng tuyển đã được nhận. */
     public record ReviewRequest(
             Long applicationId,
-            Long pickId,
             @NotNull(message = "Vui lòng chọn số sao.")
             @Min(value = 1, message = "Số sao từ 1 đến 5.") @Max(value = 5, message = "Số sao từ 1 đến 5.")
             Integer rating,
@@ -117,14 +115,14 @@ public class ReviewService {
     public record Summary(Double average, long count, Double criterion1, Double criterion2, List<ReviewView> items) {
     }
 
-    /** Một lần làm việc: gửi đúng một trong hai, applicationId (đơn đã được nhận) hoặc pickId (lần chốt ứng viên). */
-    public record WorkRef(Long applicationId, Long pickId) {
+    /** Một lần làm việc, gọi bằng mã đơn ứng tuyển đã được nhận. */
+    public record WorkRef(Long applicationId) {
     }
 
     /**
      * Một lần làm việc chưa được người đang xem đánh giá.
      *
-     * @param kind            application hoặc pick
+     * @param kind            luôn là application (loại lần làm việc)
      * @param ready            đánh giá được ngay (đã làm xong, còn hạn)
      * @param confirmed        mình đã bấm "Đã làm xong"
      * @param partnerConfirmed bên kia đã bấm "Đã làm xong"
@@ -261,7 +259,7 @@ public class ReviewService {
                     + " sao thì vui lòng gửi kèm ảnh minh chứng (tối đa " + MAX_EVIDENCE + " ảnh).", "EVIDENCE_REQUIRED");
         }
         List<String> types = files.stream().map(ReviewService::imageType).toList();
-        Work w = work(userId, employer, new WorkRef(req.applicationId(), req.pickId()));
+        Work w = work(userId, employer, new WorkRef(req.applicationId()));
         Instant now = Instant.now();
         ReviewDirection direction = employer ? ReviewDirection.to_student : ReviewDirection.to_employer;
         if (reviews.existsByDirectionAndWork_Id(direction, w.getId())) {
@@ -337,16 +335,14 @@ public class ReviewService {
     // ---------------------------------------------------------------- lần làm việc
 
     /**
-     * Tìm một lần làm việc và kiểm tra nó thuộc về người đang thao tác. Web gửi mã gốc bên recruitment-service:
-     * applicationId (đơn ứng tuyển đã được nhận) hoặc pickId (lần chốt ứng viên trước đây).
+     * Tìm một lần làm việc và kiểm tra nó thuộc về người đang thao tác. Web gửi mã đơn ứng tuyển (applicationId)
+     * bên recruitment-service.
      */
     private Work work(Long userId, boolean employer, WorkRef ref) {
-        if (ref == null || (ref.applicationId() == null) == (ref.pickId() == null)) {
+        if (ref == null || ref.applicationId() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Thiếu thông tin lần làm việc.");
         }
-        Work w = ref.applicationId() != null
-                ? works.findByKindAndSourceId(Work.APPLICATION, ref.applicationId()).orElse(null)
-                : works.findByKindAndSourceId(Work.PICK, ref.pickId()).orElse(null);
+        Work w = works.findByKindAndSourceId(Work.APPLICATION, ref.applicationId()).orElse(null);
         Long owner = w == null ? null : employer ? w.getCompany().getUserId() : w.getStudent().getUserId();
         if (!Objects.equals(owner, userId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy lần làm việc.");

@@ -222,10 +222,10 @@ export type AccountRole = 'student' | 'employer'
 export const reviewApi = {
   board: (role: AccountRole = 'student') => request<ReviewBoard>(`/${role}/reviews`),
   confirm: (applicationId: number, role: AccountRole = 'student') =>
-    request<ReviewEngagement>(`/${role}/reviews/confirm`, { method: 'POST', body: { applicationId, pickId: null } }),
+    request<ReviewEngagement>(`/${role}/reviews/confirm`, { method: 'POST', body: { applicationId } }),
   submit: (body: { applicationId: number; rating: number; criterion1: number; criterion2: number; comment: string | null },
     images: { uri: string; name: string; type: string }[] = [], role: AccountRole = 'student') => {
-    const payload = { ...body, pickId: null }
+    const payload = body
     if (images.length === 0) return request<Review>(`/${role}/reviews`, { method: 'POST', body: payload })
     // Chấm thấp thì kèm ảnh minh chứng: phần "review" là JSON, phần "images" là ảnh
     const form = new FormData()

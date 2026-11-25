@@ -100,7 +100,7 @@ public class StudentProfile {
     }
 
     /**
-     * Thông tin còn thiếu để ứng tuyển / đăng tin tìm việc (rỗng = hồ sơ đã đủ).
+     * Thông tin còn thiếu để ứng tuyển (rỗng = hồ sơ đã đủ).
      * Nhà tuyển dụng cần các thông tin này để liên hệ và xét hồ sơ. Web kiểm tra giống hệt (lib/profile.ts).
      * Ngành học và năm học chỉ bắt buộc với tài khoản sinh viên đăng ký bằng email trường (.edu.vn).
      */

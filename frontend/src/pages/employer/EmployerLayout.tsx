@@ -31,9 +31,9 @@ const profileLink = <Link to="/employer/profile" className="font-semibold underl
 /**
  * Khung các trang của nhà tuyển dụng. Tài khoản chưa được quản trị viên xác minh thì:
  * - mọi trang đều có dải thông báo cho biết đang ở bước nào (thiếu thông tin / chờ duyệt / bị từ chối);
- * - các chức năng tuyển dụng (tin tuyển dụng, ứng viên đã chốt, tin nhắn) bị khóa, chỉ còn Tổng quan,
+ * - các chức năng tuyển dụng (tin tuyển dụng, tìm ứng viên, tin nhắn) bị khóa, chỉ còn Tổng quan,
  *   Hồ sơ doanh nghiệp, Góp ý, Đổi mật khẩu.
- * Backend chặn thật ở các API đăng tin và chốt ứng viên; ở đây chỉ để người dùng biết phải làm gì.
+ * Backend chặn thật ở các API đăng tin và tìm ứng viên; ở đây chỉ để người dùng biết phải làm gì.
  */
 export default function EmployerLayout({ items }: { items: NavItem[] }) {
   const profile = useApi(() => employerApi.profile(), [])

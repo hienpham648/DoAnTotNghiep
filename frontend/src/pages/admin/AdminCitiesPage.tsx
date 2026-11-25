@@ -22,8 +22,7 @@ export default function AdminCitiesPage() {
         { label: 'Tin tuyển dụng', value: c => c.jobs },
         { label: 'Hồ sơ', value: c => c.profiles },
       ]}
-      // Tin tìm việc cũ của sinh viên (chức năng đã bỏ) vẫn nằm trong database nên vẫn tính là đang dùng
-      inUse={c => c.jobs + c.posts + c.profiles}
+      inUse={c => c.jobs + c.profiles}
       // Các ô chọn thành phố trên web tải lại danh mục sau mỗi lần sửa
       onChanged={resetCities}
     />

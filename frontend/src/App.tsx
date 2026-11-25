@@ -134,8 +134,6 @@ export default function App() {
         <Route path="jobs/near" element={<NearPage />} />
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="companies/:id" element={<CompanyPage />} />
-        {/* Tin tìm việc của sinh viên đã bỏ (23/10/2026): đường dẫn cũ đưa về trang tìm việc */}
-        <Route path="candidates/*" element={<Navigate to="/jobs" replace />} />
         <Route path="guide" element={<Navigate to="/guide/student" replace />} />
         <Route path="guide/student" element={<GuidePage audience="student" />} />
         <Route path="guide/employer" element={<GuidePage audience="employer" />} />
@@ -155,7 +153,6 @@ export default function App() {
         <Route path="viewers" element={<ViewersPage />} />
         <Route path="saved" element={<SavedJobsPage />} />
         <Route path="reviews" element={<ReviewsPage />} />
-        <Route path="posts/*" element={<Navigate to="/jobs" replace />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -178,7 +175,6 @@ export default function App() {
         <Route path="candidates" element={<CandidatesPage />} />
         <Route path="candidates/:id" element={<CandidateDetailPage />} />
         <Route path="profile" element={<CompanyProfilePage />} />
-        <Route path="picks" element={<Navigate to="/employer" replace />} />
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />
@@ -193,7 +189,6 @@ export default function App() {
         <Route path="stats" element={<AdminStatsPage />} />
         <Route path="payments" element={<AdminPaymentsPage />} />
         <Route path="jobs" element={<AdminJobsPage />} />
-        <Route path="posts" element={<Navigate to="/admin" replace />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="reviews" element={<AdminReviewsPage />} />
         <Route path="service-ratings" element={<AdminServiceRatingsPage />} />

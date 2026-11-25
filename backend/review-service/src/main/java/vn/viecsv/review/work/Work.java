@@ -15,8 +15,7 @@ import vn.viecsv.review.user.Company;
 import vn.viecsv.review.user.Student;
 
 /**
- * Một "lần làm việc" giữa một sinh viên và một nhà tuyển dụng: đơn ứng tuyển đã được nhận (kind = application),
- * hoặc lần chốt ứng viên (kind = pick, chức năng đã bỏ, chỉ còn dữ liệu cũ).
+ * Một "lần làm việc" giữa một sinh viên và một nhà tuyển dụng: một đơn ứng tuyển đã được nhận (kind = application).
  * Lần làm việc mới do recruitment-service báo qua sự kiện recruitment.work khi nhà tuyển dụng nhận một hồ sơ.
  *
  * Làm xong: cả hai bên bấm "Đã làm xong", không giới hạn thời gian làm việc (việc làm lâu dài thì bấm khi nghỉ).
@@ -29,7 +28,6 @@ import vn.viecsv.review.user.Student;
 public class Work {
 
     public static final String APPLICATION = "application";
-    public static final String PICK = "pick";
 
     /** Một bên đã xác nhận làm xong, bên kia không xác nhận sau chừng này thì tự coi như đã xác nhận. */
     public static final Duration CONFIRM_WAIT = Duration.ofDays(7);
@@ -45,7 +43,7 @@ public class Work {
     @Column(nullable = false)
     private String kind;
 
-    /** Mã đơn ứng tuyển / mã lần chốt bên recruitment-service */
+    /** Mã đơn ứng tuyển bên recruitment-service */
     @Column(name = "source_id", nullable = false)
     private Long sourceId;
 

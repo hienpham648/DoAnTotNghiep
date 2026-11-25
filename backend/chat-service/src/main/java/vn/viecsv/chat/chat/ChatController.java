@@ -19,7 +19,7 @@ import vn.viecsv.chat.chat.ChatDtos.SendRequest;
 import vn.viecsv.chat.chat.ChatDtos.UnreadCount;
 
 /**
- * Nhắn tin giữa sinh viên và nhà tuyển dụng (/api/chat). Chốt ứng viên nằm ở recruitment-service.
+ * Nhắn tin giữa sinh viên và nhà tuyển dụng (/api/chat). Việc nhận hồ sơ nằm ở recruitment-service.
  * Phân quyền theo đường dẫn, xem SecurityConfig.
  */
 @RestController

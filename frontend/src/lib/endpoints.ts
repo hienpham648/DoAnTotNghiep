@@ -237,7 +237,7 @@ export const employerApi = {
     post<Applicant>(`/employer/applications/${applicationId}/review`, { decision, feedback }),
 }
 
-// Nhắn tin: sinh viên đã ứng tuyển, hoặc nhà tuyển dụng đã chốt ứng viên, mới mở được cuộc trò chuyện
+// Nhắn tin: sinh viên đã ứng tuyển, hoặc nhà tuyển dụng đã nhận ứng viên, mới mở được cuộc trò chuyện
 export const chatApi = {
   conversations: () => get<Conversation[]>('/chat/conversations'),
   conversation: (id: number | string) => get<Conversation>(`/chat/conversations/${id}`),
@@ -353,7 +353,7 @@ export const reviewApi = {
   // Nhà tuyển dụng đánh giá sinh viên, sinh viên đánh giá nhà tuyển dụng. Có ảnh minh chứng (chấm từ 2 sao trở xuống)
   // thì gửi dạng form: phần "review" là JSON
   submit: (role: 'student' | 'employer', body: {
-    applicationId: number | null; pickId: number | null; rating: number; criterion1: number; criterion2: number; comment: string | null
+    applicationId: number; rating: number; criterion1: number; criterion2: number; comment: string | null
   }, images: File[] = []) => {
     if (images.length === 0) return post<Review>(`/${role}/reviews`, body)
     const form = new FormData()
@@ -362,7 +362,7 @@ export const reviewApi = {
     return post<Review>(`/${role}/reviews`, form)
   },
   // Bấm "Đã làm xong" (nhà tuyển dụng hoặc sinh viên)
-  confirm: (role: 'student' | 'employer', body: { applicationId: number | null; pickId: number | null }) =>
+  confirm: (role: 'student' | 'employer', body: { applicationId: number }) =>
     post<ReviewEngagement>(`/${role}/reviews/confirm`, body),
   // Người bị đánh giá phản hồi công khai dưới một đánh giá về mình, viết một lần
   reply: (role: 'student' | 'employer', id: number, content: string) => post<Review>(`/${role}/reviews/${id}/reply`, { content }),

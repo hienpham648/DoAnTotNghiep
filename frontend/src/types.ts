@@ -570,7 +570,6 @@ export interface CategoryRow {
   id: number
   name: string
   jobs: number
-  posts: number
 }
 
 /** Một thành phố trong trang quản lý địa điểm. profiles: số hồ sơ sinh viên và doanh nghiệp đang chọn. */
@@ -578,14 +577,13 @@ export interface CityRow {
   id: number
   name: string
   jobs: number
-  posts: number
   profiles: number
 }
 
 /**
  * Một đánh giá sau khi làm việc. to_student: nhà tuyển dụng đánh giá sinh viên (chiều duy nhất đang dùng).
  * to_employer chỉ còn trong dữ liệu cũ, backend không trả về nữa.
- * context: việc mà đánh giá nói tới (tên tin tuyển dụng hoặc tin tìm việc).
+ * context: việc mà đánh giá nói tới (tên tin tuyển dụng).
  */
 export interface Review {
   id: number
@@ -634,11 +632,11 @@ export interface ReviewSummary {
 }
 
 /**
- * Một lần làm việc chưa được mình đánh giá: đơn ứng tuyển đã được nhận (application) hoặc lần chốt ứng viên (pick).
+ * Một lần làm việc chưa được mình đánh giá: một đơn ứng tuyển đã được nhận (application).
  * Hai bên cùng bấm "Đã làm xong" (một bên bấm thì bên kia có 7 ngày, quá hạn tự tính) rồi có 7 ngày để đánh giá.
  */
 export interface ReviewEngagement {
-  kind: 'application' | 'pick'
+  kind: 'application'
   id: number
   partnerId: number
   partnerName: string

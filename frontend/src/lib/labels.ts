@@ -40,12 +40,6 @@ export const JOB_STATUS: Record<JobStatus, { label: string; tone: Tone }> = {
   closed: { label: 'Đã đóng', tone: 'slate' },
 }
 
-// Tin tìm việc của sinh viên dùng chung trạng thái với tin tuyển dụng, chỉ khác chữ "Đang tuyển"
-export const POST_STATUS: Record<JobStatus, { label: string; tone: Tone }> = {
-  ...JOB_STATUS,
-  approved: { label: 'Đang hiển thị', tone: 'green' },
-}
-
 export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone: Tone }> = {
   pending: { label: 'Đang chờ duyệt', tone: 'amber' },
   accepted: { label: 'Được nhận', tone: 'green' },

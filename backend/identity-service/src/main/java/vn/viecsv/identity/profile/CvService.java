@@ -23,7 +23,7 @@ import vn.viecsv.identity.user.UserRepository;
 /**
  * CV (PDF) của sinh viên: tải lên, thay, xóa, xem.
  *
- * Đây là CV "hiện tại" của sinh viên. Mỗi đơn ứng tuyển, mỗi tin tìm việc giữ một bản sao riêng của file
+ * Đây là CV "hiện tại" của sinh viên. Mỗi đơn ứng tuyển giữ một bản sao riêng của file
  * (do recruitment-service tạo lúc nộp), nên thay hay xóa CV ở đây không ảnh hưởng hồ sơ đã nộp.
  * File cũ thuộc thư mục cv/ mới bị xóa; file từ trước khi tách dịch vụ (các đơn cũ còn trỏ tới) được giữ lại.
  * Việc xóa file chỉ làm sau khi transaction lưu database thành công, để database không trỏ tới file đã mất.
