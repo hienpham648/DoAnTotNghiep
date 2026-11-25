@@ -1,5 +1,4 @@
 import { File } from 'expo-file-system'
-import * as Updates from 'expo-updates'
 import { session, type Session } from './session'
 import type {
   CvContent, CvDraft, DeletionStatus, MyServiceRating, ServiceKey, SupportMessage,
@@ -45,7 +44,8 @@ function query(params?: Params) {
 }
 
 async function attempt(path: string, opts: Options): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // Đường trả HTML (xem trước CV) chỉ nhận yêu cầu chấp nhận text/html, gửi Accept json thì máy chủ từ chối (406)
+  const headers: Record<string, string> = { Accept: opts.text ? 'text/html' : 'application/json' }
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   const s = session.get()
   if (s && opts.auth !== false) headers.Authorization = `Bearer ${s.accessToken}`
@@ -58,9 +58,8 @@ async function attempt(path: string, opts: Options): Promise<Response> {
       body: opts.form ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
       signal: controller.signal,
     })
-  } catch (e) {
-    // TẠM: ghi lỗi thật khi tải file để tìm nguyên nhân (sẽ bỏ)
-    throw new ApiError(`${NO_NETWORK} [v3 ${Updates.updateId?.slice(0, 6) ?? 'goc'} ${path} ${String((e as Error)?.name)}: ${String((e as Error)?.message ?? e)}]`, 0)
+  } catch {
+    throw new ApiError(NO_NETWORK, 0)
   } finally {
     clearTimeout(timer)
   }
