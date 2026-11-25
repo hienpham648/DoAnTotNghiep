@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { Download, Eye, FileText, Lock, Plus, Trash2, Upload } from 'lucide-react'
+import { Download, Eye, FileText, Lock, Save, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ErrorBox, Loading } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
@@ -220,7 +220,7 @@ function DegreeForm({ onAdded, setError }: { onAdded: () => void; setError: (m: 
           <Upload className="h-4 w-4" />{file ? 'Chọn file khác' : 'Chọn ảnh hoặc PDF'}
         </button>
         {file && <span className="truncate text-sm text-slate-600">{file.name} ({size(file.size)})</span>}
-        <button className="btn btn-primary btn-sm ml-auto" disabled={busy}><Plus className="h-4 w-4" />{busy ? 'Đang thêm…' : 'Thêm văn bằng'}</button>
+        <button className="btn btn-primary btn-sm ml-auto" disabled={busy}><Save className="h-4 w-4" />{busy ? 'Đang lưu…' : 'Lưu văn bằng'}</button>
       </div>
       <input ref={input} type="file" hidden accept="image/jpeg,image/png,application/pdf" onChange={onPick} />
     </form>

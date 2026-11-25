@@ -200,7 +200,7 @@ function DegreeForm({ pick, onAdded }: { pick: (allowPdf: boolean) => Promise<Pi
       <Field label="Năm cấp" value={year} onChangeText={v => setYear(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={4} />
       <Button label={file ? `Đã chọn: ${file.name}` : 'Chọn ảnh hoặc PDF'} icon="attach-outline" variant="outline" onPress={() => void choose()} />
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <Button label="Thêm văn bằng" icon="add" busy={busy} onPress={() => void submit()} />
+      <Button label="Lưu văn bằng" icon="save-outline" busy={busy} onPress={() => void submit()} />
     </View>
   )
 }
