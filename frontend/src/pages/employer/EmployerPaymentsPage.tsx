@@ -37,7 +37,7 @@ export default function EmployerPaymentsPage() {
             action={p => (p.status === 'pending' ? (
               <button type="button" className="btn btn-primary btn-sm whitespace-nowrap" onClick={() => setOpenId(p.id)}>Thanh toán tiếp</button>
             ) : p.status === 'paid' ? (
-              <ServiceRatingButton service={p.kind === 'candidate_pass' ? 'candidate_pass' : 'job_fee'} refKey={`p${p.id}`} />
+              <ServiceRatingButton popup service={p.kind === 'candidate_pass' ? 'candidate_pass' : 'job_fee'} refKey={`p${p.id}`} />
             ) : null)}
           />
         ) : (

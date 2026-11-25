@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../lib/api'
 import { ratingApi } from '../lib/endpoints'
@@ -93,22 +93,55 @@ export function ServiceRatingBox({ service, refKey, title = 'Bạn thấy dịch
   )
 }
 
-/** Nút "Đánh giá dịch vụ" mở hộp đánh giá ngay bên dưới, dùng ở các trang có chỗ hạn chế. */
-export function ServiceRatingButton({ service, refKey, label = 'Đánh giá dịch vụ', title }: {
+/**
+ * Nút "Đánh giá dịch vụ" mở hộp đánh giá: mặc định ngay bên dưới nút, popup = true thì trong cửa sổ nổi (ô cuối bảng giao dịch
+ * quá hẹp nên không đặt hộp ngay tại đó được). Cửa sổ nổi đóng bằng nền tối, nút Đóng hoặc phím Esc.
+ */
+export function ServiceRatingButton({ service, refKey, label = 'Đánh giá dịch vụ', title, popup = false }: {
   service: ServiceKey
   refKey?: string
   label?: string
   title?: string
+  /** true: mở trong cửa sổ nổi (ô hẹp như cột cuối bảng); false: mở ngay bên dưới nút */
+  popup?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open || !popup) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+  if (!popup) {
+    return (
+      <div className="text-left">
+        <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setOpen(o => !o)}>
+          {open ? 'Đóng' : label}
+        </button>
+        {open && (
+          <div className="mt-2 border border-slate-200 bg-white p-3">
+            <ServiceRatingBox service={service} refKey={refKey} title={title} />
+          </div>
+        )}
+      </div>
+    )
+  }
   return (
     <div className="text-left">
-      <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setOpen(o => !o)}>
-        {open ? 'Đóng' : label}
+      <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setOpen(true)}>
+        {label}
       </button>
       {open && (
-        <div className="mt-2 border border-slate-200 bg-white p-3">
-          <ServiceRatingBox service={service} refKey={refKey} title={title} />
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
+          onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false) }}
+        >
+          <div role="dialog" aria-modal="true" aria-label={label} className="card w-full max-w-sm space-y-4 p-5 shadow-xl">
+            <ServiceRatingBox service={service} refKey={refKey} title={title} />
+            <div className="flex justify-end">
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpen(false)}>Đóng</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
