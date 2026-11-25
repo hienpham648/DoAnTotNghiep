@@ -71,11 +71,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 4 },
+  stats: { flexDirection: 'row', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 4 },
   statValue: { fontSize: 17, fontWeight: '800', color: colors.text },
   muted: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 24, lineHeight: 20 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 3 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 3 },
   title: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
   amount: { fontSize: 16, fontWeight: '800', color: colors.brand700 },
 })

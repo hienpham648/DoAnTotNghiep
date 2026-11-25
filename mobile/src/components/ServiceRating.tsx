@@ -77,7 +77,7 @@ export default function ServiceRating({ service, title = 'Bạn thấy dịch v�
 
 const styles = StyleSheet.create({
   link: { color: colors.brand700, fontWeight: '700', fontSize: 14, textAlign: 'center', paddingVertical: 8 },
-  box: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
+  box: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
   title: { fontSize: 14, fontWeight: '700', color: colors.text },
   thanks: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8 },
   thanksText: { fontSize: 13, color: colors.textMuted },

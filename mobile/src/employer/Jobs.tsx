@@ -134,7 +134,7 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
 const styles = StyleSheet.create({
   tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center' },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32, lineHeight: 20 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   salary: { fontSize: 14, fontWeight: '700', color: colors.brand700, marginTop: 8 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },

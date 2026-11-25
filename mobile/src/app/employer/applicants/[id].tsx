@@ -187,7 +187,7 @@ function Row({ app, job, full, onChanged }: { app: Applicant; job: Job; full: bo
               <Button label="Tuyển dụng" style={{ flex: 1 }} disabled={full} busy={busy} onPress={() => void review('accepted')} />
               <Button label="Từ chối" variant="danger" style={{ flex: 1 }} disabled={busy} onPress={() => void review('rejected')} />
             </View>
-            {full && <Text style={{ fontSize: 12, color: '#b45309' }}>Đã nhận đủ số lượng cần tuyển.</Text>}
+            {full && <Text style={{ fontSize: 12, color: colors.warningText }}>Đã nhận đủ số lượng cần tuyển.</Text>}
           </View>
         </>
       )}
@@ -244,17 +244,17 @@ const styles = StyleSheet.create({
   jobTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32, lineHeight: 20 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
   head: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand50, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 18, fontWeight: '700', color: colors.brand600 },
   name: { fontSize: 16, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, color: colors.text, lineHeight: 20, marginTop: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  cvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
-  quote: { fontSize: 14, color: colors.text, backgroundColor: '#f8fafc', borderRadius: 8, padding: 10, marginTop: 10 },
+  cvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider },
+  quote: { fontSize: 14, color: colors.text, backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 10, marginTop: 10 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  decide: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#f1f5f9', gap: 6 },
+  decide: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider, gap: 6 },
   invite: { gap: 10, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, marginTop: 10 },
   error: { color: colors.danger, fontSize: 13, marginTop: 8 },
 })

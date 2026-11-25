@@ -37,7 +37,7 @@ function Conversations({ employer }: { employer: boolean }) {
       refreshControl={<RefreshControl refreshing={false} onRefresh={onRefresh} colors={[colors.brand600]} />}
       ListEmptyComponent={<Text style={styles.empty}>{employer ? 'Chưa có cuộc trò chuyện nào. Sinh viên đã ứng tuyển nhắn tin cho bạn, hoặc bạn chủ động nhắn sau khi tuyển một ứng viên, tại đây.' : 'Chưa có cuộc trò chuyện nào. Sau khi ứng tuyển, bạn nhắn tin với nhà tuyển dụng tại đây.'}</Text>}
       renderItem={({ item }) => (
-        <Pressable style={({ pressed }) => [styles.row, pressed && { backgroundColor: '#f8fafc' }]} onPress={() => router.push(`/chat/${item.id}`)}>
+        <Pressable style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceAlt }]} onPress={() => router.push(`/chat/${item.id}`)}>
           <Avatar userId={item.partnerId} size={46} role={employer ? 'student' : 'employer'} />
           <View style={{ flex: 1 }}>
             <View style={styles.top}>
@@ -58,7 +58,7 @@ function Conversations({ employer }: { employer: boolean }) {
 
 const styles = StyleSheet.create({
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32, lineHeight: 20 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.divider },
   avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.brand50, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 18, fontWeight: '700', color: colors.brand700 },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

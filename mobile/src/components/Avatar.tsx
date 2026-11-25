@@ -8,7 +8,7 @@ import { colors } from '../lib/theme'
 export default function Avatar({ userId, size = 44, role = 'student' }: { userId: number; size?: number; role?: 'student' | 'employer' }) {
   const url = useAvatarUrl(userId)
   const [failed, setFailed] = useState('')
-  const box = { width: size, height: size, borderRadius: size / 4, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border }
+  const box = { width: size, height: size, borderRadius: size / 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }
   if (failed === url) {
     return (
       <View style={[box, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand50 }]}>

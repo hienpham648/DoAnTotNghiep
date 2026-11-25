@@ -14,19 +14,19 @@ import { Avatar, Chip } from './ui'
  * Sinh viên: bấm để lưu / bỏ lưu. Khách chưa đăng nhập: bấm thì sang trang đăng nhập rồi quay lại trang đang xem.
  * Nhà tuyển dụng và quản trị viên không lưu việc nên không hiện nút.
  */
-export function SaveButton({ jobId }: { jobId: number }) {
+export function SaveButton({ job }: { job: Job }) {
   const { user } = useAuth()
   const { savedJobIds, toggleSaved } = useSavedJobs()
   const navigate = useNavigate()
   const location = useLocation()
   if (user && user.role !== 'student') return null
-  const saved = !!user && savedJobIds.includes(jobId)
+  const saved = !!user && savedJobIds.includes(job.id)
   const label = !user ? 'Đăng nhập để lưu việc làm' : saved ? 'Bỏ lưu' : 'Lưu việc làm'
   return (
     <button
       type="button"
       onClick={() => {
-        if (user) void toggleSaved(jobId)
+        if (user) void toggleSaved(job)
         else navigate('/login', { state: { from: location.pathname + location.search } })
       }}
       aria-pressed={saved}
@@ -68,7 +68,7 @@ export default function JobCard({ job, footer }: { job: Job; footer?: ReactNode 
             {job.tier !== 'standard' && <span className="ml-2"><TierTag tier={job.tier} /></span>}
             <p className="truncate text-sm text-slate-500">{job.companyName}</p>
           </div>
-          <SaveButton jobId={job.id} />
+          <SaveButton job={job} />
         </div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600">
           <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
@@ -104,7 +104,7 @@ export function CompactJobCard({ job }: { job: Job }) {
         <Link to={`/jobs/${job.id}`} className="truncate font-semibold text-slate-900 hover:text-brand-700" title={job.title}>
           {job.title}
         </Link>
-        <div className="-m-2 shrink-0"><SaveButton jobId={job.id} /></div>
+        <div className="-m-2 shrink-0"><SaveButton job={job} /></div>
       </div>
       <div className="mt-2 mb-3 flex gap-3">
         <Avatar role="employer" userId={job.companyId} name={job.companyName} />

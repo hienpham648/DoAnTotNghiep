@@ -70,7 +70,7 @@ export default function LockedScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, paddingTop: insets.top }} behavior="padding">
       <View style={styles.banner}>
-        <Ionicons name="lock-closed" size={22} color="#92400e" />
+        <Ionicons name="lock-closed" size={22} color={colors.amberText} />
         <View style={{ flex: 1 }}>
           <Text style={styles.bannerTitle}>Tài khoản của bạn đang bị khóa</Text>
           {user?.lockReason ? <Text style={styles.bannerText}>Lý do: {user.lockReason}</Text> : null}
@@ -106,17 +106,17 @@ export default function LockedScreen() {
 }
 
 const styles = StyleSheet.create({
-  banner: { flexDirection: 'row', gap: 10, backgroundColor: '#fffbeb', borderBottomWidth: 1, borderBottomColor: '#fde68a', padding: 14 },
-  bannerTitle: { fontSize: 15, fontWeight: '800', color: '#92400e' },
-  bannerText: { fontSize: 13, color: '#92400e', lineHeight: 18, marginTop: 2 },
+  banner: { flexDirection: 'row', gap: 10, backgroundColor: colors.amberBg, borderBottomWidth: 1, borderBottomColor: colors.amberBorder, padding: 14 },
+  bannerTitle: { fontSize: 15, fontWeight: '800', color: colors.amberText },
+  bannerText: { fontSize: 13, color: colors.amberText, lineHeight: 18, marginTop: 2 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 24 },
   bubble: { maxWidth: '80%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.brand600, borderBottomRightRadius: 4 },
-  theirs: { alignSelf: 'flex-start', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
+  theirs: { alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
   text: { fontSize: 15, color: colors.text, lineHeight: 21 },
   time: { fontSize: 11, color: colors.textMuted, marginTop: 2, alignSelf: 'flex-end' },
   error: { color: colors.danger, fontSize: 13, paddingHorizontal: 16, paddingBottom: 4 },
-  inputBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border },
-  input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: colors.border, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, color: colors.text },
+  inputBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border },
+  input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, color: colors.text },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand600, alignItems: 'center', justifyContent: 'center' },
 })

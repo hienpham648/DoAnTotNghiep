@@ -65,7 +65,7 @@ export function ReviewCard({ review, showSubject, children }: { review: Review; 
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 4 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 4 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   date: { fontSize: 12, color: colors.textMuted },
   who: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 4 },
@@ -73,6 +73,6 @@ const styles = StyleSheet.create({
   comment: { fontSize: 14, color: colors.text, lineHeight: 21, marginTop: 4 },
   criteria: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
   hidden: { fontSize: 13, color: colors.danger, marginTop: 4 },
-  reply: { backgroundColor: '#f8fafc', borderRadius: 10, padding: 10, marginTop: 8 },
+  reply: { backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 10, marginTop: 8 },
   replyTitle: { fontSize: 12, fontWeight: '700', color: colors.brand700 },
 })

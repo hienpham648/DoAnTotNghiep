@@ -145,7 +145,7 @@ export default function JobDetailScreen() {
       <Stack.Screen
         options={{
           headerRight: () => student ? (
-            <Pressable onPress={() => void toggle(job.id)} hitSlop={10} accessibilityLabel={isSaved ? 'Bỏ lưu việc' : 'Lưu việc'}>
+            <Pressable onPress={() => void toggle(job)} hitSlop={10} accessibilityLabel={isSaved ? 'Bỏ lưu việc' : 'Lưu việc'}>
               <Ionicons name={isSaved ? 'heart' : 'heart-outline'} size={26} color="#fff" />
             </Pressable>
           ) : null,
@@ -356,9 +356,9 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', gap: 12 },
   infoLabel: { width: 84, fontSize: 14, color: colors.textMuted },
   infoValue: { flex: 1, fontSize: 14, color: colors.text, fontWeight: '500' },
-  bar: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingTop: 12 },
+  bar: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingTop: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   photo: { width: 260, height: 170, borderRadius: radius.md, backgroundColor: colors.border },
   cvBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.brand50, borderRadius: 10, padding: 12 },

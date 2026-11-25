@@ -123,6 +123,6 @@ const styles = StyleSheet.create({
   agree: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   agreeText: { flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 },
   link: { color: colors.brand700, fontWeight: '700' },
-  error: { backgroundColor: '#fef2f2', borderRadius: 8, padding: 12 },
+  error: { backgroundColor: colors.redBg, borderRadius: 8, padding: 12 },
   errorText: { color: colors.danger, fontSize: 14 },
 })

@@ -106,7 +106,7 @@ export default function EmployerCandidates() {
 
 function Card({ c, jobId }: { c: CandidateCard; jobId: string | null }) {
   return (
-    <Pressable style={({ pressed }) => [styles.card, pressed && { backgroundColor: '#faf7ff' }]}
+    <Pressable style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.brand50 }]}
       onPress={() => router.push({ pathname: '/employer/candidate/[id]', params: { id: String(c.studentId), jobId: jobId ?? '' } })}>
       <View style={styles.top}>
         {c.viewedAt ? <Avatar userId={c.studentId} size={48} /> : <View style={styles.avatar}><Text style={styles.avatarText}>?</Text></View>}
@@ -120,7 +120,7 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string | null }) {
           <View style={styles.meta}>
             {c.city ? <Text style={styles.small}>{c.city}</Text> : null}
             {c.reviewCount > 0 && c.rating != null ? <Text style={styles.small}>★ {c.rating.toFixed(1)} ({c.reviewCount})</Text> : null}
-            <Text style={[styles.small, !c.hasCv && { color: '#94a3b8' }]}>{c.hasCv ? 'Có CV' : 'Chưa có CV'}</Text>
+            <Text style={[styles.small, !c.hasCv && { color: colors.textFaint }]}>{c.hasCv ? 'Có CV' : 'Chưa có CV'}</Text>
           </View>
         </View>
         {c.viewedAt ? <Text style={styles.small}>Đã xem {formatDate(c.viewedAt)}</Text> : null}
@@ -145,9 +145,9 @@ function Card({ c, jobId }: { c: CandidateCard; jobId: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  quota: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12 },
+  quota: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
   top: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand50, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 18, fontWeight: '700', color: colors.brand600 },

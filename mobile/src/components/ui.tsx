@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle,
+  ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native'
 import { colors, radius } from '../lib/theme'
 
@@ -19,7 +19,7 @@ function FullFrame({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: '#000', paddingTop: insets.top, paddingBottom: insets.bottom }}>
-      <View style={{ flex: 1, backgroundColor: '#fff' }}>{children}</View>
+      <View style={{ flex: 1, backgroundColor: colors.card }}>{children}</View>
     </View>
   )
 }
@@ -70,11 +70,11 @@ export function Button({ label, onPress, busy, disabled, variant = 'primary', st
 export function Badge({ children, tone = 'brand' }: { children: ReactNode; tone?: 'brand' | 'amber' | 'slate' | 'green' | 'red' | 'blue' }) {
   const palette = {
     brand: { bg: colors.brand50, fg: colors.brand700 },
-    amber: { bg: '#fef3c7', fg: '#92400e' },
-    slate: { bg: '#f1f5f9', fg: '#475569' },
-    green: { bg: '#d1fae5', fg: '#065f46' },
-    red: { bg: '#fee2e2', fg: '#991b1b' },
-    blue: { bg: '#dbeafe', fg: '#1e40af' },
+    amber: { bg: colors.amberChip, fg: colors.amberText },
+    slate: { bg: colors.chip, fg: colors.textSoft },
+    green: { bg: colors.greenChip, fg: colors.greenText },
+    red: { bg: colors.redChip, fg: colors.redText },
+    blue: { bg: colors.blueChip, fg: colors.blueText },
   }[tone]
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>
@@ -95,8 +95,8 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 export function Notice({ tone = 'amber', children }: { tone?: 'amber' | 'green'; children: ReactNode }) {
   const green = tone === 'green'
   return (
-    <View style={[styles.notice, { backgroundColor: green ? '#ecfdf5' : '#fffbeb', borderColor: green ? '#a7f3d0' : '#fde68a' }]}>
-      <Text style={{ color: green ? '#065f46' : '#92400e', fontSize: 14, lineHeight: 20 }}>{children}</Text>
+    <View style={[styles.notice, { backgroundColor: green ? colors.greenBg : colors.amberBg, borderColor: green ? colors.greenBorder : colors.amberBorder }]}>
+      <Text style={{ color: green ? colors.greenText : colors.amberText, fontSize: 14, lineHeight: 20 }}>{children}</Text>
     </View>
   )
 }
@@ -132,7 +132,7 @@ export function Field({ label, required, error, ...props }: TextInputProps & { l
           placeholderTextColor={colors.textMuted}
           {...props}
           secureTextEntry={isPassword && !show}
-          style={[styles.input, props.multiline && { height: 96, paddingTop: 12, textAlignVertical: 'top' }, props.editable === false && { backgroundColor: '#f1f5f9', color: colors.textMuted }, isPassword && { paddingRight: 48 }, props.style]}
+          style={[styles.input, props.multiline && { height: 96, paddingTop: 12, textAlignVertical: 'top' }, props.editable === false && { backgroundColor: colors.chip, color: colors.textMuted }, isPassword && { paddingRight: 48 }, props.style]}
         />
         {isPassword && (
           <Pressable onPress={() => setShow(v => !v)} hitSlop={8} style={styles.eye} accessibilityLabel={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
@@ -202,10 +202,21 @@ export function SelectField({ label, value, options, onChange, placeholder = 'Ch
   )
 }
 
+/** Dòng có công tắc bật tắt (trang Tài khoản), ví dụ Chế độ tối. */
+export function SwitchRow({ icon, label, value, onChange }: { icon: IconName; label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.menuRow}>
+      <Ionicons name={icon} size={22} color={colors.brand600} />
+      <Text style={styles.menuLabel}>{label}</Text>
+      <Switch value={value} onValueChange={onChange} trackColor={{ false: colors.border, true: colors.brand600 }} thumbColor="#fff" />
+    </View>
+  )
+}
+
 /** Dòng trong danh sách (trang Tài khoản): biểu tượng, chữ, mũi tên. */
 export function MenuRow({ icon, label, onPress, badge, danger }: { icon: IconName; label: string; onPress: () => void; badge?: number; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: '#f8fafc' }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: colors.surfaceAlt }]}>
       <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.brand600} />
       <Text style={[styles.menuLabel, danger && { color: colors.danger }]}>{label}</Text>
       {badge ? <View style={styles.dot}><Text style={styles.dotText}>{badge > 99 ? '99+' : badge}</Text></View> : null}
@@ -221,7 +232,7 @@ export function LoginPrompt({ title = 'Hãy đăng nhập để sử dụng ch�
       <Ionicons name="lock-closed-outline" size={44} color={colors.brand600} />
       <Text style={styles.promptTitle}>{title}</Text>
       <Button label="Đăng nhập" onPress={() => router.push('/login')} style={{ marginTop: 16, alignSelf: 'stretch' }} />
-      <Text style={styles.promptNote}>Chưa có tài khoản? Đăng ký trên trang web viecsv.vercel.app.</Text>
+      <Text style={styles.promptNote}>Chưa có tài khoản? Bấm Đăng nhập rồi chọn Tạo tài khoản mới.</Text>
     </Center>
   )
 }
@@ -229,29 +240,29 @@ export function LoginPrompt({ title = 'Hãy đăng nhập để sử dụng ch�
 const styles = StyleSheet.create({
   button: { minHeight: 46, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   buttonPrimary: { backgroundColor: colors.brand600 },
-  buttonOutline: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border },
-  buttonDanger: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#fecaca' },
+  buttonOutline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  buttonDanger: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.redBorder },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttonText: { fontSize: 15, fontWeight: '700' },
   badge: { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   badgeText: { fontSize: 12, fontWeight: '600' },
-  error: { backgroundColor: '#fef2f2', borderRadius: radius.md, padding: 14, margin: 16 },
+  error: { backgroundColor: colors.redBg, borderRadius: radius.md, padding: 14, margin: 16 },
   errorText: { color: colors.danger, fontSize: 14 },
   notice: { borderWidth: 1, borderRadius: radius.md, padding: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 6 },
   section: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, height: 48, fontSize: 16, color: colors.text },
+  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, height: 48, fontSize: 16, color: colors.text },
   eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   select: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chip: { borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
+  chip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
   chipText: { fontSize: 14, color: colors.text, fontWeight: '600' },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   modalTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
-  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.divider },
   optionText: { fontSize: 16, color: colors.text },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.divider },
   menuLabel: { flex: 1, fontSize: 16, color: colors.text },
   dot: { backgroundColor: colors.danger, borderRadius: 10, minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   dotText: { color: '#fff', fontSize: 12, fontWeight: '700' },

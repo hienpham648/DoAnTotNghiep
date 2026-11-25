@@ -323,8 +323,8 @@ const styles = StyleSheet.create({
   muted: { fontSize: 12, color: colors.textMuted },
   link: { fontSize: 13, fontWeight: '700', color: colors.brand700 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  docRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#f8fafc', borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 10 },
+  docRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surfaceAlt, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 10 },
   thumb: { width: 72, height: 54, borderRadius: 6 },
   docTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
-  degreeForm: { gap: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#cbd5e1', borderRadius: 10, padding: 12 },
+  degreeForm: { gap: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, borderRadius: 10, padding: 12 },
 })

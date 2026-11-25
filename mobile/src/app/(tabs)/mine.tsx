@@ -10,6 +10,7 @@ import { colors, radius } from '../../lib/theme'
 import type { MyApplication } from '../../lib/types'
 import { useApi, useReloadOnFocus } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
+import { reloadSaved, useSaved } from '../../lib/saved'
 import EmployerCandidates from '../../employer/Candidates'
 
 const REASONS = [
@@ -42,17 +43,16 @@ function MineScreen() {
   )
 }
 
+/** Việc đã lưu lấy từ kho dùng chung trên máy: bấm lưu ở đâu thì ở đây có ngay, không phải chờ máy chủ. Kéo xuống để đồng bộ lại. */
 function Saved() {
-  const list = useApi(() => studentApi.savedJobs(), [])
-  useReloadOnFocus(list.reload)
-  if (list.loading && !list.data) return <Loading />
-  if (list.error && !list.data) return <ErrorBox message={list.error} onRetry={list.reload} />
+  const { savedJobs, loaded } = useSaved()
+  if (!loaded) return <Loading />
   return (
     <FlatList
-      data={list.data ?? []}
+      data={savedJobs}
       keyExtractor={j => String(j.id)}
       renderItem={({ item }) => <JobCard job={item} />}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={() => void list.reload()} colors={[colors.brand600]} />}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reloadSaved().catch(() => undefined)} colors={[colors.brand600]} />}
       ListEmptyComponent={<Text style={styles.empty}>Chưa lưu việc nào. Bấm biểu tượng trái tim trên thẻ việc làm để lưu.</Text>}
       contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}
     />
@@ -175,7 +175,7 @@ function WithdrawModal({ app, onClose, onDone }: { app: MyApplication; onClose: 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 8 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32, lineHeight: 20 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginHorizontal: 16, marginBottom: 12 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginHorizontal: 16, marginBottom: 12 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 4 },
   company: { fontSize: 14, color: colors.textMuted },
   salary: { fontSize: 15, fontWeight: '700', color: colors.brand700, marginTop: 2 },
@@ -183,6 +183,6 @@ const styles = StyleSheet.create({
   feedback: { fontSize: 14, color: colors.text, marginTop: 10, lineHeight: 20 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
 })

@@ -106,8 +106,8 @@ function FeedbackForm() {
 const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   heading: { fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 10 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 },
   title: { fontSize: 15, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, color: colors.text, lineHeight: 20 },
-  note: { fontSize: 14, color: colors.text, backgroundColor: '#f8fafc', borderRadius: 8, padding: 10, lineHeight: 20 },
+  note: { fontSize: 14, color: colors.text, backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 10, lineHeight: 20 },
 })

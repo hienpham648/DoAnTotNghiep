@@ -127,7 +127,7 @@ function InviteBox({ c, preset, onInvited }: { c: CandidateDetail; preset: strin
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {done ? <Notice tone="green">{done}</Notice> : null}
       {c.invites.length > 0 && (
-        <View style={{ gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+        <View style={{ gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider }}>
           <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>Đã mời</Text>
           {c.invites.map(i => (
             <Text key={i.jobId} style={styles.muted} onPress={() => router.push(`/employer/applicants/${i.jobId}`)}>
@@ -141,13 +141,13 @@ function InviteBox({ c, preset, onInvited }: { c: CandidateDetail; preset: strin
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 16 },
+  card: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 16 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brand50, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 22, fontWeight: '700', color: colors.brand600 },
   title: { fontSize: 18, fontWeight: '800', color: colors.text },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   body: { fontSize: 14, color: colors.text, lineHeight: 20, marginTop: 12 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
-  cvRow: { flexDirection: 'row', gap: 10, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
+  cvRow: { flexDirection: 'row', gap: 10, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.divider },
   error: { color: colors.danger, fontSize: 13 },
 })

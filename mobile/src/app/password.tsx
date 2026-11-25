@@ -54,6 +54,6 @@ export default function PasswordScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 14 },
-  error: { backgroundColor: '#fef2f2', borderRadius: 8, padding: 12 },
+  error: { backgroundColor: colors.redBg, borderRadius: 8, padding: 12 },
   errorText: { color: colors.danger, fontSize: 14 },
 })

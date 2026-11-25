@@ -96,7 +96,7 @@ export function usePicker(): { pick: (allowPdf: boolean) => Promise<Picked | nul
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingVertical: 12, paddingBottom: 12 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingVertical: 12, paddingBottom: 12 },
   title: { fontSize: 16, fontWeight: '800', color: colors.text, paddingHorizontal: 20, paddingVertical: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 16 },
   optionText: { fontSize: 16, color: colors.text },

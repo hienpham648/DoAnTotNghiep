@@ -228,8 +228,8 @@ function TierRow({ tier, title, jobs }: { tier: 'urgent' | 'featured'; title: st
   if (jobs.length === 0) return null
   const urgent = tier === 'urgent'
   const tone = urgent
-    ? { bg: '#fef2f2', border: '#fecaca', badgeBg: '#fee2e2', badgeFg: '#b91c1c', label: 'Tuyển gấp' }
-    : { bg: '#fffbeb', border: '#fde68a', badgeBg: '#fef3c7', badgeFg: '#92400e', label: 'Nổi bật' }
+    ? { bg: colors.redBg, border: colors.redBorder, badgeBg: colors.redChip, badgeFg: colors.redText, label: 'Tuyển gấp' }
+    : { bg: colors.amberBg, border: colors.amberBorder, badgeBg: colors.amberChip, badgeFg: colors.amberText, label: 'Nổi bật' }
   return (
     <View style={{ marginTop: 8 }}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -263,14 +263,14 @@ const styles = StyleSheet.create({
   heroTitle: { color: '#fff', fontSize: 17, fontWeight: '800' },
   heroSub: { color: '#e9d5ff', fontSize: 13, marginTop: 2, lineHeight: 18 },
   searchRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  search: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, height: 46, fontSize: 15, color: colors.text },
-  filterBtn: { width: 46, height: 46, borderRadius: radius.sm, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  search: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, height: 46, fontSize: 15, color: colors.text },
+  filterBtn: { width: 46, height: 46, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   filterCount: { position: 'absolute', top: -6, right: -6, backgroundColor: colors.danger, borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   filterCountText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   chips: { gap: 8, paddingHorizontal: 16 },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, paddingHorizontal: 16, marginBottom: 10 },
-  mini: { width: 240, backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 3 },
-  miniBadge: { alignSelf: 'flex-start', backgroundColor: '#fef3c7', color: '#92400e', fontSize: 11, fontWeight: '700', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
+  mini: { width: 240, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 3 },
+  miniBadge: { alignSelf: 'flex-start', backgroundColor: colors.amberChip, color: colors.amberText, fontSize: 11, fontWeight: '700', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   miniTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 4, minHeight: 40 },
   miniCompany: { fontSize: 13, color: colors.textMuted },
   miniSalary: { fontSize: 14, fontWeight: '700', color: colors.brand700, marginTop: 2 },

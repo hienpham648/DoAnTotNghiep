@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
   container: { padding: 20, paddingTop: 24, gap: 14 },
   title: { fontSize: 24, fontWeight: '800', color: colors.text },
   sub: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
-  error: { backgroundColor: '#fef2f2', borderRadius: 8, padding: 12 },
+  error: { backgroundColor: colors.redBg, borderRadius: 8, padding: 12 },
   errorText: { color: colors.danger, fontSize: 14 },
 })

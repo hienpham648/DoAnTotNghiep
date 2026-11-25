@@ -39,7 +39,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   const withSave = (main: ReactNode) => (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1">{main}</div>
-      <SaveJobButton jobId={job.id} />
+      <SaveJobButton job={job} />
     </div>
   )
 
@@ -148,18 +148,18 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
 }
 
 /** Nút "Lưu công việc này" có chữ (chỉ sinh viên). compact: chỉ hiện biểu tượng, dùng trên thanh dính đầu trang. */
-function SaveJobButton({ jobId, compact = false }: { jobId: number; compact?: boolean }) {
+function SaveJobButton({ job, compact = false }: { job: Job; compact?: boolean }) {
   const { user } = useAuth()
   const { savedJobIds, toggleSaved } = useSavedJobs()
   if (user?.role !== 'student') return null
-  const saved = savedJobIds.includes(jobId)
+  const saved = savedJobIds.includes(job.id)
   const label = saved ? 'Đã lưu công việc' : 'Lưu công việc này'
   return (
     <button
       type="button"
       aria-pressed={saved}
       title={label}
-      onClick={() => void toggleSaved(jobId)}
+      onClick={() => void toggleSaved(job)}
       className={`btn btn-outline shrink-0 text-brand-700 ${compact ? 'px-3' : 'py-3 text-base'}`}
     >
       <Heart className="h-5 w-5" fill={saved ? 'currentColor' : 'none'} />
@@ -284,7 +284,7 @@ export default function JobDetailPage() {
                 <Send className="h-4 w-4" /><span className="hidden sm:inline">Ứng tuyển ngay</span>
               </button>
             )}
-            <SaveJobButton jobId={job.id} compact />
+            <SaveJobButton job={job} compact />
           </div>
         </div>
       )}
@@ -344,7 +344,7 @@ export default function JobDetailPage() {
                 )}
               </div>
               {/* Sinh viên đang xem khối ứng tuyển thì nút lưu đã nằm trong khối đó, ngang hàng với nút chính */}
-              {!(user?.role === 'student' && open && !isOwner) && <SaveJobButton jobId={job.id} />}
+              {!(user?.role === 'student' && open && !isOwner) && <SaveJobButton job={job} />}
             </div>
 
             <section className="mt-8">

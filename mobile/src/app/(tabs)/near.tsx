@@ -187,8 +187,8 @@ function Near() {
       )}
       {pos && !picking && (
         <View style={styles.legend}>
-          <View style={styles.legendItem}><View style={[styles.dot, { backgroundColor: '#16a34a' }]} /><Text style={styles.legendText}>Từ 70%</Text></View>
-          <View style={styles.legendItem}><View style={[styles.dot, { backgroundColor: '#d97706' }]} /><Text style={styles.legendText}>Từ 50%</Text></View>
+          <View style={styles.legendItem}><View style={[styles.dot, { backgroundColor: colors.success }]} /><Text style={styles.legendText}>Từ 70%</Text></View>
+          <View style={styles.legendItem}><View style={[styles.dot, { backgroundColor: colors.warning }]} /><Text style={styles.legendText}>Từ 50%</Text></View>
           <View style={styles.legendItem}><View style={[styles.dot, { backgroundColor: '#64748b' }]} /><Text style={styles.legendText}>Dưới 50%</Text></View>
         </View>
       )}
@@ -292,9 +292,9 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontSize: 12, color: colors.textMuted },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  prefs: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 12 },
+  prefs: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 12 },
   prefsTitle: { fontWeight: '700', color: colors.text, fontSize: 15 },
-  undo: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#f1f5f9', borderRadius: 10, padding: 10 },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.chip, borderRadius: 10, padding: 10 },
   undoLink: { color: colors.brand700, fontWeight: '700', fontSize: 13 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.text, marginHorizontal: 16, marginTop: 8, marginBottom: 10 },
   footerTop: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },

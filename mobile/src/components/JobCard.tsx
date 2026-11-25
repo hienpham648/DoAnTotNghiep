@@ -45,7 +45,7 @@ export default function JobCard({ job, footer, onOpen }: { job: Job; footer?: Re
           accessibilityRole="button"
           accessibilityLabel={isSaved ? 'Bỏ lưu việc' : 'Lưu việc'}
           hitSlop={10}
-          onPress={() => void toggle(job.id)}
+          onPress={() => void toggle(job)}
           style={styles.heart}
         >
           <Ionicons name={isSaved ? 'heart' : 'heart-outline'} size={24} color={isSaved ? colors.brand600 : colors.textMuted} />
@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.textMuted },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 },
   metaText: { fontSize: 13, color: colors.textMuted },
-  footer: { borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingHorizontal: 14, paddingVertical: 10 },
+  footer: { borderTopWidth: 1, borderTopColor: colors.divider, paddingHorizontal: 14, paddingVertical: 10 },
 })

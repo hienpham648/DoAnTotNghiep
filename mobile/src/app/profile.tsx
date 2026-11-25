@@ -232,5 +232,5 @@ function CvSection({ profile, onChange }: { profile: StudentProfile; onChange: (
 
 const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 14, height: 48, fontSize: 16, color: colors.text },
+  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 14, height: 48, fontSize: 16, color: colors.text },
 })

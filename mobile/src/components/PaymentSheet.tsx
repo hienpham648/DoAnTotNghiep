@@ -117,7 +117,7 @@ export default function PaymentSheet({ jobId, candidatePass, paymentId, onClose,
               <Text style={styles.note}>
                 Đã nhận {formatMoney(payment.amount)} đ. {isPass ? 'Bạn được xem không giới hạn hồ sơ ứng viên trong 24 giờ.' : `Tin "${payment.jobTitle}" đang hiển thị công khai.`}
               </Text>
-              <View style={{ alignSelf: 'stretch', borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 12 }}>
+              <View style={{ alignSelf: 'stretch', borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 12 }}>
                 <ServiceRating role="employer" service={isPass ? 'candidate_pass' : 'job_fee'} refKey={`p${payment.id}`} title="Bạn thấy dịch vụ này thế nào?" />
               </View>
             </View>
@@ -163,8 +163,8 @@ const styles = StyleSheet.create({
   note: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   small: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
   okTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  rows: { borderTopWidth: 1, borderTopColor: '#f1f5f9' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  rows: { borderTopWidth: 1, borderTopColor: colors.divider },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.divider },
   rowLabel: { fontSize: 14, color: colors.textMuted },
   rowValue: { flex: 1, textAlign: 'right', fontSize: 14, fontWeight: '600', color: colors.text },
 })

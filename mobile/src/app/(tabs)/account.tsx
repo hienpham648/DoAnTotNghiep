@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Avatar from '../../components/Avatar'
+import ThemeRow from '../../components/ThemeRow'
 import { avatarApi, pickAvatar } from '../../lib/avatar'
 import { useApi } from '../../lib/useApi'
 import { LoginPrompt, MenuRow } from '../../components/ui'
@@ -19,7 +20,14 @@ export default function AccountScreen() {
     if (user?.role === 'student' || user?.role === 'employer') void notificationApi.unread().then(setUnread).catch(() => undefined)
   }, [user])
 
-  if (!user) return <LoginPrompt />
+  if (!user) {
+    return (
+      <View style={{ flex: 1 }}>
+        <LoginPrompt />
+        <View style={[styles.menu, { marginBottom: 24 }]}><ThemeRow /></View>
+      </View>
+    )
+  }
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
       <View style={styles.card}>
@@ -55,6 +63,7 @@ export default function AccountScreen() {
         </View>
       )}
       <View style={[styles.menu, { marginTop: 16 }]}>
+        <ThemeRow />
         <MenuRow icon="help-circle-outline" label="Hướng dẫn sử dụng" onPress={() => router.push(user.role === 'employer' ? '/guide?audience=employer' : '/guide')} />
         <MenuRow icon="reader-outline" label="Điều khoản sử dụng" onPress={() => router.push('/legal?doc=terms')} />
         <MenuRow icon="shield-checkmark-outline" label="Chính sách bảo mật" onPress={() => router.push('/legal?doc=privacy')} />
@@ -111,11 +120,11 @@ function EditableAvatar({ id, role }: { id: number; role: 'student' | 'employer'
 }
 
 const styles = StyleSheet.create({
-  edit: { position: 'absolute', right: -4, bottom: -4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.brand600, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', margin: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  edit: { position: 'absolute', right: -4, bottom: -4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.brand600, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, margin: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brand50, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 17, fontWeight: '700', color: colors.text },
   email: { fontSize: 14, color: colors.textMuted, marginTop: 2 },
-  menu: { backgroundColor: '#fff', marginHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  menu: { backgroundColor: colors.card, marginHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   note: { margin: 16, color: colors.textMuted, fontSize: 14, lineHeight: 20 },
 })

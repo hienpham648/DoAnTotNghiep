@@ -13,7 +13,7 @@ export default function AuthImage({ path, style }: { path: string; style?: Style
       alive = false
     }
   }, [path])
-  if (!token) return <View style={[{ backgroundColor: '#f1f5f9', borderRadius: 6 }, style as object]} />
+  if (!token) return <View style={[{ backgroundColor: colors.chip, borderRadius: 6 }, style as object]} />
   return (
     <Image
       source={{ uri: `${API_BASE}${path}`, headers: { Authorization: `Bearer ${token}` } }}

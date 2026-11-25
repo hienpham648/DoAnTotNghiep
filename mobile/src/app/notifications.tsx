@@ -68,9 +68,9 @@ function List() {
 }
 
 const styles = StyleSheet.create({
-  setting: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  setting: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.divider },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 32 },
-  row: { flexDirection: 'row', gap: 12, padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  row: { flexDirection: 'row', gap: 12, padding: 16, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.divider },
   title: { fontSize: 15, fontWeight: '600', color: colors.text },
   body: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   time: { fontSize: 12, color: colors.textMuted },

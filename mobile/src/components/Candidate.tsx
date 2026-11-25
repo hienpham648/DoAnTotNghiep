@@ -52,9 +52,9 @@ export function FilledBar({ accepted, slots }: { accepted: number; slots: number
 }
 
 const styles = StyleSheet.create({
-  shift: { backgroundColor: '#f1f5f9', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  shiftText: { fontSize: 11, fontWeight: '600', color: '#94a3b8' },
+  shift: { backgroundColor: colors.chip, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  shiftText: { fontSize: 11, fontWeight: '600', color: colors.textFaint },
   muted: { fontSize: 12, color: colors.textMuted },
-  track: { height: 6, backgroundColor: '#f1f5f9', borderRadius: 3, marginTop: 4, overflow: 'hidden' },
+  track: { height: 6, backgroundColor: colors.chip, borderRadius: 3, marginTop: 4, overflow: 'hidden' },
   fill: { height: 6, backgroundColor: colors.brand600 },
 })

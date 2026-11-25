@@ -83,7 +83,7 @@ function ContactRow({ icon, label, value, onPress }: { icon: React.ComponentProp
 }
 
 const styles = StyleSheet.create({
-  contact: { gap: 12, borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 12, marginTop: 4 },
+  contact: { gap: 12, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 12, marginTop: 4 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   contactLabel: { fontSize: 12, color: colors.textMuted },
   contactValue: { fontSize: 14, color: colors.text },

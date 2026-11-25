@@ -44,7 +44,7 @@ function Stats() {
           <View style={styles.chart}>
             {daily.map(d => (
               <View key={d.date} style={styles.col}>
-                <View style={[styles.bar, { height: Math.max(3, (d.applications / max) * 90) }, d.applications === 0 && { backgroundColor: '#e2e8f0' }]} />
+                <View style={[styles.bar, { height: Math.max(3, (d.applications / max) * 90) }, d.applications === 0 && { backgroundColor: colors.border }]} />
               </View>
             ))}
           </View>
@@ -72,7 +72,7 @@ function Stats() {
                   </View>
                   <View style={styles.numbers}>
                     <Text style={styles.muted}>Lượt xem <Text style={styles.bold}>{j.views.toLocaleString('vi-VN')}</Text></Text>
-                    <Text style={styles.muted}>Hồ sơ <Text style={styles.bold}>{j.applications}</Text>{j.pending > 0 ? <Text style={{ color: '#b45309' }}> ({j.pending} chờ)</Text> : null}</Text>
+                    <Text style={styles.muted}>Hồ sơ <Text style={styles.bold}>{j.applications}</Text>{j.pending > 0 ? <Text style={{ color: colors.warningText }}> ({j.pending} chờ)</Text> : null}</Text>
                     <Text style={[styles.muted, left <= 3 && { color: colors.danger, fontWeight: '700' }]}>{formatDate(j.deadline)} · {left === 0 ? 'hết hạn hôm nay' : `còn ${left} ngày`}</Text>
                   </View>
                   <FilledBar accepted={j.accepted} slots={j.slots} />
@@ -89,14 +89,14 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.muted}>{label}</Text>
-      {note ? <Text style={{ fontSize: 12, color: '#b45309' }}>{note}</Text> : null}
+      {note ? <Text style={{ fontSize: 12, color: colors.warningText }}>{note}</Text> : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  stat: { flexGrow: 1, flexBasis: '45%', backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  stat: { flexGrow: 1, flexBasis: '45%', backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
   statValue: { fontSize: 24, fontWeight: '800', color: colors.text },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   small: { fontSize: 11, color: colors.textMuted },
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 96 },
   col: { flex: 1, justifyContent: 'flex-end' },
   bar: { backgroundColor: colors.brand500, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
-  job: { gap: 6, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
+  job: { gap: 6, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.divider },
   jobTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   numbers: { gap: 2 },
 })

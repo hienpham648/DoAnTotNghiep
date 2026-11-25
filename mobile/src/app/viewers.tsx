@@ -73,7 +73,7 @@ function Viewers() {
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 4 },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 24, lineHeight: 20 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 4 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 4 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 2 },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
 })

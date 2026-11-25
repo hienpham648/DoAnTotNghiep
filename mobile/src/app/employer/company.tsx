@@ -21,23 +21,23 @@ export default function CompanyScreen() {
 function Banner({ profile }: { profile: CompanyProfile }) {
   if (profile.verificationStatus === 'verified') {
     return (
-      <View style={[styles.banner, { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' }]}>
-        <Ionicons name="checkmark-circle" size={22} color="#065f46" />
-        <Text style={[styles.bannerText, { color: '#065f46' }]}>Đã xác minh. Nếu đổi tên doanh nghiệp hoặc mã số thuế, hồ sơ sẽ cần quản trị viên xác minh lại.</Text>
+      <View style={[styles.banner, { backgroundColor: colors.greenBg, borderColor: colors.greenBorder }]}>
+        <Ionicons name="checkmark-circle" size={22} color={colors.greenText} />
+        <Text style={[styles.bannerText, { color: colors.greenText }]}>Đã xác minh. Nếu đổi tên doanh nghiệp hoặc mã số thuế, hồ sơ sẽ cần quản trị viên xác minh lại.</Text>
       </View>
     )
   }
   if (profile.verificationStatus === 'rejected') {
     return (
-      <View style={[styles.banner, { backgroundColor: '#fef2f2', borderColor: '#fecaca' }]}>
-        <Ionicons name="close-circle" size={22} color="#991b1b" />
-        <Text style={[styles.bannerText, { color: '#991b1b' }]}>Chưa được xác minh. Lý do: {profile.rejectReason ?? 'không rõ'}. Hãy bổ sung thông tin rồi bấm Lưu để gửi lại cho quản trị viên.</Text>
+      <View style={[styles.banner, { backgroundColor: colors.redBg, borderColor: colors.redBorder }]}>
+        <Ionicons name="close-circle" size={22} color={colors.redText} />
+        <Text style={[styles.bannerText, { color: colors.redText }]}>Chưa được xác minh. Lý do: {profile.rejectReason ?? 'không rõ'}. Hãy bổ sung thông tin rồi bấm Lưu để gửi lại cho quản trị viên.</Text>
       </View>
     )
   }
   return (
     <View style={styles.banner}>
-      <Ionicons name="time" size={22} color="#92400e" />
+      <Ionicons name="time" size={22} color={colors.amberText} />
       <Text style={styles.bannerText}>Đang chờ xác minh. Điền đủ các ô có dấu * (mã số thuế hoặc CCCD, địa chỉ, thành phố, người phụ trách, số điện thoại) rồi bấm Lưu, hồ sơ sẽ được gửi cho quản trị viên xét duyệt.</Text>
     </View>
   )
@@ -131,7 +131,7 @@ function Company() {
 }
 
 const styles = StyleSheet.create({
-  banner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a', borderRadius: 12, padding: 12 },
-  bannerText: { flex: 1, fontSize: 13, color: '#92400e', lineHeight: 19 },
+  banner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.amberBg, borderWidth: 1, borderColor: colors.amberBorder, borderRadius: 12, padding: 12 },
+  bannerText: { flex: 1, fontSize: 13, color: colors.amberText, lineHeight: 19 },
   muted: { fontSize: 12, color: colors.textMuted },
 })

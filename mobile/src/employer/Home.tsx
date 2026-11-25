@@ -45,9 +45,9 @@ export default function EmployerHome() {
       </View>
 
       {d.verificationStatus !== 'verified' && (
-        <Pressable style={[styles.banner, d.verificationStatus === 'rejected' && { backgroundColor: '#fef2f2', borderColor: '#fecaca' }]} onPress={() => router.push('/employer/company')}>
-          <Ionicons name={d.verificationStatus === 'rejected' ? 'close-circle' : 'time'} size={22} color={d.verificationStatus === 'rejected' ? colors.danger : '#92400e'} />
-          <Text style={[styles.bannerText, d.verificationStatus === 'rejected' && { color: '#991b1b' }]}>
+        <Pressable style={[styles.banner, d.verificationStatus === 'rejected' && { backgroundColor: colors.redBg, borderColor: colors.redBorder }]} onPress={() => router.push('/employer/company')}>
+          <Ionicons name={d.verificationStatus === 'rejected' ? 'close-circle' : 'time'} size={22} color={d.verificationStatus === 'rejected' ? colors.danger : colors.amberText} />
+          <Text style={[styles.bannerText, d.verificationStatus === 'rejected' && { color: colors.redText }]}>
             {d.verificationStatus === 'rejected'
               ? `Hồ sơ doanh nghiệp chưa được xác minh. Lý do: ${d.rejectReason ?? 'không rõ'}. Hãy bổ sung rồi lưu lại để gửi xét lại.`
               : 'Doanh nghiệp đang chờ xác minh. Điền đủ hồ sơ doanh nghiệp để được xác minh nhanh hơn, sau đó bạn mới đăng tin được.'}
@@ -94,7 +94,7 @@ function Todo({ dash, jobs }: { dash: EmployerDashboard; jobs: EmployerStats['jo
   const items: { key: string; icon: React.ComponentProps<typeof Ionicons>['name']; color: string; text: string; to: string }[] = []
   if (dash.pendingApplications > 0) {
     items.push({
-      key: 'apps', icon: 'mail-unread-outline', color: '#d97706', to: waiting[0] ? `/employer/applicants/${waiting[0].id}` : '/near',
+      key: 'apps', icon: 'mail-unread-outline', color: colors.warning, to: waiting[0] ? `/employer/applicants/${waiting[0].id}` : '/near',
       text: `${dash.pendingApplications} hồ sơ đang chờ bạn trả lời${waiting[0] ? `, nhiều nhất ở "${waiting[0].title}"` : ''}`,
     })
   }
@@ -103,7 +103,7 @@ function Todo({ dash, jobs }: { dash: EmployerDashboard; jobs: EmployerStats['jo
     text: `"${j.title}" ${daysLeft(j.deadline) === 0 ? 'hết hạn hôm nay' : `còn ${daysLeft(j.deadline)} ngày`}, mới nhận ${j.accepted}/${j.slots} người`,
   }))
   if (dash.pendingJobs > 0) {
-    items.push({ key: 'pending', icon: 'time-outline', color: '#64748b', to: '/near', text: `${dash.pendingJobs} tin đang chờ quản trị viên duyệt` })
+    items.push({ key: 'pending', icon: 'time-outline', color: colors.textMuted, to: '/near', text: `${dash.pendingJobs} tin đang chờ quản trị viên duyệt` })
   }
   return (
     <Section title="Việc cần làm">
@@ -142,15 +142,15 @@ function Progress({ jobs }: { jobs: EmployerStats['jobs'] }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', padding: 16, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, padding: 16, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brand50, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 18, fontWeight: '800', color: colors.text },
   sub: { fontSize: 13, color: colors.textMuted },
   bold: { fontWeight: '700', color: colors.text },
-  banner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a', borderRadius: radius.md, padding: 12 },
-  bannerText: { flex: 1, fontSize: 13, color: '#92400e', lineHeight: 19 },
+  banner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.amberBg, borderWidth: 1, borderColor: colors.amberBorder, borderRadius: radius.md, padding: 12 },
+  bannerText: { flex: 1, fontSize: 13, color: colors.amberText, lineHeight: 19 },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-  time: { fontSize: 12, fontWeight: '400', color: '#94a3b8' },
+  time: { fontSize: 12, fontWeight: '400', color: colors.textFaint },
   recent: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   recentName: { fontSize: 15, fontWeight: '700', color: colors.text },
   todo: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },

@@ -224,7 +224,7 @@ function ReportControl({ review, role, onDone }: { review: Review; role: Account
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (review.reportState === 'pending') return <Text style={[styles.muted, { color: '#b45309', marginTop: 8 }]}>Bạn đã báo cáo đánh giá này. Quản trị viên đang xem xét.</Text>
+  if (review.reportState === 'pending') return <Text style={[styles.muted, { color: colors.warningText, marginTop: 8 }]}>Bạn đã báo cáo đánh giá này. Quản trị viên đang xem xét.</Text>
   if (review.reportState === 'kept') return <Text style={[styles.muted, { marginTop: 8 }]}>Quản trị viên đã xem báo cáo của bạn và giữ lại đánh giá này{review.reportNote ? `. Ghi chú: ${review.reportNote}` : ''}</Text>
   if (review.hidden || review.rating > 3) return null
 
@@ -308,10 +308,10 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8 },
   avg: { fontSize: 36, fontWeight: '800', color: colors.text },
   empty: { textAlign: 'center', color: colors.textMuted, padding: 24, lineHeight: 20 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 2 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 2 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-  form: { gap: 10, borderTopWidth: 1, borderTopColor: '#f1f5f9', marginTop: 12, paddingTop: 12 },
+  form: { gap: 10, borderTopWidth: 1, borderTopColor: colors.divider, marginTop: 12, paddingTop: 12 },
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
   fileName: { fontSize: 13, color: colors.brand700 },
   link: { fontSize: 13, fontWeight: '700', color: colors.brand700, marginTop: 10 },

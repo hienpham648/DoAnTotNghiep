@@ -98,7 +98,7 @@ function Form() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 },
   title: { fontSize: 16, fontWeight: '800', color: colors.text },
   line: { fontSize: 14, color: colors.text, lineHeight: 21 },
   muted: { fontSize: 13, color: colors.textMuted },
