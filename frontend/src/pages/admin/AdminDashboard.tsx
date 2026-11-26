@@ -102,7 +102,8 @@ function VerifyRow({ item, onDone }: { item: ToVerify; onDone: () => void }) {
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Đã chép' : 'Chép'}
             </button>
             {kind === 'mst' && (
-              <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+              // Bấm tra cứu thì chép luôn mã, sang trang kia chỉ cần dán
+              <a href="https://taihoadon.online/tra-cuu-ma-so-thue" target="_blank" rel="noreferrer" onClick={() => void copy()} className="btn btn-outline btn-sm">
                 <ExternalLink className="h-4 w-4" />Tra cứu mã số thuế
               </a>
             )}
