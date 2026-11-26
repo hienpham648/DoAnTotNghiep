@@ -79,11 +79,17 @@ function EditJob({ id }: { id: string }) {
   const job = useApi(() => employerApi.job(id), [id])
   if (job.loading) return <Loading />
   if (job.error || !job.data) return <ErrorBox message={job.error} onRetry={job.reload} />
-  if (job.data.job.status === 'closed') {
+  // Chỉ sửa được tin chưa đăng: tin đã đóng, đang hiển thị hoặc đã tính phí thì máy chủ không cho lưu
+  const { status } = job.data.job
+  if (status === 'closed' || status === 'approved' || job.data.feeLocked) {
     return (
       <>
         <PageHeader title="Sửa tin tuyển dụng" />
-        <Notice tone="amber">Tin đã đóng không sửa được. Bạn có thể đăng tin mới.</Notice>
+        <Notice tone="amber">
+          {status === 'closed' ? 'Tin đã đóng không sửa được. Bạn có thể đăng tin mới.'
+            : 'Tin đã đăng nên không sửa được nữa. Muốn đổi nội dung, hãy đóng tin và đăng tin mới.'}
+        </Notice>
+        <Link to="/employer/jobs" className="btn btn-outline mt-4">Về danh sách tin</Link>
       </>
     )
   }
@@ -200,14 +206,6 @@ function JobForm({ initial }: { initial?: JobEdit }) {
           ? `Tin đang ở trạng thái "${JOB_STATUS[old.status].label.toLowerCase()}". Sửa xong tin được quản trị viên duyệt lại. Sau khi thanh toán, tin không sửa được nữa.`
           : 'Tin được quản trị viên kiểm duyệt, sau đó bạn thanh toán phí đăng tin để tin hiển thị.'}
       />
-      {old?.status === 'approved' && (
-        <div className="mb-4">
-          <Notice tone="amber">
-            Tin này đang hiển thị. Khi bạn lưu, tin sẽ <b>tạm ẩn</b> cho tới khi quản trị viên duyệt lại nội dung mới. Duyệt lại không mất thêm phí.
-            Hồ sơ ứng viên đã nộp vẫn giữ nguyên.
-          </Notice>
-        </div>
-      )}
       {old?.status === 'rejected' && old.rejectReason && (
         <div className="mb-4"><Notice tone="amber">Tin bị từ chối với lý do: <b>{old.rejectReason}</b>. Sửa lại rồi gửi để được xét lại.</Notice></div>
       )}

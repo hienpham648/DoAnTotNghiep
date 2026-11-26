@@ -48,7 +48,7 @@ function TodoList({ dash, jobs }: { dash: Dashboard; jobs: EmployerStats['jobs']
     )
   }
   expiring.forEach(j => items.push(
-    <Todo key={`exp-${j.id}`} icon={CalendarClock} tone="red" to={`/employer/jobs/${j.id}/edit`}>
+    <Todo key={`exp-${j.id}`} icon={CalendarClock} tone="red" to={`/employer/jobs/${j.id}/applicants`}>
       “{j.title}” {daysLeft(j.deadline) === 0 ? 'hết hạn hôm nay' : `còn ${daysLeft(j.deadline)} ngày`},
       mới nhận {j.accepted}/{j.slots} người
     </Todo>,
