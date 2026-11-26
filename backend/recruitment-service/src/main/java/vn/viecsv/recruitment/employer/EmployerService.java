@@ -111,7 +111,8 @@ public class EmployerService {
                         a.getCreatedAt(), a.getStatus().name(), a.getStage(), a.getViewedAt()))
                 .toList();
         return new Dashboard(
-                jobs.countByCompany_UserIdAndStatus(companyId, JobStatus.approved),
+                // Đang tuyển: đã đăng và còn hạn nộp, tin hết hạn không tính
+                jobs.countByCompany_UserIdAndStatusAndDeadlineGreaterThanEqual(companyId, JobStatus.approved, LocalDate.now()),
                 jobs.countByCompany_UserIdAndStatus(companyId, JobStatus.pending),
                 applications.countByJob_Company_UserIdAndStatus(companyId, ApplicationStatus.pending),
                 applications.countByJob_Company_UserIdAndStatus(companyId, ApplicationStatus.accepted),
