@@ -87,52 +87,86 @@ export function roundCoord(n: number) {
 // ---------------------------------------------------------------- tìm đúng chỗ theo địa chỉ làm việc
 
 /** Chữ thường, bỏ dấu tiếng Việt, bỏ ký tự ngăn cách, để so địa chỉ người gõ với kết quả của bản đồ. */
-const plain = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd')
+const plain = (s = '') => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/đ/g, 'd')
   .replace(/[^a-z0-9/]+/g, ' ').trim()
 
-const streetKey = (s?: string) => plain(s).replace(/^(duong|pho)\s+/, '')
+/** Tên đường để so: "Đường Số 46", "đường 46" đều thành "46". */
+const streetKey = (s?: string) => plain(s).replace(/^(duong|pho)\s+/, '').replace(/^so\s+(?=\d)/, '')
+
+/** Phường, quận bỏ chữ đứng trước ("Phường Hiệp Bình" thành "hiep binh", riêng "Quận 1" giữ nguyên). */
+const areaKey = (s?: string) => plain(s).replace(/^(phuong|quan|xa|huyen)\s+(?=\D)/, '')
 
 /**
  * Tìm chỗ ứng với địa chỉ "số nhà đường, phường, quận" ở một thành phố. Dữ liệu bản đồ miễn phí hiếm khi có đúng số
- * nhà, nên chỉ nhận kết quả nằm trên đúng con đường đó, ưu tiên đúng phường / quận rồi đúng (hoặc gần) số nhà.
- * best: chỗ nên ghim (null nếu không thấy con đường); exact: khớp đúng số nhà; others: các chỗ khác để chọn.
+ * nhà, nên chỉ nhận kết quả nằm trên đúng con đường đó (hoặc đúng con hẻm), ưu tiên đúng phường / quận rồi tới hẻm,
+ * đúng hoặc gần số nhà. Người gõ liền không dấu phẩy ("đường 46 hiệp bình") thì phần sau tên đường phải là phường,
+ * quận của kết quả.
+ * best: chỗ nên ghim (null nếu không thấy con đường); exact: khớp đúng số nhà; others: các chỗ khác để chọn;
+ * around: khi không ghim được thì đưa bản đồ về khu vực này.
  */
-export async function findAddress(address: string, city: string): Promise<{ best: Place | null; exact: boolean; others: Place[] }> {
+export async function findAddress(address: string, city: string): Promise<{ best: Place | null; exact: boolean; others: Place[]; around: LatLng | null }> {
   const parts = address.split(',').map(p => p.trim()).filter(Boolean)
-  if (!parts.length) return { best: null, exact: false, others: [] }
+  if (!parts.length) return { best: null, exact: false, others: [], around: null }
   const m = /^(?:số\s+)?(\d+[a-z]?(?:\/\d+[a-z]?)*)\s+(.+)$/i.exec(parts[0])
   const number = m?.[1].toLowerCase()
-  const streetName = m ? m[2] : parts[0]
-  const street = streetKey(streetName)
-  const areas = parts.slice(1).map(a => plain(a).replace(/^(phuong|quan|xa|huyen)\s+(?=\D)/, ''))
+  // "15/24" là nhà số 24 trong hẻm 15
+  const alley = number?.includes('/') ? number.split('/')[0] : undefined
+  // Đường đặt tên bằng số trên bản đồ ghi là "Đường số 46"
+  const streetName = (m ? m[2] : parts[0]).replace(/^(đường|duong)\s*(?:(?:số|so)\s*)?(?=\d)/i, 'Đường số ')
+  const typed = streetKey(streetName)
+  const rest = parts.slice(1)
+  const areas = rest.map(areaKey).filter(Boolean)
   const cityName = city.replace(/^(TP\.?|Thành phố)\s*/i, '')
   const cityKey = plain(cityName)
   const inCity = (p: Place) => plain([p.props.city, p.props.county, p.props.state].join(' ')).includes(cityKey)
-  const onStreet = (p: Place) => streetKey(p.props.street) === street || (p.props.type === 'street' && streetKey(p.props.name) === street)
+  const areaText = (p: Place) => ` ${plain([p.props.name, p.props.locality, p.props.district, p.props.city, p.props.county].join(' '))} `
+  const areaHits = (p: Place) => areas.filter(a => areaText(p).includes(` ${a} `)).length
 
-  // Hỏi lần lượt từ cụ thể tới rộng, thấy con đường thì dừng
-  const queries = [[...parts, cityName], [streetName, ...parts.slice(1), cityName], [streetName, cityName]]
-    .map(q => q.filter(Boolean).join(', '))
+  const sameStreet = (name: string | undefined, p: Place) => {
+    const key = streetKey(name)
+    if (!key) return false
+    if (typed === key) return true
+    if (!typed.startsWith(`${key} `)) return false
+    const tail = typed.slice(key.length + 1)
+    return [p.props.locality, p.props.district, p.props.county].map(areaKey).some(a => a && tail.includes(a))
+  }
+  const onStreet = (p: Place) => sameStreet(p.props.street, p) || (p.props.type === 'street' && sameStreet(p.props.name, p))
+  const inAlley = (p: Place) => {
+    const a = /^(?:hem|ngo|kiet) (\S+) (.+)$/.exec(plain(p.props.name))
+    return !!alley && a?.[1] === alley && sameStreet(a[2], p)
+  }
+  const matching = (p: Place) => onStreet(p) || inAlley(p)
+
+  // Hỏi lần lượt từ cụ thể tới rộng, thấy con đường đúng khu vực thì dừng
+  const queries = [
+    ...(alley ? [[`Hẻm ${alley} ${streetName}`, rest[0], cityName]] : []),
+    [streetName, ...rest, cityName], [parts[0], ...rest, cityName], [streetName, rest[0], cityName], [streetName, cityName],
+  ].map(q => q.filter(Boolean).join(', '))
   const found = new Map<string, Place>()
   for (const q of new Set(queries)) {
     // Dịch vụ miễn phí đôi khi từ chối: đã có kết quả từ lần hỏi trước thì dùng tiếp, chưa có gì mới báo lỗi
     const results = await searchPlaces(q, 10).catch(e => { if (found.size) return []; throw e })
     for (const p of results) if (inCity(p)) found.set(`${p.position.lat},${p.position.lng}`, p)
-    if ([...found.values()].some(onStreet)) break
+    if ([...found.values()].some(p => (alley ? inAlley(p) : matching(p)) && (!areas.length || areaHits(p) > 0))) break
   }
 
   const score = (p: Place) => {
-    const text = ` ${plain([p.props.name, p.props.locality, p.props.district, p.props.city, p.props.county].join(' '))} `
-    const area = areas.filter(a => a && text.includes(` ${a} `)).length * 2000
+    const area = areaHits(p) * 2000
+    if (inAlley(p)) return area + 1500
     const house = p.props.housenumber?.toLowerCase()
     if (number && house === number) return area + 1000
-    const gap = number && house ? Math.abs(parseInt(house, 10) - parseInt(number, 10)) : NaN
+    const gap = number && house && !alley ? Math.abs(parseInt(house, 10) - parseInt(number, 10)) : NaN
     if (gap <= 20) return area + 200 - gap
     return area + (p.props.type === 'street' ? 100 : 0)
   }
-  const matches = [...found.values()].filter(onStreet).sort((a, b) => score(b) - score(a))
+  const matches = [...found.values()].filter(matching).sort((a, b) => score(b) - score(a))
   const best = matches[0] ?? null
-  const pool = best ? matches.slice(1) : [...found.values()]
+  const pool = best ? matches.slice(1) : [...found.values()].sort((a, b) => areaHits(b) - areaHits(a))
   const others = pool.filter((p, i) => p.name !== best?.name && pool.findIndex(o => o.name === p.name) === i).slice(0, 4)
-  return { best, exact: !!best && !!number && best.props.housenumber?.toLowerCase() === number, others }
+  let around: LatLng | null = null
+  if (!best) {
+    const q = [rest[0], cityName].filter(Boolean).join(', ')
+    around = (await searchPlaces(q, 5).catch(() => [])).find(inCity)?.position ?? null
+  }
+  return { best, exact: !!best && !!number && best.props.housenumber?.toLowerCase() === number, others, around }
 }

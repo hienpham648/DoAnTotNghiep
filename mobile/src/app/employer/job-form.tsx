@@ -155,6 +155,8 @@ function JobForm({ initial }: { initial?: JobEdit }) {
       } else {
         if (autoPinned.current) { setPosition(null); setFocus(null) }
         autoPinned.current = false
+        // Không ghim được thì vẫn đưa bản đồ về đúng khu vực để người dùng chạm chọn
+        if (found.around) setFocus(found.around)
         setPlaceMsg('Chưa tìm thấy địa chỉ này. Chọn một gợi ý bên dưới hoặc chạm lên bản đồ.')
       }
       setPlaces(found.others)

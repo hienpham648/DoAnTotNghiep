@@ -53,6 +53,8 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', a
       } else {
         if (autoPinned.current) onChange(null)
         autoPinned.current = false
+        // Không ghim được thì vẫn đưa bản đồ về đúng khu vực để người dùng bấm chọn
+        if (found.around) setFlyTo(found.around)
         setNote('Chưa tìm thấy địa chỉ này. Chọn một gợi ý bên dưới hoặc bấm lên bản đồ.')
       }
       setPlaces(found.others)
