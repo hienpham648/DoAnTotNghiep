@@ -28,7 +28,7 @@ const TERMS: Section[] = [
     id: 'tai-khoan', title: 'Tài khoản',
     body: [
       <>Tài khoản dùng được sau khi nhập mã xác thực gửi tới email. Bạn cam kết thông tin là thật và tự giữ bí mật mật khẩu.</>,
-      <>Bạn tự xóa tài khoản được ở mục Xóa tài khoản, xác nhận bằng mã gửi về email, khi không còn việc dang dở (đang làm việc, tin đang hiển thị, chờ duyệt, chờ thanh toán). Thông tin cá nhân bị xóa, đánh giá và giao dịch được giữ nhưng không ghi tên. Không khôi phục được. Email và số điện thoại đó không đăng ký lại được trong 90 ngày.</>,
+      <>Bạn tự xóa tài khoản được ở mục Xóa tài khoản, xác nhận bằng mã gửi về email, khi không còn việc dang dở (đang làm việc, tin đang hiển thị, chờ duyệt, chờ thanh toán). Thông tin cá nhân bị xóa (trừ email, chỉ quản trị viên xem được), đánh giá và giao dịch được giữ nhưng không ghi tên. Không khôi phục được. Email và số điện thoại đó không đăng ký lại được trong 90 ngày.</>,
     ],
   },
   {
@@ -120,7 +120,7 @@ const PRIVACY: Section[] = [
     id: 'bao-mat', title: 'Lưu trữ và bảo mật',
     body: [
       <>Kết nối mã hóa HTTPS, truy cập phân quyền theo vai trò. Trình duyệt chỉ lưu phiên đăng nhập và chế độ sáng / tối, không có cookie quảng cáo.</>,
-      <>Khi xóa tài khoản, ViệcSV chỉ giữ mã băm một chiều của email và số điện thoại trong 90 ngày để chặn đăng ký lại.</>,
+      <>Khi xóa tài khoản, ViệcSV giữ lại địa chỉ email để quản trị viên đối chiếu khi cần, và mã băm một chiều của email, số điện thoại để chặn đăng ký lại trong 90 ngày.</>,
     ],
   },
   {

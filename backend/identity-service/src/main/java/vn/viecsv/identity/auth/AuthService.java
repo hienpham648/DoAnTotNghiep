@@ -38,7 +38,7 @@ import vn.viecsv.identity.user.UserStatus;
 public class AuthService {
 
     /** Phiên bản Điều khoản sử dụng và Chính sách bảo mật hiện hành (trùng ngày ghi trên hai trang ở web). Đổi nội dung thì tăng. */
-    static final String TERMS_VERSION = "2026-11-14";
+    static final String TERMS_VERSION = "2026-11-26";
 
     private final UserRepository users;
     private final StudentProfileRepository students;

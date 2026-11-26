@@ -55,6 +55,8 @@ function ThreadList({ items, activeId }: { items: SupportThread[]; activeId?: nu
 }
 
 function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () => void }) {
+  // Tài khoản đã xóa mang địa chỉ giả đuôi .invalid: không hiện địa chỉ này và không còn nút khóa / mở khóa
+  const deleted = thread.email.endsWith('@viecsv.invalid')
   const header = (
     <div className="space-y-3">
       <div className="flex items-start gap-3">
@@ -65,7 +67,7 @@ function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () =>
         <Avatar role={thread.role === 'employer' ? 'employer' : 'student'} userId={thread.userId} name={thread.userName} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words text-slate-900">{thread.userName}</p>
-          <p className="text-xs break-all text-slate-500">{ROLE_LABEL[thread.role]} · {thread.email}</p>
+          <p className="text-xs break-all text-slate-500">{ROLE_LABEL[thread.role]}{!deleted && ` · ${thread.email}`}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <Badge tone={thread.locked ? 'red' : 'green'}>{thread.locked ? 'Tài khoản đang khóa' : 'Hoạt động'}</Badge>
             {thread.locked && thread.chatLocked && <Badge tone="red">Đang khóa tin nhắn</Badge>}
@@ -74,10 +76,12 @@ function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () =>
         </div>
       </div>
       {/* Trao đổi xong thì quyết định ngay tại đây; hàng riêng để không che thông tin người dùng */}
-      <div className="flex flex-wrap items-start justify-end gap-2 border-t border-slate-100 pt-3">
-        {thread.locked && <ChatLockCell user={{ id: thread.userId, role: thread.role, chatLocked: thread.chatLocked }} onDone={onChanged} />}
-        <LockCell user={{ id: thread.userId, role: thread.role, status: thread.locked ? 'locked' : 'active' }} onDone={onChanged} />
-      </div>
+      {!deleted && (
+        <div className="flex flex-wrap items-start justify-end gap-2 border-t border-slate-100 pt-3">
+          {thread.locked && <ChatLockCell user={{ id: thread.userId, role: thread.role, chatLocked: thread.chatLocked }} onDone={onChanged} />}
+          <LockCell user={{ id: thread.userId, role: thread.role, status: thread.locked ? 'locked' : 'active' }} onDone={onChanged} />
+        </div>
+      )}
     </div>
   )
 

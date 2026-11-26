@@ -476,6 +476,7 @@ export interface UserRow {
   lockReason: string | null
   chatLocked: boolean
   chatLockReason: string | null
+  deleted: boolean // đã tự xóa tài khoản: email là email trước khi xóa (rỗng nếu không còn lưu)
 }
 
 // Nhắn tin giữa sinh viên và nhà tuyển dụng (nhìn từ phía người đang đăng nhập)

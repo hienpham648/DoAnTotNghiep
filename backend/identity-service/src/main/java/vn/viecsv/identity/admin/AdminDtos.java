@@ -12,7 +12,7 @@ public final class AdminDtos {
     }
 
     public record UserRow(Long id, String name, String email, String role, String status, Instant createdAt,
-                          String lockReason, boolean chatLocked, String chatLockReason) {
+                          String lockReason, boolean chatLocked, String chatLockReason, boolean deleted) {
     }
 
     /** Thông tin công ty trả về sau khi xác minh / từ chối (không có mã số thuế). */

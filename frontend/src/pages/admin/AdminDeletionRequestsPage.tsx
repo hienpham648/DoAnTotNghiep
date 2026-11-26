@@ -15,7 +15,7 @@ export default function AdminDeletionRequestsPage() {
             {list.data.map(r => (
               <li key={r.id} className="card space-y-1 p-4 text-sm">
                 <p className="font-semibold text-slate-900">
-                  {r.role === 'employer' ? 'Nhà tuyển dụng' : 'Sinh viên'} <span className="font-normal text-slate-500">· mã {r.userId} · xóa ngày {formatDate(r.createdAt)}</span>
+                  {r.role === 'employer' ? 'Nhà tuyển dụng' : 'Sinh viên'} <span className="font-normal text-slate-500">· mã {r.userId}{r.email && ` · ${r.email}`} · xóa ngày {formatDate(r.createdAt)}</span>
                 </p>
                 <p className="border-l-2 border-slate-300 pl-3 text-slate-700">{r.reason}</p>
               </li>

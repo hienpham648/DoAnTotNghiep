@@ -27,8 +27,8 @@ import vn.viecsv.identity.user.UserStatus;
  * Xóa tài khoản (sinh viên, nhà tuyển dụng), không cần quản trị viên duyệt:
  * 1. người dùng nhập lý do và bấm gửi mã: hệ thống kiểm tra không còn việc dang dở, tài khoản không bị khóa,
  *    rồi gửi mã OTP về email;
- * 2. nhập đúng mã: tài khoản bị ẩn danh và khóa, email, số điện thoại bị chặn đăng ký lại 90 ngày; lý do được lưu
- *    và báo cho quản trị viên. Đánh giá đã viết, tin nhắn, giao dịch được giữ (không còn chỉ ra là ai).
+ * 2. nhập đúng mã: tài khoản bị ẩn danh và khóa, email, số điện thoại bị chặn đăng ký lại 90 ngày; email cũ và lý do
+ *    được lưu cho quản trị viên xem, quản trị viên được báo. Đánh giá đã viết, tin nhắn, giao dịch được giữ (không còn chỉ ra là ai).
  */
 @Service
 public class AccountDeletionService {
@@ -186,7 +186,7 @@ public class AccountDeletionService {
         return requests.findByStatusOrderByCreatedAtDesc("done").stream().map(r -> {
             User u = users.findById(r.getUserId()).orElse(null);
             return new AdminRow(r.getId(), r.getUserId(), u == null ? null : u.getRole().name(), u == null ? null : nameOf(u),
-                    null, r.getReason(), r.getStatus(), null, r.getCreatedAt(), r.getDoneAt(), List.of());
+                    u == null ? null : u.getDeletedEmail(), r.getReason(), r.getStatus(), null, r.getCreatedAt(), r.getDoneAt(), List.of());
         }).toList();
     }
 

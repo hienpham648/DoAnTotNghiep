@@ -194,7 +194,7 @@ export default function AdminUsersPage() {
                   <tr key={u.id} className="align-top">
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">{u.name}</div>
-                      <div className="text-xs text-slate-500">{u.email}</div>
+                      <div className="text-xs text-slate-500">{u.email || 'Không còn lưu email'}</div>
                       {u.lockReason && <div className="mt-1 text-xs text-red-600">Lý do khóa: {u.lockReason}</div>}
                       {u.chatLockReason && <div className="mt-1 text-xs text-red-600">Lý do khóa tin nhắn: {u.chatLockReason}</div>}
                     </td>
@@ -207,7 +207,8 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      {u.role !== 'admin' && (
+                      {/* Tài khoản đã xóa thì không còn gì để thao tác */}
+                      {u.role !== 'admin' && !u.deleted && (
                         <div className="flex flex-wrap items-start justify-end gap-2">
                           {/* Người dùng chỉ nhắn được với quản trị viên khi tài khoản đang bị khóa (trang giải trình),
                               nên hai nút này chỉ hiện với tài khoản bị khóa; đang khóa tin nhắn thì vẫn hiện để mở lại */}

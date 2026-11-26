@@ -80,6 +80,10 @@ public class User {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    /** Email trước khi xóa tài khoản, giữ lại cho quản trị viên xem (cột email đã đổi thành địa chỉ không dùng được) */
+    @Column(name = "deleted_email")
+    private String deletedEmail;
+
     // Lúc người dùng đồng ý Điều khoản sử dụng và Chính sách bảo mật khi đăng ký, kèm phiên bản văn bản đã đồng ý
     @Column(name = "terms_accepted_at")
     private Instant termsAcceptedAt;
@@ -123,7 +127,8 @@ public class User {
      * khóa lại để không dùng được nữa. Không xóa dòng để các đánh giá, tin nhắn, giao dịch liên quan người khác còn nguyên.
      */
     public void markDeleted(String randomPasswordHash, Instant now) {
-        this.email = "deleted-" + id + "@viecsv.invalid";
+        this.deletedEmail = this.email;
+        this.email ="deleted-" + id + "@viecsv.invalid";
         this.passwordHash = randomPasswordHash;
         this.status = UserStatus.locked;
         this.lockedAt = now;
@@ -135,6 +140,7 @@ public class User {
     }
 
     public boolean isDeleted() { return deletedAt != null; }
+    public String getDeletedEmail() { return deletedEmail; }
 
     public void unlock() {
         this.status = emailVerifiedAt != null ? UserStatus.active : UserStatus.unverified;

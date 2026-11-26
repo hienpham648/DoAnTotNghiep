@@ -1300,6 +1300,7 @@ CREATE TABLE identity.users (
     role identity.user_role NOT NULL,
     status identity.user_status DEFAULT 'unverified'::identity.user_status NOT NULL,
     deleted_at timestamp with time zone,
+    deleted_email character varying(255),
     email_verified_at timestamp with time zone,
     last_login_at timestamp with time zone,
     locked_at timestamp with time zone,
@@ -1339,6 +1340,13 @@ COMMENT ON COLUMN identity.users.password_hash IS 'Mật khẩu đã băm bằng
 --
 
 COMMENT ON COLUMN identity.users.status IS 'unverified: chưa xác thực email; locked: bị quản trị viên khóa';
+
+
+--
+-- Name: COLUMN users.deleted_email; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.deleted_email IS 'Email trước khi xóa tài khoản, chỉ quản trị viên xem được';
 
 
 --

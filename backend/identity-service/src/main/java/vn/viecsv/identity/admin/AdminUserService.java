@@ -94,13 +94,21 @@ public class AdminUserService {
         String keyword = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return users.findAll().stream()
                 .filter(u -> role == null || u.getRole() == role)
-                .map(u -> new UserRow(u.getId(), names.getOrDefault(u.getId(), u.getEmail()), u.getEmail(),
+                .map(u -> new UserRow(u.getId(), names.getOrDefault(u.getId(), u.getEmail()), shownEmail(u),
                         u.getRole().name(), u.getStatus().name(), u.getCreatedAt(), u.getLockReason(),
-                        u.isChatLocked(), u.getChatLockReason()))
+                        u.isChatLocked(), u.getChatLockReason(), u.isDeleted()))
                 .filter(r -> keyword.isEmpty() || r.name().toLowerCase(Locale.ROOT).contains(keyword)
                         || r.email().contains(keyword))
                 .sorted(Comparator.comparing(UserRow::id))
                 .toList();
+    }
+
+    /** Tài khoản đã xóa thì hiện email thật trước khi xóa (rỗng nếu xóa từ trước khi hệ thống lưu lại). */
+    private static String shownEmail(User u) {
+        if (!u.isDeleted()) {
+            return u.getEmail();
+        }
+        return u.getDeletedEmail() == null ? "" : u.getDeletedEmail();
     }
 
     /**
