@@ -97,6 +97,35 @@ const streetKey = (s?: string) => plain(s).replace(/^(duong|pho)\s+/, '').replac
 const areaKey = (s?: string) => plain(s).replace(/^(phuong|quan|xa|huyen)\s+(?=\D)/, '')
 
 /**
+ * Đọc địa chỉ người dùng gõ theo nhiều kiểu: có hay không dấu phẩy sau số nhà ("15/24, đường 46"), viết tắt
+ * ("đ.", "p.", "q."), "số 24 hẻm 15 đường 46", chỉ ghi hẻm, hoặc ghi lại cả tên thành phố.
+ */
+function readAddress(address: string, cityKey: string) {
+  const text = address.normalize('NFC')
+    .replace(/(^|[\s,])(?:đ|d)\.\s*/gi, '$1đường ').replace(/(^|[\s,])p\.\s*/gi, '$1phường ').replace(/(^|[\s,])q\.\s*/gi, '$1quận ')
+  const isCity = (part: string) => {
+    const k = plain(part).replace(/^(tp|thanh pho)\s*/, '')
+    return k === cityKey || (cityKey === 'ho chi minh' && /^(hcm|tphcm|sai gon)$/.test(k))
+  }
+  const parts = text.split(/[,;\n]|\s-\s/).map(p => p.trim()).filter(p => p && !isCity(p))
+  if (parts.length) parts[0] = parts[0].replace(/^(?:địa chỉ\s*:?\s*)?(?:nhà\s+)?(?:số\s+)?(?=\d)/i, '')
+  // Phần đầu mới chỉ có số nhà hoặc số hẻm thì ghép với phần sau cho tới khi có tên đường
+  const onlyNumber = /^(?:\d+[a-z]?(?:\/\d+[a-z]?)*(?:\s+(?:hẻm|ngõ|kiệt)\s+\d+)?|(?:hẻm|ngõ|kiệt)\s+\d+)$/i
+  while (parts.length > 1 && onlyNumber.test(parts[0])) parts.splice(0, 2, `${parts[0]} ${parts[1]}`)
+
+  // "24 hẻm 15 đường 46" là "15/24 đường 46"
+  const first = (parts[0] ?? '').replace(/^(\d+[a-z]?)\s+(?:hẻm|ngõ|kiệt)\s+(\d+)\s+/i, '$2/$1 ')
+  const lane = /^(?:hẻm|ngõ|kiệt)\s+(\d+)\s+(.+)$/i.exec(first)
+  const m = lane ? null : /^(\d+[a-z]?(?:\/\d+[a-z]?)*)\s+(.+)$/i.exec(first)
+  const number = m?.[1].toLowerCase()
+  // "15/24" là nhà số 24 trong hẻm 15
+  const alley = lane?.[1] ?? (number?.includes('/') ? number.split('/')[0] : undefined)
+  // Đường đặt tên bằng số trên bản đồ ghi là "Đường số 46"
+  const streetName = (lane?.[2] ?? m?.[2] ?? first).replace(/^(đường|duong)\s*(?:(?:số|so)\s*)?(?=\d)/i, 'Đường số ')
+  return { first, number, alley, streetName, rest: parts.slice(1) }
+}
+
+/**
  * Tìm chỗ ứng với địa chỉ "số nhà đường, phường, quận" ở một thành phố. Dữ liệu bản đồ miễn phí hiếm khi có đúng số
  * nhà, nên chỉ nhận kết quả nằm trên đúng con đường đó (hoặc đúng con hẻm), ưu tiên đúng phường / quận rồi tới hẻm,
  * đúng hoặc gần số nhà. Người gõ liền không dấu phẩy ("đường 46 hiệp bình") thì phần sau tên đường phải là phường,
@@ -105,19 +134,12 @@ const areaKey = (s?: string) => plain(s).replace(/^(phuong|quan|xa|huyen)\s+(?=\
  * around: khi không ghim được thì đưa bản đồ về khu vực này.
  */
 export async function findAddress(address: string, city: string): Promise<{ best: Place | null; exact: boolean; others: Place[]; around: LatLng | null }> {
-  const parts = address.split(',').map(p => p.trim()).filter(Boolean)
-  if (!parts.length) return { best: null, exact: false, others: [], around: null }
-  const m = /^(?:số\s+)?(\d+[a-z]?(?:\/\d+[a-z]?)*)\s+(.+)$/i.exec(parts[0])
-  const number = m?.[1].toLowerCase()
-  // "15/24" là nhà số 24 trong hẻm 15
-  const alley = number?.includes('/') ? number.split('/')[0] : undefined
-  // Đường đặt tên bằng số trên bản đồ ghi là "Đường số 46"
-  const streetName = (m ? m[2] : parts[0]).replace(/^(đường|duong)\s*(?:(?:số|so)\s*)?(?=\d)/i, 'Đường số ')
-  const typed = streetKey(streetName)
-  const rest = parts.slice(1)
-  const areas = rest.map(areaKey).filter(Boolean)
   const cityName = city.replace(/^(TP\.?|Thành phố)\s*/i, '')
   const cityKey = plain(cityName)
+  const { first, number, alley, streetName, rest } = readAddress(address, cityKey)
+  if (!first) return { best: null, exact: false, others: [], around: null }
+  const typed = streetKey(streetName)
+  const areas = rest.map(areaKey).filter(Boolean)
   const inCity = (p: Place) => plain([p.props.city, p.props.county, p.props.state].join(' ')).includes(cityKey)
   const areaText = (p: Place) => ` ${plain([p.props.name, p.props.locality, p.props.district, p.props.city, p.props.county].join(' '))} `
   const areaHits = (p: Place) => areas.filter(a => areaText(p).includes(` ${a} `)).length
@@ -140,7 +162,7 @@ export async function findAddress(address: string, city: string): Promise<{ best
   // Hỏi lần lượt từ cụ thể tới rộng, thấy con đường đúng khu vực thì dừng
   const queries = [
     ...(alley ? [[`Hẻm ${alley} ${streetName}`, rest[0], cityName]] : []),
-    [streetName, ...rest, cityName], [parts[0], ...rest, cityName], [streetName, rest[0], cityName], [streetName, cityName],
+    [streetName, ...rest, cityName], [first, ...rest, cityName], [streetName, rest[0], cityName], [streetName, cityName],
   ].map(q => q.filter(Boolean).join(', '))
   const found = new Map<string, Place>()
   for (const q of new Set(queries)) {
