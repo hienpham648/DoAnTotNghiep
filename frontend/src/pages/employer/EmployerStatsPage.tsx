@@ -60,6 +60,64 @@ function Applications({ job }: { job: JobRow }) {
   )
 }
 
+const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
+
+/** "2026-11-26" thành các phần ngày, tháng, năm và thứ (không qua múi giờ). */
+function dayParts(iso: string) {
+  const [y, m, d] = iso.split('-')
+  return { short: `${d}/${m}`, full: `${d}/${m}/${y}`, weekday: WEEKDAYS[new Date(Number(y), Number(m) - 1, Number(d)).getDay()] }
+}
+
+/** Biểu đồ hồ sơ nhận được theo ngày, kèm tổng, 7 ngày gần nhất (so với 7 ngày trước đó) và ngày nhiều nhất. */
+function DailyApplications({ days, daily }: { days: number; daily: EmployerStats['daily'] }) {
+  const sum = (list: EmployerStats['daily']) => list.reduce((a, d) => a + d.applications, 0)
+  const total = sum(daily)
+  const week = sum(daily.slice(-7))
+  const diff = week - sum(daily.slice(-14, -7))
+  // Nhiều ngày bằng nhau thì lấy ngày gần nhất
+  const best = daily.reduce<EmployerStats['daily'][number] | null>((b, d) => (d.applications > 0 && d.applications >= (b?.applications ?? 0) ? d : b), null)
+
+  return (
+    <section className="card mt-6 min-w-0 p-5">
+      <h2 className="font-semibold">Hồ sơ nhận được trong {days} ngày gần nhất</h2>
+      <dl className="mt-3 mb-5 flex flex-wrap gap-x-10 gap-y-3">
+        <div>
+          <dt className="text-xs text-slate-500">Tổng {days} ngày</dt>
+          <dd className="text-xl font-bold tabular-nums text-slate-900">{total}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-500">7 ngày gần nhất</dt>
+          <dd className="flex items-baseline gap-2">
+            <span className="text-xl font-bold tabular-nums text-slate-900">{week}</span>
+            <span className={`text-xs ${diff > 0 ? 'text-emerald-700' : diff < 0 ? 'text-red-600' : 'text-slate-500'}`}>
+              {diff === 0 ? 'bằng 7 ngày trước' : `${diff > 0 ? 'tăng' : 'giảm'} ${Math.abs(diff)} so với 7 ngày trước`}
+            </span>
+          </dd>
+        </div>
+        {best && (
+          <div>
+            <dt className="text-xs text-slate-500">Ngày nhiều nhất</dt>
+            <dd className="flex items-baseline gap-2">
+              <span className="text-xl font-bold tabular-nums text-slate-900">{best.applications}</span>
+              <span className="text-xs text-slate-500">{dayParts(best.date).weekday}, {dayParts(best.date).short}</span>
+            </dd>
+          </div>
+        )}
+      </dl>
+      <ColumnChart
+        points={daily.map(d => {
+          const p = dayParts(d.date)
+          return { label: p.short, title: `${p.weekday}, ${p.full}`, values: [d.applications] }
+        })}
+        series={[{ name: 'Hồ sơ', color: '--color-brand-500' }]}
+        empty={`Chưa nhận được hồ sơ nào trong ${days} ngày gần nhất.`}
+        height={208}
+        valueLabels
+      />
+    </section>
+  )
+}
+
 export default function EmployerStatsPage() {
   const stats = useApi(() => employerApi.stats(), [])
   if (stats.loading && !stats.data) return <Loading />
@@ -83,17 +141,7 @@ export default function EmployerStatsPage() {
         { label: 'Đã nhận', value: totals.accepted },
       ]} />
 
-      <section className="card mt-6 min-w-0 p-5">
-        <h2 className="mb-4 font-semibold">Hồ sơ nhận được trong {days} ngày gần nhất</h2>
-        <ColumnChart
-          points={daily.map(d => {
-            const [y, m, day] = d.date.split('-')
-            return { label: `${day}/${m}`, title: `${day}/${m}/${y}`, values: [d.applications] }
-          })}
-          series={[{ name: 'Hồ sơ', color: '--color-brand-500' }]}
-          empty={`Chưa nhận được hồ sơ nào trong ${days} ngày gần nhất.`}
-        />
-      </section>
+      <DailyApplications days={days} daily={daily} />
 
       <section className="card mt-6">
         <h2 className="px-5 py-4 font-semibold">

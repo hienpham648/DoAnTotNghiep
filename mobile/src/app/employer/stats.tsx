@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { EmployerOnly } from '../../employer/Guard'
 import { FilledBar } from '../../components/Candidate'
+import DailyChart from '../../components/DailyChart'
 import { Badge, ErrorBox, Loading, Section } from '../../components/ui'
 import { employerApi } from '../../lib/api'
 import { daysLeft, formatDate } from '../../lib/format'
@@ -25,7 +26,6 @@ function Stats() {
   if (stats.error || !stats.data) return <ErrorBox message={stats.error} onRetry={stats.reload} />
   const { totals, days, daily, jobs } = stats.data
   const open = jobs.filter(isOpen)
-  const max = Math.max(1, ...daily.map(d => d.applications))
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
@@ -38,24 +38,7 @@ function Stats() {
       </View>
 
       <Section title={`Hồ sơ nhận được trong ${days} ngày gần nhất`}>
-        {daily.every(d => d.applications === 0) ? (
-          <Text style={styles.muted}>Chưa nhận được hồ sơ nào trong {days} ngày gần nhất.</Text>
-        ) : (
-          <View style={styles.chart}>
-            {daily.map(d => (
-              <View key={d.date} style={styles.col}>
-                <View style={[styles.bar, { height: Math.max(3, (d.applications / max) * 90) }, d.applications === 0 && { backgroundColor: colors.border }]} />
-              </View>
-            ))}
-          </View>
-        )}
-        {daily.length > 0 && !daily.every(d => d.applications === 0) && (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={styles.small}>{formatDate(daily[0].date)}</Text>
-            <Text style={styles.small}>Nhiều nhất {max} hồ sơ/ngày</Text>
-            <Text style={styles.small}>{formatDate(daily[daily.length - 1].date)}</Text>
-          </View>
-        )}
+        <DailyChart days={days} daily={daily} />
       </Section>
 
       <Section title={`Tin đang tuyển (${open.length})`}>
@@ -99,11 +82,7 @@ const styles = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
   statValue: { fontSize: 24, fontWeight: '800', color: colors.text },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-  small: { fontSize: 11, color: colors.textMuted },
   bold: { fontWeight: '700', color: colors.text },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 96 },
-  col: { flex: 1, justifyContent: 'flex-end' },
-  bar: { backgroundColor: colors.brand500, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   job: { gap: 6, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.divider },
   jobTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   numbers: { gap: 2 },
