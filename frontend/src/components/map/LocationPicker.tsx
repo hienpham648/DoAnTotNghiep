@@ -1,7 +1,7 @@
 import { LocateFixed, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet'
-import { getCurrentPosition, roundCoord, searchPlaces, VIETNAM_CENTER, type LatLng, type Place } from '../../lib/geo'
+import { findAddress, getCurrentPosition, roundCoord, searchPlaces, VIETNAM_CENTER, type LatLng, type Place } from '../../lib/geo'
 import { OsmTiles, Recenter, selectedIcon } from './MapParts'
 
 function ClickToPick({ onPick }: { onPick: (p: LatLng) => void }) {
@@ -14,26 +14,82 @@ interface Props {
   onChange: (value: LatLng | null) => void
   /** Gợi ý sẵn trong ô tìm địa chỉ (ví dụ địa chỉ nhà tuyển dụng đã nhập) */
   suggestedQuery?: string
+  /** Địa chỉ đang nhập ở form: có thì bản đồ tự ghim theo địa chỉ này, trừ khi người dùng đã tự chọn vị trí */
+  auto?: { address: string; city: string }
   height?: number
 }
 
 /**
  * Chọn một vị trí: bấm lên bản đồ, kéo ghim, tìm theo địa chỉ, hoặc lấy vị trí hiện tại.
  */
-export default function LocationPicker({ value, onChange, suggestedQuery = '', height = 320 }: Props) {
+export default function LocationPicker({ value, onChange, suggestedQuery = '', auto, height = 320 }: Props) {
   const [query, setQuery] = useState('')
   const [places, setPlaces] = useState<Place[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [flyTo, setFlyTo] = useState<LatLng | null>(value)
 
-  function pick(p: LatLng, fly = false) {
+  const address = auto?.address.trim() ?? ''
+  const city = auto?.city ?? ''
+  const [note, setNote] = useState('')
+  // manual: người dùng đã tự chọn vị trí thì không tự ghim đè. autoPinned: ghim hiện tại do tự tìm
+  const manual = useRef(false)
+  const autoPinned = useRef(false)
+  const seq = useRef(0)
+  // Đang sửa tin đã có ghim mà chưa đổi địa chỉ thì giữ nguyên ghim cũ
+  const initial = useRef(value ? `${address}|${city}` : '')
+
+  async function locate() {
+    const n = ++seq.current
+    setError('')
+    setNote('Đang tìm vị trí theo địa chỉ…')
+    try {
+      const found = await findAddress(address, city)
+      if (n !== seq.current || manual.current) return
+      if (found.best) {
+        place(found.best.position, true)
+        autoPinned.current = true
+        setNote(found.exact ? 'Đã ghim theo địa chỉ.' : 'Đã ghim gần địa chỉ, kéo ghim đỏ nếu chưa đúng chỗ.')
+      } else {
+        if (autoPinned.current) onChange(null)
+        autoPinned.current = false
+        setNote('Chưa tìm thấy địa chỉ này. Chọn một gợi ý bên dưới hoặc bấm lên bản đồ.')
+      }
+      setPlaces(found.others)
+    } catch (e) {
+      if (n === seq.current) { setNote(''); setError((e as Error).message) }
+    }
+  }
+
+  // Ngừng gõ địa chỉ khoảng một giây thì tự tìm và ghim
+  useEffect(() => {
+    if (!auto || manual.current || address.length < 4 || !city || `${address}|${city}` === initial.current) return
+    const t = setTimeout(() => { initial.current = ''; void locate() }, 1000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, city])
+
+  function place(p: LatLng, fly: boolean) {
     const rounded = { lat: roundCoord(p.lat), lng: roundCoord(p.lng) }
     onChange(rounded)
     if (fly) setFlyTo(rounded)
   }
 
+  /** Người dùng tự chọn vị trí (bấm, kéo ghim, chọn gợi ý, vị trí của tôi). */
+  function pick(p: LatLng, fly = false) {
+    manual.current = true
+    autoPinned.current = false
+    setNote('')
+    place(p, fly)
+  }
+
   async function search() {
+    // Không gõ gì ở ô tìm: tìm lại theo địa chỉ làm việc
+    if (!query.trim() && auto && address) {
+      if (!city) return setError('Hãy chọn thành phố trước.')
+      manual.current = false
+      return void locate()
+    }
     const q = (query || suggestedQuery).trim()
     if (!q) return setError('Nhập địa chỉ cần tìm.')
     setError('')
@@ -82,7 +138,8 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', h
         </button>
       </div>
 
-      {places.length > 1 && (
+      {note && <p className="text-sm text-slate-600">{note}</p>}
+      {places.length > (auto ? 0 : 1) && (
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
           {places.map(p => (
             <li key={`${p.position.lat},${p.position.lng}`}>
@@ -119,7 +176,7 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', h
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span>Bấm lên bản đồ hoặc kéo ghim đỏ để chỉnh vị trí cho chính xác.</span>
         {value && (
-          <button type="button" className="inline-flex items-center gap-1 text-slate-600 hover:text-red-600" onClick={() => onChange(null)}>
+          <button type="button" className="inline-flex items-center gap-1 text-slate-600 hover:text-red-600" onClick={() => { manual.current = true; setNote(''); onChange(null) }}>
             <X className="h-3.5 w-3.5" />Bỏ vị trí
           </button>
         )}

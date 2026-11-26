@@ -146,13 +146,14 @@ export function Field({ label, required, error, ...props }: TextInputProps & { l
 }
 
 /** Nút chọn dạng viên thuốc (chọn một hoặc nhiều). */
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function Chip({ label, selected, onPress, disabled }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: colors.brand600, borderColor: colors.brand600 }]}
+      style={[styles.chip, selected && { backgroundColor: colors.brand600, borderColor: colors.brand600 }, disabled && { opacity: 0.35 }]}
     >
       <Text style={[styles.chipText, selected && { color: '#fff' }]}>{label}</Text>
     </Pressable>

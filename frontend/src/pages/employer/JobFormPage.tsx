@@ -257,10 +257,10 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         <fieldset>
           <legend className="label">Vị trí trên bản đồ <span className="font-normal text-slate-500">(khuyến khích)</span></legend>
           <p className="mb-2 text-sm text-slate-500">
-            Ghim chỗ làm để sinh viên ở gần tìm thấy tin qua mục "Việc gần tôi". Bấm "Tìm" để tìm theo địa chỉ đã nhập ở trên.
+            Bản đồ tự ghim theo thành phố và địa chỉ đã nhập ở trên, để sinh viên ở gần tìm thấy tin qua mục "Việc gần tôi". Chưa đúng chỗ thì kéo ghim đỏ.
           </p>
           <Suspense fallback={<Loading text="Đang tải bản đồ…" />}>
-            <LocationPicker value={position} onChange={setPosition} suggestedQuery={address ? `${address}, ${city}` : ''} />
+            <LocationPicker value={position} onChange={setPosition} suggestedQuery={address ? `${address}, ${city}` : ''} auto={{ address, city }} />
           </Suspense>
         </fieldset>
 
@@ -309,12 +309,13 @@ function JobForm({ initial }: { initial?: JobEdit }) {
             <div>
               <label htmlFor="jf-dmin" className="mb-1 block text-xs text-slate-500">Số buổi mỗi tuần</label>
               <div className="flex items-center gap-2">
-                <select id="jf-dmin" className="input w-20" value={daysMin} onChange={e => setDaysMin(Number(e.target.value))} aria-label="Số buổi ít nhất">
+                <select id="jf-dmin" className="input w-20" value={daysMin} onChange={e => { const d = Number(e.target.value); setDaysMin(d); if (daysMax < d) setDaysMax(d) }} aria-label="Số buổi ít nhất">
                   {[1, 2, 3, 4, 5, 6, 7].map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
                 <span className="text-sm text-slate-500">đến</span>
                 <select id="jf-dmax" className="input w-20" value={daysMax} onChange={e => setDaysMax(Number(e.target.value))} aria-label="Số buổi nhiều nhất">
-                  {[1, 2, 3, 4, 5, 6, 7].map(d => <option key={d} value={d}>{d}</option>)}
+                  {/* Nhiều nhất không được nhỏ hơn ít nhất */}
+                  {[1, 2, 3, 4, 5, 6, 7].map(d => <option key={d} value={d} disabled={d < daysMin}>{d}</option>)}
                 </select>
                 <span className="text-sm text-slate-500">buổi</span>
               </div>

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import AuthImage from '../../components/AuthImage'
 import MapWebView from '../../components/MapWebView'
@@ -8,7 +8,7 @@ import { Button, Chip, ErrorBox, Field, Loading, Notice, SelectField, Section } 
 import { EmployerOnly } from '../../employer/Guard'
 import { employerApi, publicApi } from '../../lib/api'
 import { daysLeft, estimateWeekly, formatBytes, formatMoney, formatWeekly, isoToVn, vnToIso } from '../../lib/format'
-import { getCurrentPosition, roundCoord, searchPlaces, type LatLng, type Place } from '../../lib/geo'
+import { findAddress, getCurrentPosition, roundCoord, type LatLng, type Place } from '../../lib/geo'
 import { JOB_STATUS, JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { colors, radius } from '../../lib/theme'
 import type { EmploymentType, FeeRules, JobEdit, JobTier, Pricing, SalaryUnit, Shift } from '../../lib/types'
@@ -133,24 +133,64 @@ function JobForm({ initial }: { initial?: JobEdit }) {
   const imageCount = keptIdx.length + newImages.length
   const imageBytes = imageSizes.reduce((a, b) => a + b, 0)
 
-  async function search() {
-    const q = `${address}, ${city ?? ''}`.trim().replace(/^,\s*/, '')
-    if (!address.trim()) return setPlaceMsg('Hãy nhập địa chỉ làm việc ở trên rồi bấm Tìm.')
+  // manual: người dùng đã tự chọn vị trí thì không tự ghim đè. autoPinned: ghim hiện tại do tự tìm
+  const manual = useRef(false)
+  const autoPinned = useRef(false)
+  const seq = useRef(0)
+  // Đang sửa tin đã có ghim mà chưa đổi địa chỉ thì giữ nguyên ghim cũ
+  const initialAddress = useRef(position ? `${address.trim()}|${city}` : '')
+
+  async function locate() {
+    const n = ++seq.current
     setSearching(true)
     setPlaceMsg('')
     try {
-      const found = await searchPlaces(q)
-      setPlaces(found)
-      if (!found.length) setPlaceMsg('Không tìm thấy địa chỉ này. Hãy chạm trực tiếp lên bản đồ để chọn vị trí.')
+      const found = await findAddress(address, city ?? '')
+      if (n !== seq.current || manual.current) return
+      if (found.best) {
+        setPosition({ lat: roundCoord(found.best.position.lat), lng: roundCoord(found.best.position.lng) })
+        setFocus(found.best.position)
+        autoPinned.current = true
+        setPlaceMsg(found.exact ? 'Đã ghim theo địa chỉ.' : 'Đã ghim gần địa chỉ, chạm lên bản đồ nếu chưa đúng chỗ.')
+      } else {
+        if (autoPinned.current) { setPosition(null); setFocus(null) }
+        autoPinned.current = false
+        setPlaceMsg('Chưa tìm thấy địa chỉ này. Chọn một gợi ý bên dưới hoặc chạm lên bản đồ.')
+      }
+      setPlaces(found.others)
     } catch (e) {
-      setPlaceMsg(msg(e))
+      if (n === seq.current) setPlaceMsg(msg(e))
     } finally {
-      setSearching(false)
+      if (n === seq.current) setSearching(false)
     }
   }
 
-  async function useMyLocation() {
+  // Ngừng gõ địa chỉ khoảng một giây thì tự tìm và ghim
+  useEffect(() => {
+    const key = `${address.trim()}|${city}`
+    if (manual.current || address.trim().length < 4 || !city || key === initialAddress.current) return
+    const t = setTimeout(() => { initialAddress.current = ''; void locate() }, 1000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, city])
+
+  function search() {
+    if (!address.trim() || !city) return setPlaceMsg('Hãy chọn thành phố và nhập địa chỉ làm việc ở trên.')
+    manual.current = false
+    void locate()
+  }
+
+  /** Người dùng tự chọn vị trí (chạm bản đồ, chọn gợi ý, vị trí của tôi, bỏ ghim). */
+  function chooseManually() {
+    manual.current = true
+    autoPinned.current = false
+    seq.current++
+    setSearching(false)
     setPlaceMsg('')
+  }
+
+  async function useMyLocation() {
+    chooseManually()
     try {
       const p = await getCurrentPosition()
       setPosition({ lat: roundCoord(p.lat), lng: roundCoord(p.lng) })
@@ -247,22 +287,22 @@ function JobForm({ initial }: { initial?: JobEdit }) {
         </Section>
 
         <Section title="Vị trí trên bản đồ (khuyến khích)">
-          <Text style={styles.muted}>Ghim chỗ làm để sinh viên ở gần tìm thấy tin qua mục "Quanh bạn". Chạm lên bản đồ để chọn, hoặc bấm "Tìm" theo địa chỉ đã nhập.</Text>
+          <Text style={styles.muted}>Bản đồ tự ghim theo thành phố và địa chỉ đã nhập ở trên, để sinh viên ở gần tìm thấy tin qua mục "Quanh bạn". Chưa đúng chỗ thì chạm lên bản đồ.</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Tìm theo địa chỉ" icon="search" variant="outline" busy={searching} style={{ flex: 1 }} onPress={() => void search()} />
+            <Button label="Tìm theo địa chỉ" icon="search" variant="outline" busy={searching} style={{ flex: 1 }} onPress={search} />
             <Button label="Vị trí của tôi" icon="locate-outline" variant="outline" style={{ flex: 1 }} onPress={() => void useMyLocation()} />
           </View>
           {placeMsg ? <Text style={styles.muted}>{placeMsg}</Text> : null}
           {places.map(p => (
-            <Pressable key={`${p.position.lat},${p.position.lng}`} style={styles.place} onPress={() => { setPosition({ lat: roundCoord(p.position.lat), lng: roundCoord(p.position.lng) }); setFocus(p.position); setPlaces([]) }}>
+            <Pressable key={`${p.position.lat},${p.position.lng}`} style={styles.place} onPress={() => { chooseManually(); setPosition({ lat: roundCoord(p.position.lat), lng: roundCoord(p.position.lng) }); setFocus(p.position); setPlaces([]) }}>
               <Text style={{ fontSize: 14, color: colors.text }}>{p.name}</Text>
             </Pressable>
           ))}
           <View onTouchStart={() => setScrollOn(false)} onTouchEnd={() => setScrollOn(true)} onTouchCancel={() => setScrollOn(true)}>
-            <MapWebView center={position} radiusKm={0.05} jobs={[]} picking focus={focus} height={280} onPick={p => setPosition({ lat: roundCoord(p.lat), lng: roundCoord(p.lng) })} />
+            <MapWebView center={position} radiusKm={0.05} jobs={[]} picking focus={focus} height={280} onPick={p => { chooseManually(); setPosition({ lat: roundCoord(p.lat), lng: roundCoord(p.lng) }) }} />
           </View>
           <Text style={styles.muted}>{position ? `Đã ghim: ${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}` : 'Chưa ghim vị trí.'}</Text>
-          {position && <Button label="Bỏ ghim" variant="outline" onPress={() => { setPosition(null); setFocus(null) }} />}
+          {position && <Button label="Bỏ ghim" variant="outline" onPress={() => { chooseManually(); setPosition(null); setFocus(null) }} />}
         </Section>
 
         <Section title="Mức lương">
@@ -283,10 +323,11 @@ function JobForm({ initial }: { initial?: JobEdit }) {
           </Group>
           {unit === 'hour' && <Field label="Số giờ mỗi ca" required value={hours} onChangeText={v => setHours(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" maxLength={4} placeholder="4" />}
           <Group title="Số buổi ít nhất mỗi tuần">
-            {DAYS.map(d => <Chip key={d} label={String(d)} selected={daysMin === d} onPress={() => setDaysMin(d)} />)}
+            {DAYS.map(d => <Chip key={d} label={String(d)} selected={daysMin === d} onPress={() => { setDaysMin(d); if (daysMax < d) setDaysMax(d) }} />)}
           </Group>
           <Group title="Số buổi nhiều nhất mỗi tuần">
-            {DAYS.map(d => <Chip key={d} label={String(d)} selected={daysMax === d} onPress={() => setDaysMax(d)} />)}
+            {/* Nhiều nhất không được nhỏ hơn ít nhất */}
+            {DAYS.map(d => <Chip key={d} label={String(d)} selected={daysMax === d} disabled={d < daysMin} onPress={() => setDaysMax(d)} />)}
           </Group>
           {weekly && <Text style={styles.muted}>Ước tính thu nhập: <Text style={{ fontWeight: '700', color: colors.brand700 }}>{formatWeekly(weekly.min, weekly.max)}</Text></Text>}
           <Field label="Hạn nộp hồ sơ" required value={deadline} onChangeText={setDeadline} editable={!feeLocked} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="30/12/2026" />

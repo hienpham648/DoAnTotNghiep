@@ -33,6 +33,7 @@ function pin(color,count,size){var t=count>1?'<text x="12" y="13.2" text-anchor=
 return L.divIcon({className:'',iconSize:[size,size],iconAnchor:[size/2,size],popupAnchor:[0,-size],html:'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+color+'" stroke="white" stroke-width="1.2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>'+t+'</svg>'});}
 window.setData=function(d){
  layer.clearLayers();pickMode=!!d.picking;
+ if(pick){map.removeLayer(pick);pick=null;}
  if(d.center){L.circle([d.center.lat,d.center.lng],{radius:d.radiusKm*1000,color:'#1a66cc',weight:1,fillOpacity:.06}).addTo(layer);L.marker([d.center.lat,d.center.lng],{icon:me}).addTo(layer);}
  d.pins.forEach(function(p){L.marker([p.lat,p.lng],{icon:pin(p.color,p.count,p.size),zIndexOffset:p.selected?1000:0}).addTo(layer).bindPopup(p.html);});
  if(d.fitKey&&d.fitKey!==lastFit){lastFit=d.fitKey;var pts=d.pins.map(function(p){return[p.lat,p.lng];});if(d.center)pts.push([d.center.lat,d.center.lng]);

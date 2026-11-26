@@ -32,11 +32,13 @@ export function roundCoord(n: number) {
 export interface Place {
   name: string
   position: LatLng
+  /** Thông tin gốc của kết quả, dùng để so với địa chỉ người dùng gõ */
+  props: PhotonFeature['properties']
 }
 
 interface PhotonFeature {
   geometry: { coordinates: [number, number] }
-  properties: { name?: string; housenumber?: string; street?: string; locality?: string; district?: string; city?: string; state?: string }
+  properties: { type?: string; name?: string; housenumber?: string; street?: string; locality?: string; district?: string; county?: string; city?: string; state?: string }
 }
 
 // Khung bao lãnh thổ Việt Nam (kinh độ, vĩ độ) để chỉ tìm địa chỉ trong nước
@@ -44,10 +46,10 @@ const VIETNAM_BBOX = '102.1,8.4,109.5,23.4'
 
 /**
  * Tìm địa chỉ trong Việt Nam bằng Photon (dữ liệu OpenStreetMap, miễn phí, không cần key), giống bản web.
- * Chỉ gọi khi người dùng bấm "Tìm", không gọi theo từng phím gõ.
+ * Chỉ gọi khi người dùng bấm "Tìm" hoặc đã ngừng gõ địa chỉ, không gọi theo từng phím gõ.
  */
-export async function searchPlaces(query: string): Promise<Place[]> {
-  const params = `q=${encodeURIComponent(query)}&limit=5&bbox=${VIETNAM_BBOX}`
+export async function searchPlaces(query: string, limit = 5): Promise<Place[]> {
+  const params = `q=${encodeURIComponent(query)}&limit=${limit}&bbox=${VIETNAM_BBOX}`
   let res: Response
   try {
     res = await fetch(`https://photon.komoot.io/api/?${params}`)
@@ -62,6 +64,59 @@ export async function searchPlaces(query: string): Promise<Place[]> {
     const name = [p.name, street, p.locality, p.district, p.city ?? p.state].filter(Boolean)
       .filter((v, i, all) => all.indexOf(v) === i)
       .join(', ')
-    return { name, position: { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] } }
+    return { name, position: { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }, props: p }
   })
+}
+
+// ---------------------------------------------------------------- tìm đúng chỗ theo địa chỉ làm việc
+
+/** Chữ thường, bỏ dấu tiếng Việt, bỏ ký tự ngăn cách, để so địa chỉ người gõ với kết quả của bản đồ. */
+const plain = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd')
+  .replace(/[^a-z0-9/]+/g, ' ').trim()
+
+const streetKey = (s?: string) => plain(s).replace(/^(duong|pho)\s+/, '')
+
+/**
+ * Tìm chỗ ứng với địa chỉ "số nhà đường, phường, quận" ở một thành phố. Dữ liệu bản đồ miễn phí hiếm khi có đúng số
+ * nhà, nên chỉ nhận kết quả nằm trên đúng con đường đó, ưu tiên đúng phường / quận rồi đúng (hoặc gần) số nhà.
+ * best: chỗ nên ghim (null nếu không thấy con đường); exact: khớp đúng số nhà; others: các chỗ khác để chọn.
+ */
+export async function findAddress(address: string, city: string): Promise<{ best: Place | null; exact: boolean; others: Place[] }> {
+  const parts = address.split(',').map(p => p.trim()).filter(Boolean)
+  if (!parts.length) return { best: null, exact: false, others: [] }
+  const m = /^(?:số\s+)?(\d+[a-z]?(?:\/\d+[a-z]?)*)\s+(.+)$/i.exec(parts[0])
+  const number = m?.[1].toLowerCase()
+  const streetName = m ? m[2] : parts[0]
+  const street = streetKey(streetName)
+  const areas = parts.slice(1).map(a => plain(a).replace(/^(phuong|quan|xa|huyen)\s+(?=\D)/, ''))
+  const cityName = city.replace(/^(TP\.?|Thành phố)\s*/i, '')
+  const cityKey = plain(cityName)
+  const inCity = (p: Place) => plain([p.props.city, p.props.county, p.props.state].join(' ')).includes(cityKey)
+  const onStreet = (p: Place) => streetKey(p.props.street) === street || (p.props.type === 'street' && streetKey(p.props.name) === street)
+
+  // Hỏi lần lượt từ cụ thể tới rộng, thấy con đường thì dừng
+  const queries = [[...parts, cityName], [streetName, ...parts.slice(1), cityName], [streetName, cityName]]
+    .map(q => q.filter(Boolean).join(', '))
+  const found = new Map<string, Place>()
+  for (const q of new Set(queries)) {
+    // Dịch vụ miễn phí đôi khi từ chối: đã có kết quả từ lần hỏi trước thì dùng tiếp, chưa có gì mới báo lỗi
+    const results = await searchPlaces(q, 10).catch(e => { if (found.size) return []; throw e })
+    for (const p of results) if (inCity(p)) found.set(`${p.position.lat},${p.position.lng}`, p)
+    if ([...found.values()].some(onStreet)) break
+  }
+
+  const score = (p: Place) => {
+    const text = ` ${plain([p.props.name, p.props.locality, p.props.district, p.props.city, p.props.county].join(' '))} `
+    const area = areas.filter(a => a && text.includes(` ${a} `)).length * 2000
+    const house = p.props.housenumber?.toLowerCase()
+    if (number && house === number) return area + 1000
+    const gap = number && house ? Math.abs(parseInt(house, 10) - parseInt(number, 10)) : NaN
+    if (gap <= 20) return area + 200 - gap
+    return area + (p.props.type === 'street' ? 100 : 0)
+  }
+  const matches = [...found.values()].filter(onStreet).sort((a, b) => score(b) - score(a))
+  const best = matches[0] ?? null
+  const pool = best ? matches.slice(1) : [...found.values()]
+  const others = pool.filter((p, i) => p.name !== best?.name && pool.findIndex(o => o.name === p.name) === i).slice(0, 4)
+  return { best, exact: !!best && !!number && best.props.housenumber?.toLowerCase() === number, others }
 }
