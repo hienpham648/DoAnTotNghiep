@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { colors, radius } from '../lib/theme'
+import { colors } from '../lib/theme'
 
 type Day = { date: string; applications: number }
 
@@ -24,7 +24,7 @@ function niceTicks(max: number) {
 }
 
 /**
- * Biểu đồ cột hồ sơ nhận được theo ngày: có trục số, đường lưới, nhãn ngày và các số tóm tắt.
+ * Biểu đồ cột hồ sơ nhận được theo ngày: có trục số, đường lưới và nhãn ngày.
  * Chạm hoặc rê ngón tay trên biểu đồ để xem số liệu từng ngày (cột trên điện thoại hẹp nên chạm ở đâu cũng được).
  */
 export default function DailyChart({ days, daily }: { days: number; daily: Day[] }) {
@@ -33,14 +33,9 @@ export default function DailyChart({ days, daily }: { days: number; daily: Day[]
   const [picked, setPicked] = useState<number | null>(null)
   const [width, setWidth] = useState(0)
 
-  const sum = (list: Day[]) => list.reduce((a, d) => a + d.applications, 0)
-  const total = sum(daily)
-  if (total === 0) return <Text style={styles.muted}>Chưa nhận được hồ sơ nào trong {days} ngày gần nhất.</Text>
+  const max = Math.max(0, ...daily.map(d => d.applications))
+  if (max === 0) return <Text style={styles.muted}>Chưa nhận được hồ sơ nào trong {days} ngày gần nhất.</Text>
 
-  const week = sum(daily.slice(-7))
-  const diff = week - sum(daily.slice(-14, -7))
-  const max = Math.max(...daily.map(d => d.applications))
-  const best = daily.reduce((at, d, i) => (d.applications === max ? i : at), 0)
   const ticks = niceTicks(max)
   const top = ticks[ticks.length - 1]
   const active = Math.min(picked ?? latest, daily.length - 1)
@@ -55,14 +50,6 @@ export default function DailyChart({ days, daily }: { days: number; daily: Day[]
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Figure label={`${days} ngày`} value={total} />
-        <Figure label="7 ngày qua" value={week}
-          note={diff === 0 ? 'không đổi' : `${diff > 0 ? 'tăng' : 'giảm'} ${Math.abs(diff)}`}
-          tone={diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textMuted} />
-        <Figure label="Cao nhất" value={max} note={dayParts(daily[best].date).short} tone={colors.textMuted} />
-      </View>
-
       <View style={styles.picked}>
         <Text style={styles.muted}>{parts.weekday}, {parts.full}</Text>
         <Text style={styles.pickedValue}>{day.applications} hồ sơ</Text>
@@ -113,21 +100,8 @@ export default function DailyChart({ days, daily }: { days: number; daily: Day[]
   )
 }
 
-function Figure({ label, value, note, tone }: { label: string; value: number; note?: string; tone?: string }) {
-  return (
-    <View style={styles.figure}>
-      <Text style={styles.figureLabel}>{label}</Text>
-      <Text style={styles.figureValue}>{value}</Text>
-      {note ? <Text style={{ fontSize: 11, color: tone }}>{note}</Text> : null}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-  figure: { flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, padding: 10 },
-  figureLabel: { fontSize: 11, color: colors.textMuted },
-  figureValue: { fontSize: 20, fontWeight: '800', color: colors.text },
   picked: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   pickedValue: { fontSize: 14, fontWeight: '800', color: colors.text },
   axis: { fontSize: 11, lineHeight: 14, color: colors.textMuted },
