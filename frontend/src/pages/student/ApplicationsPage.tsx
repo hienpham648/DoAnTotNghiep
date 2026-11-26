@@ -183,7 +183,7 @@ export default function ApplicationsPage() {
     <>
       <PageHeader title="Việc đã ứng tuyển" description="Theo dõi trạng thái các hồ sơ bạn đã gửi." />
 
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {TABS.map(t => {
           const count = mine.filter(a => inTab(a, t.value)).length
           return (

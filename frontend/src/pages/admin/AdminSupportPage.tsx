@@ -5,6 +5,7 @@ import ChatThread, { shortTime } from '../../components/ChatThread'
 import { Avatar, Badge, EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { refreshUnread } from '../../lib/chat'
 import { adminSupportApi } from '../../lib/endpoints'
+import { isDeletedEmail } from '../../lib/format'
 import { CHAT_SOCKET, useLiveReload } from '../../lib/realtime'
 import { ROLE_LABEL } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
@@ -56,7 +57,7 @@ function ThreadList({ items, activeId }: { items: SupportThread[]; activeId?: nu
 
 function Thread({ thread, onChanged }: { thread: SupportThread; onChanged: () => void }) {
   // Tài khoản đã xóa mang địa chỉ giả đuôi .invalid: không hiện địa chỉ này và không còn nút khóa / mở khóa
-  const deleted = thread.email.endsWith('@viecsv.invalid')
+  const deleted = isDeletedEmail(thread.email)
   const header = (
     <div className="space-y-3">
       <div className="flex items-start gap-3">

@@ -50,7 +50,10 @@ const ICONS: Record<string, { icon: LucideIcon; cls: string }> = {
   dispute_resolved: { icon: Info, cls: 'text-slate-500' },
 }
 
-/** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước", quá 7 ngày thì ghi ngày */
+// Thông báo về tin tuyển dụng mở đúng mục chứa tin đó ở trang Tin tuyển dụng (mặc định trang mở "Đang tuyển")
+const JOB_TAB: Record<string, string> = { job_awaiting_payment: 'awaiting_payment', job_rejected: 'rejected', job_removed: 'closed' }
+
+/** "vừa xong","5 phút trước", "3 giờ trước", "2 ngày trước", quá 7 ngày thì ghi ngày */
 function timeAgo(iso: string) {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
   if (minutes < 1) return 'vừa xong'
@@ -128,7 +131,9 @@ export default function NotificationBell() {
 
   function go(n: AppNotification) {
     setOpen(false)
-    if (n.link) navigate(n.link)
+    if (!n.link) return
+    const tab = n.link === '/employer/jobs' ? JOB_TAB[n.type] : undefined
+    navigate(tab ? `${n.link}?tab=${tab}` : n.link)
   }
 
   return (

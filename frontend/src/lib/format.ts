@@ -39,6 +39,9 @@ export function formatDate(value: string) {
   return new Date(value).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+/** Tài khoản đã xóa mang địa chỉ giả đuôi @viecsv.invalid: không hiện địa chỉ này cho người dùng. */
+export const isDeletedEmail = (email: string | null | undefined) => !!email?.endsWith('@viecsv.invalid')
+
 export function daysLeft(date: string) {
   const end = new Date(date + 'T23:59:59')
   return Math.ceil((end.getTime() - Date.now()) / 86_400_000)

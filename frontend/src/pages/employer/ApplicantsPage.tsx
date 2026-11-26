@@ -6,7 +6,7 @@ import { StudentRating } from '../../components/Stars'
 import { Avatar, Badge, Chip, EmptyState, Loading, Notice, PageHeader, KindBadge, educationLine } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
-import { formatDate } from '../../lib/format'
+import { formatDate, isDeletedEmail } from '../../lib/format'
 import { applicationLabel } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
@@ -116,7 +116,7 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
       {/* Hồ sơ của sinh viên */}
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
         {app.phone && <span className="inline-flex items-center gap-1.5"><Phone className="h-4 w-4 text-slate-400" />{app.phone}</span>}
-        {app.email && <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 text-slate-400" />{app.email}</span>}
+        {app.email && <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 text-slate-400" />{isDeletedEmail(app.email) ? 'Email đã bị ẩn' : app.email}</span>}
         {app.city && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-slate-400" />{app.city}</span>}
         {app.dateOfBirth && <span className="inline-flex items-center gap-1.5"><Cake className="h-4 w-4 text-slate-400" />{formatDate(app.dateOfBirth)}</span>}
       </div>
@@ -130,7 +130,8 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
 
       {/* CV gửi kèm lúc nộp */}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-sm">
-        {app.cvFileName ? (
+        {/* Xóa tài khoản thì file CV đã xóa theo */}
+        {app.cvFileName && !isDeletedEmail(app.email) ? (
           <button
             type="button"
             className="btn btn-outline btn-sm"
@@ -151,7 +152,8 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
         <p className="mt-3 text-sm text-slate-600"><span className="font-medium">Đã phản hồi:</span> {app.feedback}</p>
       )}
       {/* Nhận (chốt) ứng viên rồi mới nhắn tin trước được; sinh viên nhắn trước thì trả lời ở mục Tin nhắn */}
-      {app.status === 'accepted' && (
+      {/* Tài khoản đã xóa thì không còn ai để nhắn tin, đánh giá */}
+      {app.status === 'accepted' && !isDeletedEmail(app.email) && (
         <div className="mt-3 flex flex-wrap gap-2">
           <ChatButton applicationId={app.id} label="Nhắn tin cho ứng viên" className="btn btn-primary btn-sm" />
           <Link to="/employer/reviews" className="btn btn-outline btn-sm">Xác nhận làm xong, đánh giá</Link>
@@ -246,7 +248,7 @@ export default function ApplicantsPage() {
     <>
       <PageHeader title={job.title} description={`${applicants.length} ứng viên · đã nhận ${accepted}/${job.slots}`} />
       {full && <div className="mb-4"><Notice tone="amber">Tin đã nhận đủ người. Bạn có thể đóng tin để không nhận thêm hồ sơ.</Notice></div>}
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {STATUS_TABS.map(t => (
           <button key={t.value} type="button" onClick={() => setTab(t.value)}
             className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${

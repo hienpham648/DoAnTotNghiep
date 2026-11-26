@@ -55,7 +55,7 @@ function TodoList({ dash, jobs }: { dash: Dashboard; jobs: EmployerStats['jobs']
   ))
   if (dash.pendingJobs > 0) {
     items.push(
-      <Todo key="pending" icon={Clock} tone="slate" to="/employer/jobs">
+      <Todo key="pending" icon={Clock} tone="slate" to="/employer/jobs?tab=pending">
         <b>{dash.pendingJobs} tin</b> đang chờ quản trị viên duyệt
       </Todo>,
     )

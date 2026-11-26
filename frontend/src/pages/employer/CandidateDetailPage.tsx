@@ -5,7 +5,7 @@ import { StudentRating } from '../../components/Stars'
 import { Avatar, Chip, EmptyState, Loading, Notice, KindBadge, educationLine } from '../../components/ui'
 import { errorCode, errorMessage } from '../../lib/api'
 import { employerApi } from '../../lib/endpoints'
-import { formatDate } from '../../lib/format'
+import { formatDate, isDeletedEmail } from '../../lib/format'
 import { SHIFT_LABEL } from '../../lib/labels'
 import { openPdf } from '../../lib/openPdf'
 import { useApi } from '../../lib/useApi'
@@ -124,7 +124,9 @@ export default function CandidateDetailPage() {
 
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
             {c.phone && <a href={`tel:${c.phone}`} className="inline-flex items-center gap-1.5 hover:text-brand-700"><Phone className="h-4 w-4 text-slate-400" />{c.phone}</a>}
-            {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-brand-700"><Mail className="h-4 w-4 shrink-0 text-slate-400" />{c.email}</a>}
+            {isDeletedEmail(c.email)
+              ? <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 shrink-0 text-slate-400" />Email đã bị ẩn</span>
+              : c.email && <a href={`mailto:${c.email}`} className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-brand-700"><Mail className="h-4 w-4 shrink-0 text-slate-400" />{c.email}</a>}
             {c.city && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-slate-400" />{c.city}</span>}
             {c.dateOfBirth && <span className="inline-flex items-center gap-1.5"><Cake className="h-4 w-4 text-slate-400" />{formatDate(c.dateOfBirth)}</span>}
           </div>

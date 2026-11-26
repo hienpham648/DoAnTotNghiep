@@ -133,7 +133,7 @@ export default function AdminReviewsPage() {
   return (
     <>
       <PageHeader title="Đánh giá bị báo cáo" />
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {TABS.map(t => (
           <button
             key={t.state}

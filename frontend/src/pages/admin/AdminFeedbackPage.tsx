@@ -124,7 +124,7 @@ export default function AdminFeedbackPage() {
         title="Góp ý của nhà tuyển dụng"
         description="Đề xuất ngành nghề, địa điểm mới và góp ý về hệ thống. Tiếp nhận một đề xuất thì ngành nghề hoặc địa điểm đó được thêm vào danh mục ngay."
       />
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {TABS.map(t => (
           <button
             key={t}

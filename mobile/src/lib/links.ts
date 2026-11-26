@@ -21,7 +21,10 @@ export function appPathFor(link: string | null | undefined): string | null {
     if (/\/stats/.test(link)) return '/employer/stats'
     if (/\/feedback/.test(link)) return '/employer/feedback'
     if (/\/candidates/.test(link)) return '/mine'
-    if (/\/jobs/.test(link)) return '/near'
+    if (/\/jobs/.test(link)) {
+      const tab = /[?&]tab=(\w+)/.exec(link)
+      return tab ? `/near?tab=${tab[1]}` : '/near'
+    }
     return '/'
   }
   let m = /^\/jobs\/(\d+)/.exec(link)
@@ -41,8 +44,12 @@ export function appPathFor(link: string | null | undefined): string | null {
   return null
 }
 
-/** Mở đúng màn hình trong app từ đường dẫn của web. */
-export function openLink(link: string | null) {
-  const path = appPathFor(link)
+// Thông báo về tin tuyển dụng mở đúng mục chứa tin đó (màn Tin tuyển dụng mặc định mở "Đang tuyển")
+const JOB_TAB: Record<string, string> = { job_awaiting_payment: 'awaiting_payment', job_rejected: 'rejected', job_removed: 'closed' }
+
+/** Mở đúng màn hình trong app từ đường dẫn của web (kèm loại thông báo nếu bấm từ thông báo). */
+export function openLink(link: string | null, type?: string) {
+  const tab = link === '/employer/jobs' && type ? JOB_TAB[type] : undefined
+  const path = appPathFor(tab ? `${link}?tab=${tab}` : link)
   if (path) router.push(path as never)
 }

@@ -6,7 +6,7 @@ import { InfoLine, KindBadge } from '../../../components/Candidate'
 import { Badge, Button, Chip, ErrorBox, Field, Loading, Notice } from '../../../components/ui'
 import { chatApi, employerApi } from '../../../lib/api'
 import { downloadAndShare } from '../../../lib/files'
-import { formatDate } from '../../../lib/format'
+import { formatDate, isDeletedEmail } from '../../../lib/format'
 import { educationLine, employerApplicationLabel } from '../../../lib/labels'
 import { colors, radius } from '../../../lib/theme'
 import type { Applicant, ApplicationStage, Job } from '../../../lib/types'
@@ -143,7 +143,7 @@ function Row({ app, job, full, onChanged }: { app: Applicant; job: Job; full: bo
 
       <View style={{ gap: 4, marginTop: 10 }}>
         {app.phone ? <InfoLine icon="call-outline">{app.phone}</InfoLine> : null}
-        {app.email ? <InfoLine icon="mail-outline">{app.email}</InfoLine> : null}
+        {app.email ? <InfoLine icon="mail-outline">{isDeletedEmail(app.email) ? 'Email đã bị ẩn' : app.email}</InfoLine> : null}
         {app.city ? <InfoLine icon="location-outline">{app.city}</InfoLine> : null}
         {app.dateOfBirth ? <InfoLine icon="gift-outline">{formatDate(app.dateOfBirth)}</InfoLine> : null}
       </View>
@@ -153,13 +153,14 @@ function Row({ app, job, full, onChanged }: { app: Applicant; job: Job; full: bo
       )}
 
       <View style={styles.cvRow}>
-        {app.cvFileName ? <Button label="Xem CV" icon="document-text-outline" variant="outline" onPress={() => void openCv()} /> : <Badge tone="slate">Không có CV</Badge>}
+        {app.cvFileName && !isDeletedEmail(app.email) ? <Button label="Xem CV" icon="document-text-outline" variant="outline" onPress={() => void openCv()} /> : <Badge tone="slate">Không có CV</Badge>}
         <Text style={styles.muted}>Ứng tuyển {formatDate(app.appliedAt)}</Text>
       </View>
       {app.message ? <Text style={styles.quote}>"{app.message}"</Text> : null}
       {app.feedback && app.status !== 'pending' ? <Text style={styles.body}><Text style={{ fontWeight: '700' }}>Đã phản hồi: </Text>{app.feedback}</Text> : null}
 
-      {app.status === 'accepted' && (
+      {/* Tài khoản đã xóa thì không còn ai để nhắn tin, đánh giá */}
+      {app.status === 'accepted' && !isDeletedEmail(app.email) && (
         <View style={styles.actions}>
           <Button label="Nhắn tin" icon="chatbubble-ellipses-outline" style={{ flex: 1 }} onPress={() => void chat()} />
           <Button label="Xác nhận làm xong, đánh giá" variant="outline" style={{ flex: 1 }} onPress={() => router.push('/reviews')} />

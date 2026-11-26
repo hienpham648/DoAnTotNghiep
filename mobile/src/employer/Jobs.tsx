@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { router } from 'expo-router'
-import { useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FilledBar } from '../components/Candidate'
 import PaymentSheet from '../components/PaymentSheet'
@@ -33,14 +33,25 @@ const TABS: { value: View_ | 'all'; label: string }[] = [
 export default function EmployerJobs() {
   const jobs = useApi(() => employerApi.jobs(), [])
   useReloadOnFocus(jobs.reload)
-  const [tab, setTab] = useState<View_ | 'all'>('all')
+  // Mặc định mở "Đang tuyển". Bấm từ thông báo thì có ?tab=<trạng thái>, dùng xong xóa đi để lần sau bấm lại vẫn nhận
+  const [tab, setTab] = useState<View_ | 'all'>('approved')
+  const { tab: wanted } = useLocalSearchParams<{ tab?: string }>()
+  useEffect(() => {
+    const asked = TABS.find(t => t.value === wanted)?.value
+    if (!asked) return
+    setTab(asked)
+    router.setParams({ tab: undefined })
+  }, [wanted])
   const [paying, setPaying] = useState<number | null>(null)
   const [actionError, setActionError] = useState('')
 
   if (jobs.loading && !jobs.data) return <Loading />
   if (jobs.error && !jobs.data) return <ErrorBox message={jobs.error} onRetry={jobs.reload} />
   const list = jobs.data ?? []
-  const shown = tab === 'all' ? list : list.filter(m => viewOf(m.job) === tab)
+  const countOf = (value: View_ | 'all') => (value === 'all' ? list.length : list.filter(m => viewOf(m.job) === value).length)
+  // Mục đang chọn không còn tin nào (mục đó bị ẩn) thì về "Đang tuyển"
+  const current = tab !== 'all' && countOf(tab) === 0 ? 'approved' : tab
+  const shown = current === 'all' ? list : list.filter(m => viewOf(m.job) === current)
 
   function confirmClose(job: Job) {
     const label = job.status === 'awaiting_payment' ? 'Hủy tin' : 'Đóng tin'
@@ -67,9 +78,10 @@ export default function EmployerJobs() {
         <View style={{ height: 60 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
           {TABS.map(t => {
-            const count = t.value === 'all' ? list.length : list.filter(m => viewOf(m.job) === t.value).length
-            if (t.value !== 'all' && count === 0) return null
-            return <Chip key={t.value} label={`${t.label} (${count})`} selected={tab === t.value} onPress={() => setTab(t.value)} />
+            const count = countOf(t.value)
+            // "Đang tuyển" và "Tất cả" luôn hiện, mục khác chỉ hiện khi có tin
+            if (t.value !== 'all' && t.value !== 'approved' && count === 0) return null
+            return <Chip key={t.value} label={`${t.label} (${count})`} selected={current === t.value} onPress={() => setTab(t.value)} />
           })}
           </ScrollView>
         </View>
@@ -80,7 +92,7 @@ export default function EmployerJobs() {
         keyExtractor={m => String(m.job.id)}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void jobs.reload()} colors={[colors.brand600]} />}
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
-        ListEmptyComponent={<Text style={styles.empty}>{list.length ? 'Không có tin nào.' : 'Bạn chưa đăng tin nào. Bấm "Đăng tin mới" để bắt đầu.'}</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{list.length ? (current === 'approved' ? 'Không có tin nào đang tuyển.' : 'Không có tin nào.') :'Bạn chưa đăng tin nào. Bấm "Đăng tin mới" để bắt đầu.'}</Text>}
         renderItem={({ item }) => <JobRow item={item} onPay={() => setPaying(item.job.id)} onClose={() => confirmClose(item.job)} />}
       />
       {paying != null && <PaymentSheet jobId={paying} onClose={() => { setPaying(null); void jobs.reload() }} onPaid={() => void jobs.reload()} />}

@@ -171,18 +171,26 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
 
 export default function EmployerJobsPage() {
   const jobs = useApi(() => employerApi.jobs(), [])
-  const [tab, setTab] = useState<View | 'all'>('all')
-  const list = jobs.data ?? []
-  const shown = tab === 'all' ? list : list.filter(m => viewOf(m.job) === tab)
-  const paged = usePaged(shown, 10, tab)
   const location = useLocation()
   const justCreated = (location.state as { created?: boolean } | null)?.created
   const justUpdated = (location.state as { updated?: boolean } | null)?.updated
+  const [params, setParams] = useSearchParams()
+  // Đường dẫn có ?tab=<trạng thái> (bấm từ thông báo, việc cần làm) thì mở đúng mục đó
+  const asked = TABS.find(t => t.value === params.get('tab'))?.value
+  // Mặc định mở "Đang tuyển". Vừa gửi hoặc sửa tin thì mở "Chờ duyệt" để thấy ngay tin đó
+  const [tab, setTab] = useState<View | 'all'>(() => asked ?? (justCreated || justUpdated ? 'pending' : 'approved'))
+  // Đang ở sẵn trang này mà bấm thông báo khác thì cũng chuyển mục theo
+  useEffect(() => { if (asked) setTab(asked) }, [asked, location.key])
+  const list = jobs.data ?? []
+  const countOf = (value: View | 'all') => (value === 'all' ? list.length : list.filter(m => viewOf(m.job) === value).length)
+  // Mục đang chọn không còn tin nào (mục đó bị ẩn) thì về "Đang tuyển"
+  const current = tab !== 'all' && countOf(tab) === 0 ? 'approved' : tab
+  const shown = current === 'all' ? list : list.filter(m => viewOf(m.job) === current)
+  const paged = usePaged(shown, 10, current)
   const [actionError, setActionError] = useState('')
   // Tin đang mở hộp thoại thanh toán
   const [payingJobId, setPayingJobId] = useState<number | null>(null)
   // Quay lại từ trang của cổng thanh toán: đường dẫn có ?payment=<mã giao dịch>
-  const [params, setParams] = useSearchParams()
   const returnedPaymentId = Number(params.get('payment')) || null
 
   async function close(id: number) {
@@ -224,17 +232,18 @@ export default function EmployerJobsPage() {
         <EmptyState title="Bạn chưa đăng tin nào" action={<Link to="/employer/jobs/new" className="btn btn-primary">Đăng tin đầu tiên</Link>} />
       ) : (
         <>
-          <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+          <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
             {TABS.map(t => {
-              const count = t.value === 'all' ? list.length : list.filter(m => viewOf(m.job) === t.value).length
-              if (t.value !== 'all' && count === 0) return null
+              const count = countOf(t.value)
+              // "Đang tuyển" và "Tất cả" luôn hiện, mục khác chỉ hiện khi có tin
+              if (t.value !== 'all' && t.value !== 'approved' && count === 0) return null
               return (
                 <button
                   key={t.value}
                   type="button"
                   onClick={() => setTab(t.value)}
                   className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${
-                    tab === t.value ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+                    current === t.value ?'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   {t.label} <span className="tabular-nums text-slate-400">({count})</span>
@@ -243,7 +252,7 @@ export default function EmployerJobsPage() {
             })}
           </div>
           {shown.length === 0 ? (
-            <EmptyState title="Không có tin nào" />
+            <EmptyState title={current === 'approved' ? 'Không có tin nào đang tuyển' : 'Không có tin nào'} />
           ) : (
             <ul className="card divide-y divide-slate-100">
               {paged.shown.map(item => (

@@ -59,7 +59,7 @@ function List() {
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void list.reload()} colors={[colors.brand600]} />}
       ListEmptyComponent={<Text style={styles.empty}>Chưa có thông báo nào.</Text>}
       renderItem={({ item }) => (
-        <Pressable style={[styles.row, !item.read && { backgroundColor: colors.brand50 }]} onPress={() => openLink(item.link)}>
+        <Pressable style={[styles.row, !item.read && { backgroundColor: colors.brand50 }]} onPress={() => openLink(item.link, item.type)}>
           <Ionicons name="notifications-outline" size={22} color={colors.brand600} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[styles.title, !item.read && { fontWeight: '800' }]}>{item.title}</Text>

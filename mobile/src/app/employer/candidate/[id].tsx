@@ -6,7 +6,7 @@ import { InfoLine, KindBadge } from '../../../components/Candidate'
 import { Badge, Button, ErrorBox, Loading, Notice, SelectField, Section } from '../../../components/ui'
 import { ApiError, employerApi } from '../../../lib/api'
 import { downloadAndShare } from '../../../lib/files'
-import { formatDate } from '../../../lib/format'
+import { formatDate, isDeletedEmail } from '../../../lib/format'
 import { educationLine, SHIFT_LABEL } from '../../../lib/labels'
 import { colors } from '../../../lib/theme'
 import type { CandidateDetail } from '../../../lib/types'
@@ -64,7 +64,7 @@ function Candidate() {
         </View>
         <View style={{ gap: 5, marginTop: 14 }}>
           {c.phone ? <InfoLine icon="call-outline">{c.phone}</InfoLine> : null}
-          {c.email ? <InfoLine icon="mail-outline">{c.email}</InfoLine> : null}
+          {c.email ? <InfoLine icon="mail-outline">{isDeletedEmail(c.email) ? 'Email đã bị ẩn' : c.email}</InfoLine> : null}
           {c.city ? <InfoLine icon="location-outline">{c.city}</InfoLine> : null}
           {c.dateOfBirth ? <InfoLine icon="gift-outline">{formatDate(c.dateOfBirth)}</InfoLine> : null}
         </View>

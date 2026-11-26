@@ -29,7 +29,7 @@ export default function AdminServiceRatingsPage() {
         note: `${s.count} đánh giá${s.low ? `, ${s.low} thấp` : ''}`,
       }))} />
 
-      <div className="mt-6 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mt-6 mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {[{ value: '' as const, label: 'Tất cả' }, ...summary.map(s => ({ value: s.service, label: s.label }))].map(t => (
           <button key={t.value} type="button" onClick={() => setService(t.value)}
             className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${

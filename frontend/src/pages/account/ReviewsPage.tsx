@@ -354,7 +354,7 @@ export default function ReviewsPage() {
     <>
       <PageHeader title="Đánh giá" />
 
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {tabs.map(t => (
           <button key={t.value} type="button" onClick={() => setTab(t.value)}
             className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${

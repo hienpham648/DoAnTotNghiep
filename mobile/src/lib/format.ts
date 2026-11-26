@@ -24,6 +24,9 @@ export function formatDate(value: string) {
   return `${d}/${m}/${y}`
 }
 
+/** Tài khoản đã xóa mang địa chỉ giả đuôi @viecsv.invalid: không hiện địa chỉ này cho người dùng. */
+export const isDeletedEmail = (email: string | null | undefined) => !!email?.endsWith('@viecsv.invalid')
+
 export function deadlineText(date: string) {
   const end = new Date(date + 'T23:59:59')
   const left = Math.ceil((end.getTime() - Date.now()) / 86_400_000)

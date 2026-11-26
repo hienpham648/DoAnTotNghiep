@@ -167,7 +167,7 @@ export default function AdminJobsPage() {
   return (
     <>
       <PageHeader title="Kiểm duyệt tin tuyển dụng" description="Tin được duyệt sẽ chờ nhà tuyển dụng thanh toán phí đăng tin rồi mới hiển thị. Tin thường đầu tiên của mỗi tài khoản được miễn phí." />
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {TABS.map(t => (
           <button
             key={t}
