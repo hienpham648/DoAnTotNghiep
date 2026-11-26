@@ -40,17 +40,18 @@ export function JobImages({ jobId, count, size = 'md', onRemove, hidden = [] }: 
   const shown = urls.map((url, i) => ({ url, i })).filter(x => !hidden.includes(x.i))
   if (shown.length === 0) return null
   const loaded = shown.map(x => x.url).filter((u): u is string => u != null)
-  const box = size === 'sm' ? 'h-20 w-20' : 'h-28 w-40'
+  // Ô ảnh nhỏ cao cố định, rộng theo tỉ lệ của ảnh nên hiện đủ cả ảnh, không cắt mất phần nào
+  const height = size === 'sm' ? 'h-20' : 'h-40'
   return (
     <div className="flex flex-wrap gap-2">
       {shown.map(({ url, i }) => (
-        <div key={i} className={`relative overflow-hidden border border-slate-200 bg-white ${box}`}>
+        <div key={i} className={`relative flex max-w-full min-w-16 justify-center overflow-hidden border border-slate-200 bg-white ${height}`}>
           {url ? (
-            <button type="button" onClick={() => setOpen(loaded.indexOf(url))} className="block h-full w-full hover:opacity-90" title="Bấm để phóng to">
-              <img src={url} alt={`Ảnh ${i + 1} của tin`} className="h-full w-full object-cover" />
+            <button type="button" onClick={() => setOpen(loaded.indexOf(url))} className="block h-full max-w-full hover:opacity-90" title="Bấm để phóng to">
+              <img src={url} alt={`Ảnh ${i + 1} của tin`} className="h-full w-auto max-w-full object-contain" />
             </button>
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">Đang tải…</div>
+            <div className={`flex h-full items-center justify-center text-xs text-slate-400 ${size === 'sm' ? 'w-20' : 'w-40'}`}>Đang tải…</div>
           )}
           {onRemove && (
             <button type="button" onClick={() => onRemove(i)} className="absolute top-1 right-1 bg-slate-900/70 p-0.5 text-[#fff] hover:bg-slate-900">

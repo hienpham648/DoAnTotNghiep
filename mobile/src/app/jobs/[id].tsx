@@ -160,7 +160,7 @@ export default function JobDetailScreen() {
         {data.imageCount > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {Array.from({ length: data.imageCount }, (_, i) => (
-              <Image key={i} source={{ uri: `${API_BASE}${publicApi.jobImagePath(job.id, i)}` }} style={styles.photo} resizeMode="cover" />
+              <Image key={i} source={{ uri: `${API_BASE}${publicApi.jobImagePath(job.id, i)}` }} style={styles.photo} resizeMode="contain" />
             ))}
           </ScrollView>
         )}
