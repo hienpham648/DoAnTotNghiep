@@ -117,11 +117,13 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
   const s = view === 'expired' ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
   const isPublic = job.status === 'approved' || job.status === 'closed'
   const pct = Math.min(100, Math.round((accepted / Math.max(1, job.slots)) * 100))
-  const dim = view === 'expired' || view === 'closed'
+  // Tin hết hạn, đã đóng thì làm mờ từng phần, không làm mờ cả dòng: làm mờ cả dòng thì hộp thao tác (⋯) bị dòng
+  // bên dưới đè lên, bấm không ăn
+  const fade = view === 'expired' || view === 'closed' ? 'opacity-75' : ''
 
   return (
-    <li className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:px-5 ${dim ? 'opacity-75' : ''}`}>
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:px-5">
+      <div className={`min-w-0 flex-1 ${fade}`}>
         <div className="flex flex-wrap items-center gap-2">
           {isPublic
             ? <Link to={`/jobs/${job.id}`} className="font-semibold text-slate-900 hover:text-brand-700">{job.title}</Link>
@@ -144,7 +146,7 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
       </div>
 
       {/* Tiến độ tuyển: đã nhận / cần tuyển */}
-      <div className="w-full sm:w-36">
+      <div className={`w-full sm:w-36 ${fade}`}>
         <div className="flex items-baseline justify-between text-xs text-slate-500">
           <span>Đã nhận</span>
           <span className="tabular-nums"><b className="text-slate-800">{accepted}</b>/{job.slots}</span>
@@ -158,7 +160,7 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
         {job.status === 'awaiting_payment' ? (
           <button type="button" className="btn btn-primary btn-sm" onClick={onPay}>Thanh toán</button>
         ) : (
-          <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-outline btn-sm whitespace-nowrap">
+          <Link to={`/employer/jobs/${job.id}/applicants`} className={`btn btn-outline btn-sm whitespace-nowrap ${fade}`}>
             <Users className="h-4 w-4" />Ứng viên
             <span className="bg-slate-100 px-1.5 text-xs tabular-nums text-slate-600">{applicants}</span>
           </Link>
