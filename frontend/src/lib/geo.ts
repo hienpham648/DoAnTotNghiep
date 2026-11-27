@@ -49,9 +49,11 @@ const VIETNAM_BBOX = '102.1,8.4,109.5,23.4'
  * Dùng Photon thay cho Nominatim vì một số mạng ở Việt Nam chặn tên miền openstreetmap.org.
  * Dịch vụ miễn phí nên chỉ gọi khi người dùng bấm "Tìm" hoặc đã ngừng gõ địa chỉ, không gọi theo từng phím gõ.
  */
-export async function searchPlaces(query: string, limit = 5): Promise<Place[]> {
+export async function searchPlaces(query: string, limit = 5, near?: LatLng): Promise<Place[]> {
   const url = new URL('https://photon.komoot.io/api/')
-  url.search = new URLSearchParams({ q: query, limit: String(limit), bbox: VIETNAM_BBOX }).toString()
+  url.search = new URLSearchParams({ q: query, limit: String(limit), bbox: VIETNAM_BBOX,
+    // near: ưu tiên kết quả quanh điểm này
+    ...(near ? { lat: String(near.lat), lon: String(near.lng) } : {}) }).toString()
   let res: Response
   try {
     res = await fetch(url)
@@ -125,6 +127,43 @@ function readAddress(address: string, cityKey: string) {
   return { first, number, alley, streetName, rest: parts.slice(1) }
 }
 
+// Quận, huyện cũ của TP. Hồ Chí Minh: sau sáp nhập bản đồ không còn các tên này nên nhớ sẵn điểm giữa [vĩ độ, kinh độ,
+// bán kính chấp nhận tính bằng km] để chọn đúng đoạn đường người dùng muốn nói
+const OLD_DISTRICTS: Record<string, [number, number, number]> = {
+  'quan 1': [10.7757, 106.7004, 4], 'quan 2': [10.7873, 106.7498, 7], 'quan 3': [10.7843, 106.6844, 4],
+  'quan 4': [10.7578, 106.7013, 3], 'quan 5': [10.754, 106.6634, 4], 'quan 6': [10.748, 106.6352, 4],
+  'quan 7': [10.734, 106.7216, 6], 'quan 8': [10.7241, 106.6286, 7], 'quan 9': [10.8428, 106.8287, 10],
+  'quan 10': [10.7746, 106.6679, 4], 'quan 11': [10.7629, 106.6501, 4], 'quan 12': [10.8671, 106.6413, 7],
+  'binh thanh': [10.8106, 106.7091, 5], 'go vap': [10.8387, 106.6653, 5], 'phu nhuan': [10.7992, 106.6803, 3],
+  'tan binh': [10.8015, 106.6526, 5], 'tan phu': [10.7901, 106.6282, 5], 'binh tan': [10.7653, 106.6039, 7],
+  'thu duc': [10.8494, 106.7537, 11], 'binh chanh': [10.6874, 106.5939, 15], 'hoc mon': [10.8864, 106.5923, 10],
+  'cu chi': [10.9734, 106.4933, 18], 'nha be': [10.695, 106.735, 10], 'can gio': [10.4111, 106.9547, 25],
+}
+
+const kmBetween = (a: LatLng, b: LatLng) => {
+  const dLat = (a.lat - b.lat) * 111
+  const dLng = (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180)
+  return Math.sqrt(dLat * dLat + dLng * dLng)
+}
+
+/**
+ * Điểm mốc của khu vực người dùng ghi: tên quận cũ, hoặc một con đường lớn ghi kèm ("đường số 20, Dương Quảng Hàm").
+ * Trả về cả bán kính quanh mốc được coi là đúng khu vực.
+ */
+async function findAnchor(rest: string[], cityKey: string, cityName: string, inCity: (p: Place) => boolean) {
+  const district = cityKey === 'ho chi minh' ? rest.map(a => OLD_DISTRICTS[areaKey(a)]).find(Boolean) : undefined
+  const center = district ? { lat: district[0], lng: district[1] } : null
+  for (const part of rest) {
+    const key = streetKey(areaKey(part))
+    if (!key || OLD_DISTRICTS[key]) continue
+    const results = await searchPlaces(`${part}, ${cityName}`, 10, center ?? undefined).catch(() => [])
+    const hit = results.find(p => inCity(p) && plain([p.props.name, p.props.street, p.props.district].join(' ')).includes(key)
+      && (!district || kmBetween(p.position, center!) <= district[2]))
+    if (hit) return { at: hit.position, km: 3 }
+  }
+  return district ? { at: center!, km: district[2] } : null
+}
+
 /**
  * Tìm chỗ ứng với địa chỉ "số nhà đường, phường, quận" ở một thành phố. Dữ liệu bản đồ miễn phí hiếm khi có đúng số
  * nhà, nên chỉ nhận kết quả nằm trên đúng con đường đó (hoặc đúng con hẻm), ưu tiên đúng phường / quận rồi tới hẻm,
@@ -181,14 +220,31 @@ export async function findAddress(address: string, city: string): Promise<{ best
     if (gap <= 20) return area + 200 - gap
     return area + (p.props.type === 'street' ? 100 : 0)
   }
-  const matches = [...found.values()].filter(matching).sort((a, b) => score(b) - score(a))
+  let matches = [...found.values()].filter(matching).sort((a, b) => score(b) - score(a))
+  // Không kết quả nào xác nhận được khu vực đã ghi: lấy mốc khu vực rồi chỉ nhận đoạn đường gần mốc đó
+  let anchor: { at: LatLng; km: number } | null = null
+  if (areas.length && (!matches.length || areaHits(matches[0]) === 0)) {
+    anchor = await findAnchor(rest, cityKey, cityName, inCity)
+    if (anchor) {
+      const nearby = await searchPlaces(`${streetName}, ${cityName}`, 10, anchor.at).catch(() => [])
+      for (const p of nearby) if (inCity(p)) found.set(`${p.position.lat},${p.position.lng}`, p)
+      // Quanh mốc thì nhận cả nhà trong hẻm của con đường đó ("Hẻm 193/6 Đường số 20")
+      const laneOf = (p: Place) => sameStreet(p.props.street?.normalize('NFC').replace(/^(?:hẻm|ngõ|kiệt)\s+[\d/]+\s+/i, ''), p)
+      const { at, km } = anchor
+      const precise = (p: Place) => (score(p) % 2000 > 150 ? score(p) % 2000 : 0)
+      matches = [...found.values()].filter(p => (matching(p) || laneOf(p)) && kmBetween(p.position, at) <= km)
+        // Đúng hẻm, đúng hoặc gần số nhà xếp trước, còn lại chỗ gần mốc hơn xếp trước
+        .sort((a, b) => precise(b) - precise(a) || kmBetween(a.position, at) - kmBetween(b.position, at))
+    }
+  }
   const best = matches[0] ?? null
-  const pool = best ? matches.slice(1) : [...found.values()].sort((a, b) => areaHits(b) - areaHits(a))
+  const pool = best ? matches.slice(1) : [...found.values()].sort((a, b) => anchor
+    ? kmBetween(a.position, anchor.at) - kmBetween(b.position, anchor.at) : areaHits(b) - areaHits(a))
   const others = pool.filter((p, i) => p.name !== best?.name && pool.findIndex(o => o.name === p.name) === i).slice(0, 4)
   let around: LatLng | null = null
   if (!best) {
     const q = [rest[0], cityName].filter(Boolean).join(', ')
-    around = (await searchPlaces(q, 5).catch(() => [])).find(inCity)?.position ?? null
+    around = anchor?.at ?? (await searchPlaces(q, 5).catch(() => [])).find(inCity)?.position ?? null
   }
   return { best, exact: !!best && !!number && best.props.housenumber?.toLowerCase() === number, others, around }
 }
