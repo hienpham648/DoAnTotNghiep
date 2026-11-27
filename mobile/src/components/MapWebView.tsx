@@ -15,9 +15,8 @@ export function scoreColor(score: number | null) {
   return score == null ? '#dc2626' : score >= 70 ? '#16a34a' : score >= 50 ? '#d97706' : '#64748b'
 }
 
-// Bản đồ OpenStreetMap (miễn phí, không cần khóa, có nguồn dự phòng khi một máy chủ ngừng phản hồi) vẽ bằng Leaflet
-// trong một WebView.
-// Giữ đúng nguồn OpenStreetMap như bản web, tránh phải dùng khóa của Google.
+// Bản đồ vẽ bằng Leaflet trong một WebView. Ảnh nền miễn phí, không cần khóa, cùng nguồn như bản web: OpenStreetMap Đức,
+// dự phòng Esri khi máy chủ chính ngừng phản hồi.
 const HTML = `<!doctype html><html><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -26,12 +25,15 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map',{zoomControl:true}).setView([16.05,108.2],5);
-var sources=['https://tile.openstreetmap.de/{z}/{x}/{y}.png','https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png','https://tile.openstreetmap.org/{z}/{x}/{y}.png'],layers={},won=null;
-// Hỏi nguồn i. Sau 1 giây chưa nguồn nào trả ảnh thì gọi thêm nguồn kế tiếp, nguồn nào trả ảnh trước thì giữ nguồn đó
-function useTiles(i){if(won!==null||layers[i])return;var errors=0,next=(i+1)%sources.length;
- var l=layers[i]=L.tileLayer(sources[i],{subdomains:'abc',maxZoom:19,attribution:'&copy; OpenStreetMap'});
- l.on('tileload',function(){if(won!==null)return;won=i;for(var k in layers){if(Number(k)!==i)map.removeLayer(layers[k]);}});
- l.on('tileerror',function(){if(++errors===4)useTiles(next);});
+var sources=[{url:'https://tile.openstreetmap.de/{z}/{x}/{y}.png',credit:'&copy; OpenStreetMap'},
+ {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',credit:'Tiles &copy; Esri'}],layers={},won=null;
+// Hỏi nguồn i. Sau 1 giây chưa nguồn nào trả ảnh thì gọi thêm nguồn kế tiếp, nguồn nào trả ảnh trước thì dùng nguồn đó
+function useTiles(i){if(won!==null||layers[i])return;var errors=0,got=0,watch=null,next=(i+1)%sources.length;
+ var l=layers[i]=L.tileLayer(sources[i].url,{maxZoom:19,attribution:sources[i].credit});
+ // Ảnh còn lưu trong máy hiện ra ngay dù máy chủ đã ngừng, nên nguồn đang dùng mà đòi ảnh mới quá 3 giây không được ô nào thì chọn lại
+ l.on('loading',function(){var before=got;clearTimeout(watch);watch=setTimeout(function(){if(won===i&&got===before){won=null;useTiles(next);}},3000);});
+ l.on('tileload',function(){got++;if(won!==null)return;won=i;for(var k in layers){if(Number(k)!==i){map.removeLayer(layers[k]);delete layers[k];}}});
+ l.on('tileerror',function(){if(++errors===4&&won===null)useTiles(next);});
  l.addTo(map);setTimeout(function(){useTiles(next);},1000);}
 useTiles(0);
 var layer=L.layerGroup().addTo(map),pick=null,pickMode=false,lastFit='';
