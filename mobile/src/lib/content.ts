@@ -177,7 +177,7 @@ export const EMPLOYER_GUIDE_STEPS: ContentSection[] = [
     "body": [
       "Mục **Tìm ứng viên** (miễn phí, cần doanh nghiệp đã xác minh) liệt kê sinh viên đã điền đủ hồ sơ và cho phép nhà tuyển dụng tìm thấy.",
       "Chọn một tin ở ô **Phù hợp với tin** để xếp ứng viên theo mức phù hợp: hợp ngành học, kỹ năng (AI so theo nghĩa), cùng thành phố, muốn làm ca của tin.",
-      "Danh sách chỉ hiện ngành học, năm học, thành phố, kỹ năng, ca muốn làm và tên viết tắt. Bấm **Mở hồ sơ** để thấy họ tên, ảnh, trường, đánh giá, số điện thoại, email, CV. Mỗi ngày xem được tối đa 10 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm **Mở khóa 24 giờ** và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn. Hết 24 giờ thì quay về 10 hồ sơ mỗi ngày.",
+      "Danh sách chỉ hiện ngành học, năm học, thành phố, kỹ năng, ca muốn làm và tên viết tắt. Bấm **Mở hồ sơ** để thấy họ tên, ảnh, trường, đánh giá, số điện thoại, email, CV. Mỗi ngày xem được tối đa 5 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm **Mở khóa 24 giờ** và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn. Hết 24 giờ thì quay về 5 hồ sơ mỗi ngày.",
       "Ở hồ sơ, chọn một tin đang tuyển và bấm **Gửi lời mời**: ứng viên nhận thông báo và email có liên kết tới tin. Ứng viên ứng tuyển thì hồ sơ hiện ở trang Ứng viên của tin như bình thường."
     ]
   },
@@ -250,7 +250,7 @@ export const TERMS: ContentSection[] = [
     "body": [
       "Phải được quản trị viên xác minh doanh nghiệp mới đăng tin và xem hồ sơ ứng viên. Tin phải là việc thật, ghi rõ lương, địa điểm, thời gian.",
       "Nghiêm cấm thu tiền của ứng viên (phí giữ chỗ, đồng phục, đặt cọc) hoặc giữ giấy tờ gốc. Thông tin ứng viên chỉ dùng cho việc tuyển dụng trên ViệcSV.",
-      "Mỗi ngày xem tối đa 10 hồ sơ mới ở mục Tìm ứng viên và gửi tối đa 30 lời mời ứng tuyển."
+      "Mỗi ngày xem tối đa 5 hồ sơ mới ở mục Tìm ứng viên và gửi tối đa 30 lời mời ứng tuyển."
     ]
   },
   {

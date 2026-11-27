@@ -31,7 +31,7 @@ import vn.viecsv.payment.recruitment.RecruitmentClient.PassBilling;
  * Thanh toán phí đăng tin và mở khóa xem hồ sơ ứng viên.
  * - Phí đăng tin: tin đã được quản trị viên duyệt nằm ở trạng thái "chờ thanh toán"; nhà tuyển dụng chuyển khoản qua
  *   mã QR của cổng thanh toán, tiền về thì tin hiển thị.
- * - Mở khóa xem hồ sơ: mỗi ngày xem tối đa 10 hồ sơ ở mục Tìm ứng viên; trả 10.000 đ thì xem không giới hạn 24 giờ.
+ * - Mở khóa xem hồ sơ: mỗi ngày xem tối đa 5 hồ sơ ở mục Tìm ứng viên; trả 10.000 đ thì xem không giới hạn 24 giờ.
  *
  * Hệ thống biết tiền đã về bằng hai đường, đường nào tới trước cũng được:
  * - Web hỏi trạng thái định kỳ khi đang mở mã QR (check), dịch vụ hỏi lại cổng thanh toán.

@@ -83,7 +83,7 @@ function InviteBox({ c, preset, onInvited }: { c: CandidateDetail; preset: strin
   )
 }
 
-/** Hồ sơ chi tiết của một ứng viên trong mục Tìm ứng viên (mở là tính vào giới hạn 10 hồ sơ mới mỗi ngày, trừ khi đang có gói mở khóa 24 giờ). */
+/** Hồ sơ chi tiết của một ứng viên trong mục Tìm ứng viên (mở là tính vào giới hạn 5 hồ sơ mới mỗi ngày, trừ khi đang có gói mở khóa 24 giờ). */
 export default function CandidateDetailPage() {
   const { id } = useParams()
   // Tin đang chọn ở trang Tìm ứng viên: ô mời ứng tuyển chọn sẵn tin này
@@ -98,7 +98,7 @@ export default function CandidateDetailPage() {
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) {
     return limited ? (
-      <EmptyState title="Hôm nay bạn đã xem đủ 10 hồ sơ" description="Mở khóa để xem không giới hạn hồ sơ ứng viên trong 24 giờ."
+      <EmptyState title="Hôm nay bạn đã xem đủ 5 hồ sơ" description="Mở khóa để xem không giới hạn hồ sơ ứng viên trong 24 giờ."
         action={<ViewQuota viewsLeft={0} passUntil={null} onUnlocked={data.reload} />} />
     ) : (
       <EmptyState title="Không mở được hồ sơ" description={data.error} />

@@ -33,7 +33,7 @@ function Candidate() {
   if (data.error || !data.data) {
     return limited ? (
       <View style={{ padding: 16, gap: 12 }}>
-        <Text style={styles.title}>Hôm nay bạn đã xem đủ 10 hồ sơ</Text>
+        <Text style={styles.title}>Hôm nay bạn đã xem đủ 5 hồ sơ</Text>
         <Text style={styles.muted}>Mở khóa để xem không giới hạn hồ sơ ứng viên trong 24 giờ.</Text>
         <ViewQuota viewsLeft={0} passUntil={null} onUnlocked={data.reload} />
       </View>

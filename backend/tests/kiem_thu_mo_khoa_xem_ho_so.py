@@ -1,7 +1,7 @@
 """Kiểm thử giới hạn xem hồ sơ ứng viên và gói mở khóa 24 giờ qua API Gateway.
 
 Chạy: python kiem_thu_mo_khoa_xem_ho_so.py <nhà tuyển dụng đã xác minh> <sinh viên hiện ở Tìm ứng viên>
-Thử: hết 10 hồ sơ trong ngày thì báo 429; tạo mã thanh toán 10.000 đ thật trên payOS (không trừ tiền), gọi lại thì dùng
+Thử: hết 5 hồ sơ trong ngày thì báo 429; tạo mã thanh toán 10.000 đ thật trên payOS (không trừ tiền), gọi lại thì dùng
 lại mã cũ; "tiền về" (gửi sự kiện payment.paid như payment-service phát khi payOS xác nhận) thì được xem không giới hạn
 24 giờ, không mua chồng được; hết 24 giờ thì giới hạn quay lại; giao dịch hiện trong lịch sử thanh toán.
 Chạy xong tự xóa giao dịch, gói, lượt xem thử và trả bộ đếm trong Redis như cũ.
@@ -66,14 +66,14 @@ payment_id = None
 try:
     psql('delete from recruitment.candidate_passes where company_id = %d' % employer)
 
-    print('== Giới hạn 10 hồ sơ mỗi ngày')
+    print('== Giới hạn 5 hồ sơ mỗi ngày')
     redis('DEL', key)
-    redis('SADD', key, *['gia%d' % i for i in range(10)])
+    redis('SADD', key, *['gia%d' % i for i in range(5)])
     psql('delete from recruitment.candidate_views where company_id = %d and student_id = %d' % (employer, student))
     r = call('GET', '/api/employer/candidates?page=1&size=1', em)[1]
     expect('còn 0 lượt, chưa có gói', r['viewsLeft'] == 0 and r['passUntil'] is None, (r['viewsLeft'], r['passUntil']))
     r = call('GET', '/api/employer/candidates/%d' % student, em)
-    expect('xem hồ sơ thứ 11 thì báo 429 kèm giá mở khóa', r[0] == 429 and r[1].get('code') == 'CANDIDATE_VIEW_LIMIT'
+    expect('xem hồ sơ thứ 6 thì báo 429 kèm giá mở khóa', r[0] == 429 and r[1].get('code') == 'CANDIDATE_VIEW_LIMIT'
            and '10.000' in r[1].get('message', ''), r)
 
     print('== Tạo mã thanh toán mở khóa (payOS thật, không trừ tiền)')
@@ -104,7 +104,7 @@ try:
     if until:
         hours = (datetime.fromisoformat(until.replace('Z', '+00:00')) - paid_at).total_seconds() / 3600
         expect('hạn 24 giờ kể từ lúc tiền về', 23.9 < hours < 24.1, round(hours, 2))
-    d = t('xem được hồ sơ dù đã hết 10 lượt', 'GET', '/api/employer/candidates/%d' % student, em)
+    d = t('xem được hồ sơ dù đã hết 5 lượt', 'GET', '/api/employer/candidates/%d' % student, em)
     expect('hồ sơ chi tiết ghi hạn gói', d and d['passUntil'] == until)
     r = call('POST', '/api/employer/candidate-pass/payment', em)
     expect('đang còn gói thì không mua thêm', r[0] == 400 and r[1].get('code') == 'PASS_ACTIVE', r)

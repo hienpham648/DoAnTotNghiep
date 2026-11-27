@@ -3,7 +3,7 @@
 Chạy: python kiem_thu_tim_ung_vien.py <sinh viên A> <sinh viên B> <nhà tuyển dụng> <nhà tuyển dụng khác>
 (hai sinh viên đã điền đủ hồ sơ, hai nhà tuyển dụng đã xác minh và có tin đang tuyển)
 Thử: phân quyền, bật / tắt cho tìm thấy, bộ lọc, xếp theo mức phù hợp với tin, hồ sơ chi tiết và lượt xem,
-CV, giới hạn 10 hồ sơ mỗi ngày, mời ứng tuyển, thông báo khi hồ sơ vừa đủ thông tin.
+CV, giới hạn 5 hồ sơ mỗi ngày, mời ứng tuyển, thông báo khi hồ sơ vừa đủ thông tin.
 Chạy xong tự trả hồ sơ, lựa chọn bật / tắt, cài đặt email như cũ và xóa lượt xem, lời mời vừa tạo.
 """
 import os
@@ -164,13 +164,13 @@ try:
     else:
         t('sinh viên chưa có CV', 'GET', '/api/employer/candidates/%d/cv' % a_id, em, expect=404)
 
-    print('== Giới hạn 10 hồ sơ mới mỗi ngày')
+    print('== Giới hạn 5 hồ sơ mới mỗi ngày')
     key2 = 'viecsv:candidate-views:%d:%s' % (other, today)
     had_key2 = redis('EXISTS', key2) == '1'
     saved_key2 = redis('SMEMBERS', key2).split()
-    redis('SADD', key2, *['gia%d' % i for i in range(10)])
+    redis('SADD', key2, *['gia%d' % i for i in range(5)])
     r = call('GET', '/api/employer/candidates/%d' % b_id, em2)
-    expect('quá 10 hồ sơ thì báo 429', r[0] == 429 and r[1].get('code') == 'CANDIDATE_VIEW_LIMIT', r)
+    expect('quá 5 hồ sơ thì báo 429', r[0] == 429 and r[1].get('code') == 'CANDIDATE_VIEW_LIMIT', r)
     redis('DEL', key2)
     if had_key2 and saved_key2:
         redis('SADD', key2, *saved_key2)

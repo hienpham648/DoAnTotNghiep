@@ -51,7 +51,7 @@ import vn.viecsv.recruitment.user.VerificationStatus;
  * Tìm ứng viên: nhà tuyển dụng đã xác minh tìm hồ sơ sinh viên và mời ứng tuyển vào tin của mình. Không thu phí.
  *
  * Chỉ hiện sinh viên đã bật "Cho phép nhà tuyển dụng tìm thấy hồ sơ" (mặc định bật), tài khoản đang hoạt động và
- * hồ sơ đã đủ thông tin để ứng tuyển. Mỗi nhà tuyển dụng mở tối đa 10 hồ sơ chi tiết mới mỗi ngày (mở lại hồ sơ đã mở
+ * hồ sơ đã đủ thông tin để ứng tuyển. Mỗi nhà tuyển dụng mở tối đa 5 hồ sơ chi tiết mới mỗi ngày (mở lại hồ sơ đã mở
  * trong ngày không tính), để không ai lấy hàng loạt số điện thoại, email của sinh viên.
  *
  * Chọn một tin của mình thì danh sách xếp theo mức phù hợp với tin đó, cùng cách chấm với gợi ý việc làm nhưng đảo
@@ -62,7 +62,7 @@ import vn.viecsv.recruitment.user.VerificationStatus;
 public class CandidateService {
 
     private static final Logger log = LoggerFactory.getLogger(CandidateService.class);
-    static final int DAILY_VIEWS = 10;
+    static final int DAILY_VIEWS = 5;
     static final int DAILY_INVITES = 30;
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Map<JobShift, String> SHIFT_NAMES = Map.of(JobShift.morning, "sáng", JobShift.afternoon, "chiều",
@@ -171,7 +171,7 @@ public class CandidateService {
 
     // ---------------------------------------------------------------- hồ sơ chi tiết
 
-    /** Mở hồ sơ chi tiết: tính vào giới hạn 10 hồ sơ mỗi ngày (trừ khi đang có gói mở khóa 24 giờ), ghi lượt xem để sinh viên thấy ở mục Lượt xem hồ sơ. */
+    /** Mở hồ sơ chi tiết: tính vào giới hạn 5 hồ sơ mỗi ngày (trừ khi đang có gói mở khóa 24 giờ), ghi lượt xem để sinh viên thấy ở mục Lượt xem hồ sơ. */
     @Transactional
     public Detail detail(Long companyId, Long studentId) {
         Company company = verified(companyId);

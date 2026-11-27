@@ -43,7 +43,7 @@ const TERMS: Section[] = [
     body: [
       <>Phải được quản trị viên xác minh doanh nghiệp mới đăng tin và xem hồ sơ ứng viên. Tin phải là việc thật, ghi rõ lương, địa điểm, thời gian.</>,
       <>Nghiêm cấm thu tiền của ứng viên (phí giữ chỗ, đồng phục, đặt cọc) hoặc giữ giấy tờ gốc. Thông tin ứng viên chỉ dùng cho việc tuyển dụng trên ViệcSV.</>,
-      <>Mỗi ngày xem tối đa 10 hồ sơ mới ở mục Tìm ứng viên và gửi tối đa 30 lời mời ứng tuyển.</>,
+      <>Mỗi ngày xem tối đa 5 hồ sơ mới ở mục Tìm ứng viên và gửi tối đa 30 lời mời ứng tuyển.</>,
     ],
   },
   {
