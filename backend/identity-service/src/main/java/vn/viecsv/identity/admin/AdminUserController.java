@@ -49,16 +49,17 @@ public class AdminUserController {
     }
 
     /**
-     * Danh sách người dùng, lọc theo vai trò và từ khóa. Gửi page (từ 1) thì trả một trang kèm tổng số người
+     * Danh sách người dùng, lọc theo vai trò, trạng thái (active, locked, unverified, deleted) và từ khóa. Gửi page (từ 1) thì trả một trang kèm tổng số người
      * trong header X-Total-Count. Tên hiển thị nằm ở ba bảng hồ sơ khác nhau nên việc lọc theo tên làm bằng mã Java,
      * rồi mới cắt trang.
      */
     @GetMapping("/users")
     public ResponseEntity<List<UserRow>> users(@RequestParam(required = false) UserRole role,
                                                @RequestParam(required = false) String q,
+                                               @RequestParam(required = false) String status,
                                                @RequestParam(required = false) Integer page,
                                                @RequestParam(defaultValue = "10") int size) {
-        return Paging.slice(service.users(role, q), page, size);
+        return Paging.slice(service.users(role, q, status), page, size);
     }
 
     @PostMapping("/users/{id}/lock")

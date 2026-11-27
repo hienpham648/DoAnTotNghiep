@@ -33,11 +33,12 @@ public class StatsService {
 
     /** Số liệu của một ngày hoặc một tháng. date: ngày đó, hoặc ngày đầu tháng. */
     public record Point(LocalDate date, long jobs, long applications, long students, long employers, long payments,
-                        long revenue) {
+                        long revenue, long passRevenue) {
     }
 
     /** Tổng trong một kỳ. */
-    public record Totals(long jobs, long applications, long students, long employers, long payments, long revenue) {
+    public record Totals(long jobs, long applications, long students, long employers, long payments, long revenue,
+                         long passRevenue) {
     }
 
     public record Count(String name, long count) {
@@ -92,9 +93,11 @@ public class StatsService {
         PaymentClient.Stats paid = this.payments.stats(start.toInstant(), end.toInstant(), unit);
         Map<LocalDate, Long> payments = new HashMap<>();
         Map<LocalDate, Long> revenue = new HashMap<>();
+        Map<LocalDate, Long> passRevenue = new HashMap<>();
         for (PaymentClient.Point p : paid.points()) {
             payments.put(p.date(), p.count());
             revenue.put(p.date(), p.revenue());
+            passRevenue.put(p.date(), p.passRevenue());
         }
 
         // Dựng đủ mọi ngày / tháng trong kỳ, kể cả ngày không có gì (giá trị 0), để biểu đồ không bị hụt cột
@@ -103,7 +106,8 @@ public class StatsService {
         while (!cursor.isAfter(to)) {
             points.add(new Point(cursor, jobs.getOrDefault(cursor, 0L), applications.getOrDefault(cursor, 0L),
                     students.getOrDefault(cursor, 0L), employers.getOrDefault(cursor, 0L),
-                    payments.getOrDefault(cursor, 0L), revenue.getOrDefault(cursor, 0L)));
+                    payments.getOrDefault(cursor, 0L), revenue.getOrDefault(cursor, 0L),
+                    passRevenue.getOrDefault(cursor, 0L)));
             cursor = daily ? cursor.plusDays(1) : cursor.plusMonths(1);
         }
 
@@ -148,7 +152,8 @@ public class StatsService {
                 count("select count(*) from student_profiles where created_at >= ? and created_at < ?", start, end),
                 count("select count(*) from companies where created_at >= ? and created_at < ?", start, end),
                 paid.count(),
-                paid.revenue());
+                paid.revenue(),
+                paid.passRevenue());
     }
 
     private long count(String sql, Timestamp start, Timestamp end) {

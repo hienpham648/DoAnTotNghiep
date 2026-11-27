@@ -94,11 +94,11 @@ function ReviewForm({ item, employer, onDone, onCancel }: { item: ReviewEngageme
           <EvidencePicker
             files={images}
             onChange={setImages}
-            note={`Tối đa 3 ảnh, ví dụ ảnh chụp tin nhắn, bảng chấm công. Chỉ ${employer ? 'sinh viên này' : 'nhà tuyển dụng này'} và quản trị viên xem được.`}
+            note={`Tối đa 3 ảnh, ví dụ ảnh chụp tin nhắn, bảng chấm công. ${employer ? 'Ảnh hiện cùng đánh giá cho sinh viên này, các nhà tuyển dụng và quản trị viên.' : 'Ảnh hiện công khai cùng đánh giá.'}`}
           />
         </div>
       )}
-      <p className="text-xs text-slate-500">Đánh giá hiện ngay cho {employer ? 'sinh viên' : 'nhà tuyển dụng'}. Gửi rồi không sửa được.</p>
+      <p className="text-xs text-slate-500">Đánh giá ẩn tới khi cả hai cùng đánh giá xong, hoặc hết 7 ngày. Gửi rồi không sửa được.</p>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button className="btn btn-primary btn-sm" disabled={saving}>{saving ? 'Đang gửi…' : 'Gửi đánh giá'}</button>

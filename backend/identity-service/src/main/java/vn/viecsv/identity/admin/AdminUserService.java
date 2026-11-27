@@ -85,7 +85,7 @@ public class AdminUserService {
     // ---------------------------------------------------------------- người dùng (UC24)
 
     @Transactional(readOnly = true)
-    public List<UserRow> users(UserRole role, String q) {
+    public List<UserRow> users(UserRole role, String q, String status) {
         // Lấy tên hiển thị theo vai trò bằng 3 truy vấn, thay vì truy vấn từng người
         Map<Long, String> names = new HashMap<>();
         students.findAll().forEach(s -> names.put(s.getUserId(), s.getFullName()));
@@ -94,6 +94,7 @@ public class AdminUserService {
         String keyword = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return users.findAll().stream()
                 .filter(u -> role == null || u.getRole() == role)
+                .filter(u -> status == null || status.isBlank() || status.equals(statusGroup(u)))
                 .map(u -> new UserRow(u.getId(), names.getOrDefault(u.getId(), u.getEmail()), shownEmail(u),
                         u.getRole().name(), u.getStatus().name(), u.getCreatedAt(), u.getLockReason(),
                         u.isChatLocked(), u.getChatLockReason(), u.isDeleted()))
@@ -101,6 +102,11 @@ public class AdminUserService {
                         || r.email().contains(keyword))
                 .sorted(Comparator.comparing(UserRow::id))
                 .toList();
+    }
+
+    /** Nhóm để lọc: tài khoản đã xóa tách riêng, không tính vào nhóm bị khóa. */
+    private static String statusGroup(User u) {
+        return u.isDeleted() ? "deleted" : u.getStatus().name();
     }
 
     /** Tài khoản đã xóa thì hiện email thật trước khi xóa (rỗng nếu xóa từ trước khi hệ thống lưu lại). */

@@ -24,7 +24,7 @@ const KIND_LABEL: Record<DossierKind, string> = {
 
 /**
  * Hồ sơ giấy tờ: lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe và xuất hồ sơ ra PDF, Word hoặc file nén.
- * Tất cả không bắt buộc, chỉ chính sinh viên xem được (nhà tuyển dụng không thấy).
+ * Tất cả không bắt buộc. Nhà tuyển dụng chỉ xem được phần sinh viên đồng ý cho xem trong cuộc trò chuyện.
  */
 export default function DossierScreen() {
   const { user } = useAuth()
@@ -39,6 +39,10 @@ function Content() {
   const { pick, sheet } = usePicker()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // File giấy tờ tùy thân, giấy khám đã chọn nhưng chưa bấm Lưu
+  const [picked, setPicked] = useState<Partial<Record<DossierKind, Picked>>>({})
+  const [savedDocs, setSavedDocs] = useState(false)
+  const waiting = (Object.keys(picked) as DossierKind[]).filter(k => picked[k])
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error || 'Không tải được hồ sơ giấy tờ.'} onRetry={data.reload} />
@@ -63,18 +67,31 @@ function Content() {
     await data.reload()
   })
 
-  /** CCCD, giấy khám sức khỏe: mỗi loại một file, chọn lại là thay file cũ. */
-  const replace = (kind: DossierKind, allowPdf: boolean) => guard(async () => {
+  /** CCCD, giấy khám sức khỏe: mỗi loại một file. Chọn xong phải bấm Lưu thì mới tải lên (thay file cũ). */
+  const choose = (kind: DossierKind, allowPdf: boolean) => guard(async () => {
     const f = await pick(allowPdf)
     if (!f) return
-    await studentApi.uploadDossierDoc(kind, f)
-    await data.reload()
+    setSavedDocs(false)
+    setPicked(p => ({ ...p, [kind]: f }))
+  })
+
+  const saveDocs = () => guard(async () => {
+    try {
+      // Lưu lần lượt, file nào xong thì bỏ khỏi danh sách chờ: lỗi giữa chừng thì bấm Lưu lại chỉ gửi phần còn thiếu
+      for (const kind of waiting) {
+        await studentApi.uploadDossierDoc(kind, picked[kind]!)
+        setPicked(p => ({ ...p, [kind]: undefined }))
+      }
+      setSavedDocs(true)
+    } finally {
+      await data.reload()
+    }
   })
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={insets.top + 56}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 + insets.bottom }} keyboardShouldPersistTaps="handled">
-        <Notice>Không bắt buộc. Chỉ mình bạn xem được, nhà tuyển dụng không thấy.</Notice>
+        <Notice>Không bắt buộc. Mặc định chỉ mình bạn xem được. Nhà tuyển dụng đang nhận bạn chỉ xem được khi bạn đồng ý trong tin nhắn, tối đa 7 ngày.</Notice>
 
         <Section title="Lý lịch bổ sung">
           <InfoForm initial={d.info} onSaved={updated => data.setData(() => updated)} />
@@ -94,12 +111,21 @@ function Content() {
               <View key={kind} style={{ gap: 8 }}>
                 <Text style={styles.label}>{KIND_LABEL[kind]}</Text>
                 {doc && <DocRow doc={doc} onDelete={() => void remove(doc.id)} busy={busy} />}
-                <Button label={doc ? 'Thay file khác' : 'Tải lên'} icon={doc ? 'swap-horizontal-outline' : 'cloud-upload-outline'} variant="outline" disabled={busy}
-                  onPress={() => void replace(kind, kind === 'health')} />
+                <Button label={picked[kind] ? 'Chọn file khác' : doc ? 'Thay file khác' : 'Chọn file'} icon={doc ? 'swap-horizontal-outline' : 'attach-outline'} variant="outline" disabled={busy}
+                  onPress={() => void choose(kind, kind === 'health')} />
+                {picked[kind] && (
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <Text style={{ flex: 1, fontSize: 13, color: colors.warning }} numberOfLines={1}>Chưa lưu: {picked[kind].name}</Text>
+                    <Text style={[styles.link, { color: colors.textMuted }]} onPress={() => setPicked(p => ({ ...p, [kind]: undefined }))}>Bỏ chọn</Text>
+                  </View>
+                )}
               </View>
             )
           })}
-          <Text style={styles.muted}>JPG, PNG, PDF, tối đa 5 MB mỗi file.</Text>
+          <Text style={styles.muted}>CCCD nhận JPG, PNG. Giấy khám sức khỏe nhận thêm PDF. Tối đa 5 MB mỗi file.</Text>
+          {savedDocs && <Text style={{ color: colors.success }}>Đã lưu.</Text>}
+          <Button label="Lưu giấy tờ tùy thân và sức khỏe" icon="save-outline" busy={busy && waiting.length > 0} disabled={busy || waiting.length === 0}
+            onPress={() => void saveDocs()} />
         </Section>
 
         {error ? <ErrorBox message={error} /> : null}

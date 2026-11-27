@@ -37,8 +37,8 @@ import vn.viecsv.review.work.WorkRepository;
  * Đánh giá sau khi làm việc (UC22), hai chiều: nhà tuyển dụng đánh giá sinh viên và sinh viên đánh giá nhà tuyển dụng.
  *
  * Một "lần làm việc" (Work) là một đơn ứng tuyển đã được nhận (recruitment-service báo qua sự kiện recruitment.work).
- * - Làm xong: nhà tuyển dụng bấm "Xác nhận đã làm xong", không bấm thì 14 ngày sau khi nhận tự coi là làm xong.
- * - Từ lúc làm xong, mỗi bên có 14 ngày để đánh giá bên kia. Đánh giá hiện ngay, không chờ bên kia.
+ * - Làm xong: hai bên cùng bấm "Đã làm xong"; một bên bấm mà bên kia không bấm thì sau 7 ngày tự xác nhận.
+ * - Từ lúc làm xong, mỗi bên có 7 ngày để đánh giá bên kia. Đánh giá ẩn tới khi cả hai cùng viết, hoặc hết hạn.
  * - Mỗi đánh giá gồm số sao chung, hai tiêu chí và nhận xét. Chấm 1-2 sao (cả hai bên) thì nhận xét tối thiểu
  *   30 ký tự và bắt buộc kèm 1-3 ảnh minh chứng, chấm từ 3 sao thì không cần ảnh. Gửi rồi không sửa được.
  * - Người bị đánh giá viết được một phản hồi công khai dưới đánh giá. Đánh giá từ 3 sao trở xuống thì người bị đánh giá

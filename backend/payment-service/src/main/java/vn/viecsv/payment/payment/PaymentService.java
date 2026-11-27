@@ -200,10 +200,15 @@ public class PaymentService {
                 .orElse(new PendingResult(false, null));
     }
 
-    /** Số giao dịch đã thanh toán và tổng doanh thu, cho trang Tổng quan của quản trị viên. */
+    /**
+     * Cho trang Tổng quan của quản trị viên: số giao dịch đã thanh toán, tổng doanh thu, rồi số giao dịch và doanh thu
+     * riêng của gói mở khóa xem hồ sơ (phần còn lại là phí đăng tin).
+     */
     @Transactional(readOnly = true)
     public long[] paidSummary() {
-        return new long[] {payments.countByStatus(PaymentStatus.paid), payments.sumAmountByStatus(PaymentStatus.paid)};
+        return new long[] {payments.countByStatus(PaymentStatus.paid), payments.sumAmountByStatus(PaymentStatus.paid),
+                payments.countByKindAndStatus(Payment.Kind.candidate_pass, PaymentStatus.paid),
+                payments.sumAmountByKindAndStatus(Payment.Kind.candidate_pass, PaymentStatus.paid)};
     }
 
     /** Khóa theo mã tin trong transaction hiện tại (pg_advisory_xact_lock), tự nhả khi transaction kết thúc. */
@@ -230,7 +235,9 @@ public class PaymentService {
                 ? payments.findTop300ByOrderByCreatedAtDesc()
                 : payments.findTop300ByStatusOrderByCreatedAtDesc(status);
         return new PaymentList(list.stream().map(PaymentRow::from).toList(),
-                payments.sumAmountByStatus(PaymentStatus.paid), payments.countByStatus(PaymentStatus.paid), payments.count());
+                payments.sumAmountByStatus(PaymentStatus.paid), payments.countByStatus(PaymentStatus.paid), payments.count(),
+                payments.sumAmountByKindAndStatus(Payment.Kind.candidate_pass, PaymentStatus.paid),
+                payments.countByKindAndStatus(Payment.Kind.candidate_pass, PaymentStatus.paid));
     }
 
     /**

@@ -84,13 +84,13 @@ public class JobImageService {
     }
 
     /**
-     * Một ảnh của tin. Tin đang hiển thị hoặc đã đóng thì ai cũng xem được. Tin chưa duyệt, đang chờ thanh toán
-     * hoặc bị từ chối thì chỉ chủ tin và quản trị viên xem được.
+     * Một ảnh của tin. Tin đang hiển thị hoặc đã đóng thì ai cũng xem được. Tin chưa duyệt, đang chờ thanh toán,
+     * bị từ chối hoặc bị gỡ vì vi phạm thì chỉ chủ tin và quản trị viên xem được.
      */
     @Transactional(readOnly = true)
     public Image load(Long jobId, int index, Long viewerId, String viewerRole) {
         Job job = jobs.findById(jobId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh."));
-        boolean publicJob = job.getStatus() == JobStatus.approved || job.getStatus() == JobStatus.closed;
+        boolean publicJob = job.isPublicPage();
         boolean privileged = "admin".equals(viewerRole) || (viewerId != null && viewerId.equals(job.getCompany().getUserId()));
         if (!publicJob && !privileged) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh.");

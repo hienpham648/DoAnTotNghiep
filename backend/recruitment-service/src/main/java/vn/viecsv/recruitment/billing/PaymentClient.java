@@ -21,13 +21,13 @@ public class PaymentClient {
     public record PendingResult(boolean paid, Instant paidAt) {
     }
 
-    public record Summary(long paidCount, long revenue) {
+    public record Summary(long paidCount, long revenue, long passCount, long passRevenue) {
     }
 
-    public record Point(LocalDate date, long count, long revenue) {
+    public record Point(LocalDate date, long count, long revenue, long passRevenue) {
     }
 
-    public record Stats(List<Point> points, long count, long revenue) {
+    public record Stats(List<Point> points, long count, long revenue, long passRevenue) {
     }
 
     private final InternalClient payment;

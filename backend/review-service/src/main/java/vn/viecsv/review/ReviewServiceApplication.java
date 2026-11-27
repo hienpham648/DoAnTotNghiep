@@ -5,8 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * review-service: nhà tuyển dụng đánh giá sinh viên sau khi làm việc (một chiều), sinh viên báo cáo đánh giá
- * sai sự thật kèm ảnh minh chứng, quản trị viên xử lý báo cáo.
+ * review-service: nhà tuyển dụng và sinh viên đánh giá nhau sau khi làm việc (hai chiều), người bị đánh giá báo cáo
+ * đánh giá sai sự thật kèm ảnh minh chứng, quản trị viên xử lý báo cáo.
  * Lần làm việc mới do recruitment-service báo qua sự kiện recruitment.work. Dữ liệu nằm trong schema "review";
  * ảnh minh chứng nằm trong kho lưu file dùng chung.
  */

@@ -26,8 +26,7 @@ import vn.viecsv.review.work.Work;
 public class Review {
 
     /**
-     * to_student: nhà tuyển dụng đánh giá sinh viên (chiều duy nhất đang dùng). to_employer: sinh viên đánh giá
-     * nhà tuyển dụng, chỉ còn trong dữ liệu cũ, không hiển thị.
+     * to_student: nhà tuyển dụng đánh giá sinh viên. to_employer: sinh viên đánh giá nhà tuyển dụng.
      */
     public enum ReviewDirection { to_student, to_employer }
 

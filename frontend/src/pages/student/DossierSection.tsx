@@ -110,35 +110,27 @@ function DocRow({ doc, onDelete, busy }: { doc: DossierDoc; onDelete: (id: numbe
   )
 }
 
-/** CCCD hai mặt, giấy khám sức khỏe: mỗi loại một file, tải lại là thay file cũ. */
-function SingleDoc({ kind, allowPdf, doc, onChanged, onDelete, busy, setBusy, setError }: {
+/** CCCD hai mặt, giấy khám sức khỏe: mỗi loại một file. Chọn file xong phải bấm Lưu thì mới tải lên (thay file cũ). */
+function SingleDoc({ kind, allowPdf, doc, picked, onPicked, onDelete, busy, setError }: {
   kind: DossierKind
   allowPdf: boolean
   doc: DossierDoc | undefined
-  onChanged: () => void
+  picked: File | undefined
+  onPicked: (file: File | undefined) => void
   onDelete: (id: number) => void
   busy: boolean
-  setBusy: (b: boolean) => void
   setError: (m: string) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
 
-  async function onPick(e: ChangeEvent<HTMLInputElement>) {
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     const problem = checkFile(file, allowPdf)
     if (problem) return setError(problem)
     setError('')
-    setBusy(true)
-    try {
-      await studentApi.uploadDossierDoc(kind, file)
-      onChanged()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusy(false)
-    }
+    onPicked(file)
   }
 
   return (
@@ -153,10 +145,16 @@ function SingleDoc({ kind, allowPdf, doc, onChanged, onDelete, busy, setBusy, se
         </div>
       ) : (
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => input.current?.click()}>
-          <Upload className="h-4 w-4" />Tải lên
+          <Upload className="h-4 w-4" />{picked ? 'Chọn file khác' : 'Chọn file'}
         </button>
       )}
-      <input ref={input} type="file" hidden accept={allowPdf ? 'image/jpeg,image/png,application/pdf' : 'image/jpeg,image/png'} onChange={e => void onPick(e)} />
+      {picked && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-amber-700">
+          <span className="min-w-0 truncate">Chưa lưu: {picked.name} ({size(picked.size)})</span>
+          <button type="button" className="font-medium text-slate-600 hover:underline" disabled={busy} onClick={() => onPicked(undefined)}>Bỏ chọn</button>
+        </p>
+      )}
+      <input ref={input} type="file" hidden accept={allowPdf ? 'image/jpeg,image/png,application/pdf' : 'image/jpeg,image/png'} onChange={onPick} />
     </div>
   )
 }
@@ -390,12 +388,40 @@ function ExportBox({ dossier, hasCv }: { dossier: Dossier; hasCv: boolean }) {
 
 /**
  * Hồ sơ giấy tờ trong trang Hồ sơ của tôi: lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe, và xuất ra PDF, Word,
- * file nén để nộp khi nơi tuyển yêu cầu hồ sơ giấy. Tất cả không bắt buộc, chỉ chính sinh viên xem được.
+ * file nén để nộp khi nơi tuyển yêu cầu hồ sơ giấy. Tất cả không bắt buộc. Nhà tuyển dụng chỉ xem được phần sinh viên
+ * đồng ý cho xem trong cuộc trò chuyện (components/DossierShare).
  */
 export default function DossierSection({ hasCv }: { hasCv: boolean }) {
   const data = useApi(() => studentApi.dossier(), [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // File giấy tờ tùy thân, giấy khám đã chọn nhưng chưa bấm Lưu
+  const [picked, setPicked] = useState<Partial<Record<DossierKind, File>>>({})
+  const [savedDocs, setSavedDocs] = useState(false)
+  const waiting = (Object.keys(picked) as DossierKind[]).filter(k => picked[k])
+
+  function pickDoc(kind: DossierKind, file: File | undefined) {
+    setSavedDocs(false)
+    setPicked(p => ({ ...p, [kind]: file }))
+  }
+
+  async function saveDocs() {
+    setError('')
+    setBusy(true)
+    try {
+      // Lưu lần lượt, file nào xong thì bỏ khỏi danh sách chờ: lỗi giữa chừng thì bấm Lưu lại chỉ gửi phần còn thiếu
+      for (const kind of waiting) {
+        await studentApi.uploadDossierDoc(kind, picked[kind]!)
+        setPicked(p => ({ ...p, [kind]: undefined }))
+      }
+      setSavedDocs(true)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      data.reload()
+      setBusy(false)
+    }
+  }
 
   async function remove(id: number) {
     setError('')
@@ -420,7 +446,7 @@ export default function DossierSection({ hasCv }: { hasCv: boolean }) {
     <div className="mt-6 space-y-6">
       <section className="card p-6">
         <h2 className="flex items-center gap-2 font-semibold"><Lock className="h-4 w-4 text-brand-600" />Hồ sơ giấy tờ</h2>
-        <p className="mt-1 text-sm text-slate-600">Không bắt buộc. <b>Chỉ mình bạn xem được, nhà tuyển dụng không thấy.</b></p>
+        <p className="mt-1 text-sm text-slate-600">Không bắt buộc. <b>Mặc định chỉ mình bạn xem được.</b> Nhà tuyển dụng đang nhận bạn chỉ xem được khi bạn đồng ý trong tin nhắn, tối đa 7 ngày.</p>
       </section>
 
       <section className="card p-6">
@@ -439,11 +465,17 @@ export default function DossierSection({ hasCv }: { hasCv: boolean }) {
       <section className="card space-y-5 p-6">
         <h2 className="font-semibold">Giấy tờ tùy thân và sức khỏe</h2>
         <div className="grid gap-5 sm:grid-cols-2">
-          <SingleDoc kind="id_front" allowPdf={false} doc={single('id_front')} onChanged={data.reload} onDelete={id => void remove(id)} busy={busy} setBusy={setBusy} setError={setError} />
-          <SingleDoc kind="id_back" allowPdf={false} doc={single('id_back')} onChanged={data.reload} onDelete={id => void remove(id)} busy={busy} setBusy={setBusy} setError={setError} />
+          <SingleDoc kind="id_front" allowPdf={false} doc={single('id_front')} picked={picked.id_front} onPicked={f => pickDoc('id_front', f)} onDelete={id => void remove(id)} busy={busy} setError={setError} />
+          <SingleDoc kind="id_back" allowPdf={false} doc={single('id_back')} picked={picked.id_back} onPicked={f => pickDoc('id_back', f)} onDelete={id => void remove(id)} busy={busy} setError={setError} />
         </div>
-        <SingleDoc kind="health" allowPdf doc={single('health')} onChanged={data.reload} onDelete={id => void remove(id)} busy={busy} setBusy={setBusy} setError={setError} />
-        <p className="text-xs text-slate-500">JPG, PNG, PDF, tối đa 5 MB mỗi file.</p>
+        <SingleDoc kind="health" allowPdf doc={single('health')} picked={picked.health} onPicked={f => pickDoc('health', f)} onDelete={id => void remove(id)} busy={busy} setError={setError} />
+        <p className="text-xs text-slate-500">CCCD nhận JPG, PNG. Giấy khám sức khỏe nhận thêm PDF. Tối đa 5 MB mỗi file.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy || waiting.length === 0} onClick={() => void saveDocs()}>
+            <Save className="h-4 w-4" />{busy && waiting.length > 0 ? 'Đang lưu…' : 'Lưu giấy tờ tùy thân và sức khỏe'}
+          </button>
+          {savedDocs && <span className="text-sm text-emerald-700">Đã lưu.</span>}
+        </div>
       </section>
 
       {error && <ErrorBox message={error} />}

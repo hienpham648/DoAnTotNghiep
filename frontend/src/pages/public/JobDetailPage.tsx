@@ -249,6 +249,8 @@ export default function JobDetailPage() {
   }
   const { job, company, description, requirements, benefits, filled, imageCount, targetMajors } = detail.data
   const open = job.status === 'approved' && daysLeft(job.deadline) >= 0
+  // Tin bị gỡ vì vi phạm: chỉ chủ tin và quản trị viên còn mở được trang này
+  const removed = job.status === 'closed' && Boolean(job.rejectReason)
   // Nhà tuyển dụng đang xem tin của chính mình
   const isOwner = user?.role === 'employer' && user.id === job.companyId
   const weekly = formatWeekly(job.weeklyMin, job.weeklyMax)
@@ -314,7 +316,7 @@ export default function JobDetailPage() {
               <CalendarClock className="h-4 w-4 text-slate-400" />
               Hạn nộp hồ sơ: <b className="text-slate-900">{formatDate(job.deadline)}</b>
               <span className="text-slate-400">•</span>
-              <span className="font-medium text-brand-700">{deadlineText(job.deadline)}</span>
+              <span className="font-medium text-brand-700">{job.status === 'closed' ? 'Đã đóng' : deadlineText(job.deadline)}</span>
             </p>
 
             {/* Khu vực ứng tuyển */}
@@ -325,13 +327,15 @@ export default function JobDetailPage() {
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">
                       <b className="text-slate-900">Đây là tin tuyển dụng của bạn.</b>{' '}
-                      {!open ? 'Tin đã hết hạn nộp hoặc ngừng tuyển.' : filled ? 'Tin đã tuyển đủ người, không còn hiện ở danh sách việc làm.' : 'Sinh viên đang xem và ứng tuyển tin này.'}
+                      {removed ? `Tin đã bị gỡ do vi phạm. Lý do: ${job.rejectReason}` : !open ? 'Tin đã hết hạn nộp hoặc ngừng tuyển.' : filled ? 'Tin đã tuyển đủ người, không còn hiện ở danh sách việc làm.' : 'Sinh viên đang xem và ứng tuyển tin này.'}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Link to={`/employer/jobs/${job.id}/applicants`} className="btn btn-primary">Xem ứng viên của tin này</Link>
                       <Link to="/employer/jobs" className="btn btn-outline">Quản lý tin tuyển dụng</Link>
                     </div>
                   </div>
+                ) : removed ? (
+                  <Notice tone="amber">Tin đã bị gỡ do vi phạm, người khác không còn xem được. Lý do: {job.rejectReason}</Notice>
                 ) : !open ? (
                   <Notice tone="amber">Tin này đã hết hạn nộp hoặc ngừng tuyển.</Notice>
                 ) : user?.role === 'student' ? (

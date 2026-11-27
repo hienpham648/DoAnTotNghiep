@@ -137,6 +137,7 @@ public class AccountDeletionService {
             // Hồ sơ giấy tờ (CCCD, văn bằng, giấy khám sức khỏe) xóa hẳn, không giữ lại
             dossierKeys = dossier.wipe(userId);
         }
+        dossier.forgetShares(userId);
         String avatarKey = u.getAvatarKey();
         byte[] pw = new byte[24];
         random.nextBytes(pw);

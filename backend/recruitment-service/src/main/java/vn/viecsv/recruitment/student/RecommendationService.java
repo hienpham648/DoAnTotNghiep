@@ -227,7 +227,7 @@ public class RecommendationService {
     /** Độ phù hợp của sinh viên với một tin, kèm điều còn thiếu (ví dụ tin yêu cầu CV mà chưa có CV). */
     @Transactional
     public Match match(Long studentId, Long jobId) {
-        Job job = jobs.findById(jobId).filter(j -> j.getStatus() == JobStatus.approved || j.getStatus() == JobStatus.closed)
+        Job job = jobs.findById(jobId).filter(Job::isPublicPage)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         Context ctx = context(studentId);
         float[] v = ctx.vector() == null ? null : embeddings.jobVectors(List.of(jobId)).get(jobId);

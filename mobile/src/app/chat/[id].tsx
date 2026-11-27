@@ -3,11 +3,13 @@ import { Stack, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import DossierSharePanel from '../../components/DossierShare'
 import { ErrorBox, Loading } from '../../components/ui'
 import { chatApi } from '../../lib/api'
 import { formatTime } from '../../lib/format'
 import { colors } from '../../lib/theme'
 import { refreshUnread } from '../../lib/unread'
+import { useAuth } from '../../lib/useAuth'
 import type { ChatMessage, Conversation } from '../../lib/types'
 
 /** Cuộc trò chuyện với một nhà tuyển dụng. Hỏi lại máy chủ mỗi 4 giây để thấy tin mới. */
@@ -16,6 +18,7 @@ export default function ChatScreen() {
   // Mở cuộc trò chuyện là đã đọc: rời đi thì cập nhật dấu đỏ tin nhắn ở thanh tab
   useEffect(() => () => { void refreshUnread() }, [])
   const insets = useSafeAreaInsets()
+  const { user } = useAuth()
   const [conv, setConv] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [text, setText] = useState('')
@@ -78,6 +81,9 @@ export default function ChatScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={insets.top + 56}>
       <Stack.Screen options={{ title: conv.partnerName }} />
+      {/* Có tin mới thì khung giấy tờ tải lại trạng thái */}
+      <DossierSharePanel employer={user?.role === 'employer'} partnerId={conv.partnerId} conversationId={id}
+        version={messages.length} onSent={() => { chatApi.messages(id, lastId.current).then(append).catch(() => undefined) }} />
       <FlatList
         ref={listRef}
         data={messages}

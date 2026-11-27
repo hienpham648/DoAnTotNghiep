@@ -45,7 +45,10 @@ const num = (v: number) => v.toLocaleString('vi-VN')
 const money = (v: number) => `${formatMoney(v)} đ`
 const pct = (part: number, whole: number) => (whole ? `${((100 * part) / whole).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '-')
 
-/** Các chỉ tiêu chính, dùng chung cho bảng trên trang và file CSV. */
+/** Doanh thu từ phí đăng tin: tổng trừ phần của gói mở khóa xem hồ sơ. */
+const jobFee = (t: { revenue: number; passRevenue: number }) => t.revenue - t.passRevenue
+
+/** Các chỉ tiêu chính, dùng chung cho bảng trên trang và file Excel. */
 function indicators(s: AdminStats) {
   const users = (t: StatsTotals) => t.students + t.employers
   return [
@@ -55,7 +58,9 @@ function indicators(s: AdminStats) {
     { name: '   Trong đó: sinh viên', now: s.totals.students, prev: s.previous.students, fmt: num, sub: true },
     { name: '   Trong đó: nhà tuyển dụng', now: s.totals.employers, prev: s.previous.employers, fmt: num, sub: true },
     { name: 'Giao dịch đã thanh toán', now: s.totals.payments, prev: s.previous.payments, fmt: num },
-    { name: 'Doanh thu', now: s.totals.revenue, prev: s.previous.revenue, fmt: money },
+    { name: 'Tổng doanh thu', now: s.totals.revenue, prev: s.previous.revenue, fmt: money },
+    { name: '   Trong đó: phí đăng tin', now: jobFee(s.totals), prev: jobFee(s.previous), fmt: money, sub: true },
+    { name: '   Trong đó: mở khóa xem hồ sơ', now: s.totals.passRevenue, prev: s.previous.passRevenue, fmt: money, sub: true },
   ]
 }
 
@@ -75,7 +80,7 @@ async function downloadXlsx(s: AdminStats, author: string) {
   const wb = new ExcelJS.Workbook()
   wb.creator = author
   const ws = wb.addWorksheet('Báo cáo hoạt động', { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } })
-  ws.columns = [{ width: 38 }, { width: 16 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 14 }, { width: 18 }]
+  ws.columns = [{ width: 38 }, { width: 16 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 14 }, { width: 18 }, { width: 20 }, { width: 18 }]
   const NUM = '#,##0'
   const MONEY = '#,##0 "đ"'
   const PCT = '0.0%'
@@ -126,9 +131,11 @@ async function downloadXlsx(s: AdminStats, author: string) {
   table(['Chỉ tiêu', 'Kỳ này', 'Kỳ trước', 'Chênh lệch', 'Tỉ lệ thay đổi'],
     indicators(s).map(i => [i.name.trim(), i.now, i.prev, i.now - i.prev, i.prev ? (i.now - i.prev) / i.prev : null]),
     [null, NUM, NUM, NUM, PCT])
-  // Dòng doanh thu định dạng tiền
-  const revRow = ws.getRow(ws.rowCount - 1)
-  ;[2, 3, 4].forEach(k => { revRow.getCell(k).numFmt = MONEY })
+  // Ba dòng doanh thu cuối bảng (tổng và hai khoản) định dạng tiền
+  for (let back = 1; back <= 3; back++) {
+    const revRow = ws.getRow(ws.rowCount - back)
+    ;[2, 3, 4].forEach(k => { revRow.getCell(k).numFmt = MONEY })
+  }
 
   title('III. CƠ CẤU THEO NGÀNH NGHỀ')
   table(['Ngành nghề', 'Tin đăng mới', 'Lượt ứng tuyển', 'Tỉ trọng ứng tuyển'],
@@ -156,10 +163,10 @@ async function downloadXlsx(s: AdminStats, author: string) {
     s.topCompanies.map(c => [c.name, c.jobs, c.applications, c.accepted, ratio(c.accepted, c.applications)]), [null, NUM, NUM, NUM, PCT])
 
   title(`PHỤ LỤC: SỐ LIỆU CHI TIẾT THEO ${s.bucket === 'month' ? 'THÁNG' : 'NGÀY'}`)
-  table(['Kỳ', 'Tin đăng mới', 'Lượt ứng tuyển', 'Sinh viên mới', 'Nhà tuyển dụng mới', 'Giao dịch', 'Doanh thu'],
-    [...s.points.map(p => [bucketLabel(p.date, s.bucket, true), p.jobs, p.applications, p.students, p.employers, p.payments, p.revenue]),
-      ['Tổng', s.totals.jobs, s.totals.applications, s.totals.students, s.totals.employers, s.totals.payments, s.totals.revenue]],
-    [null, NUM, NUM, NUM, NUM, NUM, MONEY], true)
+  table(['Kỳ', 'Tin đăng mới', 'Lượt ứng tuyển', 'Sinh viên mới', 'Nhà tuyển dụng mới', 'Giao dịch', 'Phí đăng tin', 'Mở khóa xem hồ sơ', 'Tổng doanh thu'],
+    [...s.points.map(p => [bucketLabel(p.date, s.bucket, true), p.jobs, p.applications, p.students, p.employers, p.payments, jobFee(p), p.passRevenue, p.revenue]),
+      ['Tổng', s.totals.jobs, s.totals.applications, s.totals.students, s.totals.employers, s.totals.payments, jobFee(s.totals), s.totals.passRevenue, s.totals.revenue]],
+    [null, NUM, NUM, NUM, NUM, NUM, MONEY, MONEY, MONEY], true)
 
   const buf = await wb.xlsx.writeBuffer()
   const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
@@ -230,7 +237,9 @@ export default function AdminStatsPage() {
   const chartPoints: ChartPoint[] = (s?.points ?? []).map(p => ({
     label: bucketLabel(p.date, s!.bucket),
     title: bucketLabel(p.date, s!.bucket, true),
-    values: metric === 'users' ? [p.students, p.employers] : [metric === 'jobs' ? p.jobs : metric === 'applications' ? p.applications : p.revenue],
+    values: metric === 'users' ? [p.students, p.employers]
+      : metric === 'revenue' ? [jobFee(p), p.passRevenue]
+      : [metric === 'jobs' ? p.jobs : p.applications],
   }))
   const accepted = s?.applicationsByStatus.find(a => a.name === 'accepted')?.count ?? 0
 
@@ -350,7 +359,9 @@ export default function AdminStatsPage() {
               points={chartPoints}
               series={metric === 'users'
                 ? [{ name: 'Sinh viên', color: '--viz-1' }, { name: 'Nhà tuyển dụng', color: '--viz-2' }]
-                : [{ name: METRICS.find(m => m.key === metric)!.label, color: '--viz-1' }]}
+                : metric === 'revenue'
+                  ? [{ name: 'Phí đăng tin', color: '--viz-1' }, { name: 'Mở khóa xem hồ sơ', color: '--viz-2' }]
+                  : [{ name: METRICS.find(m => m.key === metric)!.label, color: '--viz-1' }]}
               format={metric === 'revenue' ? money : num}
             />
           </Section>
@@ -499,7 +510,7 @@ export default function AdminStatsPage() {
             )}
           >
             <div className={`overflow-x-auto ${showDetail ? '' : 'hidden print:block'}`}>
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[820px] text-sm">
                 <thead>
                   <tr>
                     <th className={TH}>Kỳ</th>
@@ -508,6 +519,8 @@ export default function AdminStatsPage() {
                     <th className={THR}>Sinh viên mới</th>
                     <th className={THR}>NTD mới</th>
                     <th className={THR}>Giao dịch</th>
+                    <th className={THR}>Phí đăng tin</th>
+                    <th className={THR}>Mở khóa hồ sơ</th>
                     <th className={THR}>Doanh thu</th>
                   </tr>
                 </thead>
@@ -520,6 +533,8 @@ export default function AdminStatsPage() {
                       <td className={TDR}>{p.students}</td>
                       <td className={TDR}>{p.employers}</td>
                       <td className={TDR}>{p.payments}</td>
+                      <td className={TDR}>{money(jobFee(p))}</td>
+                      <td className={TDR}>{money(p.passRevenue)}</td>
                       <td className={TDR}>{money(p.revenue)}</td>
                     </tr>
                   ))}
@@ -532,6 +547,8 @@ export default function AdminStatsPage() {
                     <td className={TDR}>{s.totals.students}</td>
                     <td className={TDR}>{s.totals.employers}</td>
                     <td className={TDR}>{s.totals.payments}</td>
+                    <td className={TDR}>{money(jobFee(s.totals))}</td>
+                    <td className={TDR}>{money(s.totals.passRevenue)}</td>
                     <td className={TDR}>{money(s.totals.revenue)}</td>
                   </tr>
                 </tfoot>

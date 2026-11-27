@@ -47,6 +47,32 @@ public final class DossierDtos {
         }
     }
 
+    /** Các phần giấy tờ chọn để yêu cầu hoặc đồng ý cho xem: resume, degrees, id, health. */
+    public record PartsRequest(List<String> parts) {
+    }
+
+    /**
+     * Quyền xem giấy tờ giữa một sinh viên và một nhà tuyển dụng.
+     *
+     * @param status     none, requested, granted, declined, revoked hoặc expired
+     * @param available  phần sinh viên đang có nội dung (chỉ trả cho chính sinh viên)
+     * @param viewedAt   lần đầu nhà tuyển dụng mở xem
+     * @param canRequest nhà tuyển dụng gửi yêu cầu mới được (đang nhận sinh viên và chưa có yêu cầu, quyền nào đang mở)
+     */
+    public record ShareView(String status, List<String> requested, List<String> granted, List<String> available,
+                            Instant expiresAt, Instant viewedAt, boolean canRequest) {
+    }
+
+    /** Thông tin nhà tuyển dụng được xem; ô thuộc phần không được cho phép thì null. */
+    public record SharedInfo(LocalDate dateOfBirth, String phone, String email, String gender, String ethnicity,
+                             String hometown, String currentAddress, String permanentAddress, String emergencyName,
+                             String emergencyPhone, String idNumber, LocalDate healthExamDate) {
+    }
+
+    public record SharedDossier(String studentName, List<String> parts, SharedInfo info, List<DocView> documents,
+                                Instant expiresAt) {
+    }
+
     /** Toàn bộ hồ sơ giấy tờ của sinh viên đang đăng nhập. hasCv: đã có CV để kèm khi xuất. */
     public record DossierView(Info info, List<DocView> documents, boolean hasCv) {
     }

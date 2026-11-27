@@ -108,7 +108,7 @@ function ReviewCard({ review, onDone }: { review: ReviewJob; onDone: () => void 
         {review.targetMajors && <Chip>Ngành phù hợp: {review.targetMajors}</Chip>}
       </div>
       {review.imageCount > 0 && <div className="mt-3"><JobImages jobId={job.id} count={review.imageCount} size="sm" /></div>}
-      {job.rejectReason && <p className="mt-2 text-sm text-red-600">Lý do từ chối: {job.rejectReason}</p>}
+      {job.rejectReason && <p className="mt-2 text-sm text-red-600">{job.status === 'closed' ? 'Lý do gỡ' : 'Lý do từ chối'}: {job.rejectReason}</p>}
 
       {/* Tin đang hiển thị: quản trị viên gỡ được ngay khi thấy vi phạm, không cần chờ có người báo xấu */}
       {job.status === 'approved' && (

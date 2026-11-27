@@ -148,6 +148,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState<Role | ''>('')
   const [qInput, setQInput] = useState('')
   const [q, setQ] = useState('')
+  const [status, setStatus] = useState('')
 
   // Chờ ngừng gõ 300ms rồi mới tìm
   useEffect(() => {
@@ -155,7 +156,7 @@ export default function AdminUsersPage() {
     return () => clearTimeout(t)
   }, [qInput])
 
-  const users = usePagedApi((page, size) => adminApi.usersPage(role || undefined, q, page, size), [role, q])
+  const users = usePagedApi((page, size) => adminApi.usersPage(role || undefined, q, status, page, size), [role, q, status])
 
   return (
     <>
@@ -168,6 +169,11 @@ export default function AdminUsersPage() {
           <option value="student">Sinh viên</option>
           <option value="employer">Nhà tuyển dụng</option>
           <option value="admin">Quản trị viên</option>
+        </select>
+        <select id="u-status" aria-label="Trạng thái" className="input w-auto" value={status} onChange={e => setStatus(e.target.value)}>
+          <option value="">Tất cả trạng thái</option>
+          {(Object.keys(USER_STATUS) as (keyof typeof USER_STATUS)[]).map(s => <option key={s} value={s}>{USER_STATUS[s].label}</option>)}
+          <option value="deleted">Đã xóa</option>
         </select>
       </div>
 
@@ -189,7 +195,7 @@ export default function AdminUsersPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {users.data?.map(u => {
-                const s = USER_STATUS[u.status]
+                const s = u.deleted ? { label: 'Đã xóa', tone: 'slate' as const } : USER_STATUS[u.status]
                 return (
                   <tr key={u.id} className="align-top">
                     <td className="px-4 py-3">
@@ -203,7 +209,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-start gap-1">
                         <Badge tone={s.tone}>{s.label}</Badge>
-                        {u.status === 'locked' && u.chatLocked && <Badge tone="red">Khóa tin nhắn</Badge>}
+                        {!u.deleted && u.status === 'locked' && u.chatLocked && <Badge tone="red">Khóa tin nhắn</Badge>}
                       </div>
                     </td>
                     <td className="px-4 py-3">

@@ -196,14 +196,14 @@ function ReviewForm({ item, role, onDone, onCancel }: { item: ReviewEngagement; 
         {low && (
           <View style={{ gap: 8 }}>
             <Text style={styles.label}>Ảnh minh chứng (bắt buộc khi chấm {rating} sao, tối đa 3 ảnh)</Text>
-            <Text style={styles.muted}>Ví dụ ảnh chụp tin nhắn, bảng chấm công. Chỉ {employer ? 'sinh viên này' : 'nhà tuyển dụng này'} và quản trị viên xem được.</Text>
+            <Text style={styles.muted}>Ví dụ ảnh chụp tin nhắn, bảng chấm công. {employer ? 'Ảnh hiện cùng đánh giá cho sinh viên này, các nhà tuyển dụng và quản trị viên.' : 'Ảnh hiện công khai cùng đánh giá.'}</Text>
             {images.map((f, i) => (
               <Text key={i} style={styles.fileName} onPress={() => setImages(list => list.filter((_, j) => j !== i))}>{f.name}  ✕</Text>
             ))}
             {images.length < 3 && <Button label="Thêm ảnh" icon="camera-outline" variant="outline" onPress={() => void addImage()} />}
           </View>
         )}
-        <Text style={styles.muted}>Đánh giá hiện ngay cho {employer ? 'sinh viên' : 'nhà tuyển dụng'}. Gửi rồi không sửa được.</Text>
+        <Text style={styles.muted}>Đánh giá ẩn tới khi cả hai cùng đánh giá xong, hoặc hết 7 ngày. Gửi rồi không sửa được.</Text>
         {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button label="Gửi đánh giá" style={{ flex: 1 }} busy={busy} onPress={() => void submit()} />

@@ -8,7 +8,7 @@ phải viết thành script.
 ```
 backend/init-scripts/
 ├── microservice/
-│   ├── schema.sql              cấu trúc đầy đủ hiện tại (7 schema, 55 bảng), dùng để dựng database mới
+│   ├── schema.sql              cấu trúc đầy đủ hiện tại (7 schema, 56 bảng), dùng để dựng database mới
 │   ├── du-lieu-danh-muc.sql    dữ liệu ban đầu: 3 thành phố và 26 ngành nghề
 │   ├── tao-admin.sql           biến một tài khoản đã đăng ký thành quản trị viên
 │   ├── 03_... đến 44_...       lịch sử nâng cấp từng bước, chỉ dùng cho database đã tạo trước đó

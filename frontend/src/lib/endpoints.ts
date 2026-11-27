@@ -1,6 +1,6 @@
 import type {
   AdminDashboard, AdminStats, AppNotification, Applicant, ChatMessage, Conversation, ApplicationStatus, Category, Company, CompanyProfile, EmployerDashboard, EmployerStats, Job, JobDetail, JobStatus,
-  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Dossier, DossierDoc, DossierFormat, DossierInfo, DossierKind, DossierPart, Role, SalaryUnit, ServiceKey, MyServiceRating, ServiceRatingOverview, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
+  ApplicationStage, MyApplication, MyJob, ProfileViewer, JobInvite, CandidateDetail, CandidateSearch, CvContent, CvDraft, JobMatch, JobPrefs, RecommendationMetrics, RecommendationResult, Dossier, DossierDoc, DossierFormat, DossierInfo, DossierKind, DossierPart, DossierSharePart, SharedDossier, ShareView, Role, SalaryUnit, ServiceKey, MyServiceRating, ServiceRatingOverview, Shift, StudentProfile, SupportMessage, SupportThread, UserRow,
   EmploymentType,
   JobPage,
   JobEdit,
@@ -328,8 +328,8 @@ export const adminApi = {
   verifyCompany: (id: number) => post<Company>(`/admin/companies/${id}/verify`),
   rejectCompany: (id: number, reason: string) => post<Company>(`/admin/companies/${id}/reject`, { reason }),
   users: (role?: Role, q?: string) => get<UserRow[]>('/admin/users', { role: role || undefined, q: q || undefined }),
-  usersPage: (role: Role | undefined, q: string, page: number, size: number) =>
-    getPaged<UserRow>('/admin/users', { role: role || undefined, q: q || undefined, page, size }),
+  usersPage: (role: Role | undefined, q: string, status: string, page: number, size: number) =>
+    getPaged<UserRow>('/admin/users', { role: role || undefined, q: q || undefined, status: status || undefined, page, size }),
   lockUser: (id: number, reason?: string) => post(`/admin/users/${id}/lock`, { reason }),
   unlockUser: (id: number) => post(`/admin/users/${id}/unlock`),
   // Khóa tin nhắn (riêng với khóa tài khoản)
@@ -337,7 +337,21 @@ export const adminApi = {
   unlockChat: (id: number) => post(`/admin/users/${id}/chat-unlock`),
 }
 
-// Đánh giá sau khi làm việc, một chiều: nhà tuyển dụng đánh giá sinh viên
+// Chia sẻ hồ sơ giấy tờ: nhà tuyển dụng yêu cầu và xem, sinh viên đồng ý, từ chối, thu hồi
+export const dossierShareApi = {
+  forStudent: (studentId: number) => get<ShareView>(`/employer/dossier-shares/${studentId}`),
+  request: (studentId: number, parts: DossierSharePart[]) =>
+    api.post<ShareView>(`/employer/dossier-shares/${studentId}`, { parts }).then(r => r.data),
+  content: (studentId: number) => get<SharedDossier>(`/employer/dossier-shares/${studentId}/content`),
+  file: (studentId: number, documentId: number) =>
+    api.get<Blob>(`/employer/dossier-shares/${studentId}/documents/${documentId}/file`, { responseType: 'blob' }).then(r => r.data),
+  forCompany: (companyId: number) => get<ShareView>(`/student/dossier-shares/${companyId}`),
+  grant: (companyId: number, parts: DossierSharePart[]) =>
+    api.post<ShareView>(`/student/dossier-shares/${companyId}/grant`, { parts }).then(r => r.data),
+  decline: (companyId: number) => api.post<ShareView>(`/student/dossier-shares/${companyId}/decline`).then(r => r.data),
+  revoke: (companyId: number) => api.post<ShareView>(`/student/dossier-shares/${companyId}/revoke`).then(r => r.data),
+}
+
 // Trợ lý AI (sinh viên, nhà tuyển dụng). remaining: số câu còn được hỏi hôm nay
 export const assistantApi = {
   status: () => get<{ available: boolean; remaining: number }>('/assistant/status'),

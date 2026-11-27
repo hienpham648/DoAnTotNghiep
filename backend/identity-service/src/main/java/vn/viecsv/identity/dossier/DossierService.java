@@ -22,8 +22,9 @@ import vn.viecsv.identity.user.StudentProfileRepository;
 /**
  * Hồ sơ giấy tờ của sinh viên: lý lịch bổ sung, văn bằng (nhiều), CCCD hai mặt, giấy khám sức khỏe.
  *
- * Chỉ chính sinh viên đọc, ghi được: mọi truy vấn đều gắn với mã sinh viên lấy từ token, không có API nào cho nhà
- * tuyển dụng hay quản trị viên. File lưu trong kho riêng tư (S3, không có đường dẫn công khai).
+ * Chỉ chính sinh viên đọc, ghi được: mọi truy vấn ở đây đều gắn với mã sinh viên lấy từ token. Nhà tuyển dụng chỉ
+ * xem được qua quyền do sinh viên cấp (DossierShareService), quản trị viên không có đường xem.
+ * File lưu trong kho riêng tư (S3, không có đường dẫn công khai).
  * Xóa file chỉ làm sau khi transaction lưu database thành công, để database không trỏ tới file đã mất.
  */
 @Service
@@ -40,9 +41,11 @@ public class DossierService {
     private final StudentDossierRepository dossiers;
     private final StudentDocumentRepository documents;
     private final FileStorage storage;
+    private final DossierShareRepository shares;
 
     public DossierService(StudentProfileRepository profiles, StudentDossierRepository dossiers,
-                          StudentDocumentRepository documents, FileStorage storage) {
+                          StudentDocumentRepository documents, FileStorage storage, DossierShareRepository shares) {
+        this.shares = shares;
         this.profiles = profiles;
         this.dossiers = dossiers;
         this.documents = documents;
@@ -124,6 +127,12 @@ public class DossierService {
         StudentDocument d = documents.findByIdAndStudentId(documentId, studentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy giấy tờ."));
         return new Loaded(storage.load(d.getFileKey()), d.getContentType(), d.getFileName());
+    }
+
+    /** Xóa tài khoản (cả hai vai trò): bỏ mọi quyền xem giấy tờ liên quan tới người này. */
+    @Transactional
+    public void forgetShares(Long userId) {
+        shares.deleteByUser(userId);
     }
 
     /**

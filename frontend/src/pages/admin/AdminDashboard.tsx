@@ -221,9 +221,21 @@ export default function AdminDashboard() {
 
         <div className="space-y-6">
           {/* Doanh thu lấy từ dịch vụ thanh toán; dịch vụ đó tạm ngừng thì hiện dấu gạch */}
-          <Panel title="Doanh thu phí đăng tin" link={{ to: '/admin/payments', label: 'Giao dịch' }}>
+          <Panel title="Tổng doanh thu" link={{ to: '/admin/payments', label: 'Giao dịch' }}>
             <div className="px-5 pb-5">
               <p className="text-3xl font-bold tabular-nums text-slate-900">{d.revenue == null ? '-' : `${formatMoney(d.revenue)} đ`}</p>
+              <dl className="mt-3 space-y-1.5 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Phí đăng tin</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">
+                    {d.revenue == null || d.passRevenue == null ? '-' : `${formatMoney(d.revenue - d.passRevenue)} đ`}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Mở khóa xem hồ sơ</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{d.passRevenue == null ? '-' : `${formatMoney(d.passRevenue)} đ`}</dd>
+                </div>
+              </dl>
               <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm">
                 <div>
                   <dt className="text-slate-500">Đã thanh toán</dt>

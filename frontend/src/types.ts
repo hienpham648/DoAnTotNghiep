@@ -464,6 +464,8 @@ export interface AdminDashboard {
   // Số giao dịch đã thanh toán và tổng tiền thu được (đồng); null khi dịch vụ thanh toán tạm ngừng
   paidPayments: number | null
   revenue: number | null
+  // Phần doanh thu từ gói mở khóa xem hồ sơ, còn lại là phí đăng tin
+  passRevenue: number | null
 }
 
 export interface UserRow {
@@ -676,6 +678,7 @@ export interface StatsTotals {
   employers: number
   payments: number
   revenue: number
+  passRevenue: number
 }
 
 /**
@@ -780,6 +783,9 @@ export interface PaymentList {
   revenue: number
   paidCount: number
   totalCount: number
+  // Riêng gói mở khóa xem hồ sơ, còn lại là phí đăng tin
+  passRevenue: number
+  passCount: number
 }
 
 /** Dịch vụ của hệ thống có mục đánh giá: đăng tin trả phí, gói mở khóa xem hồ sơ, trợ lý AI, gợi ý việc làm. */
@@ -884,6 +890,31 @@ export interface Dossier {
   info: DossierInfo
   documents: DossierDoc[]
   hasCv: boolean
+}
+
+/** Các phần giấy tờ nhà tuyển dụng xin xem được (CV đã gửi kèm hồ sơ ứng tuyển). */
+export type DossierSharePart = 'resume' | 'degrees' | 'id' | 'health'
+
+/** Quyền xem giấy tờ giữa một sinh viên và một nhà tuyển dụng. available: chỉ có khi người hỏi là sinh viên. */
+export interface ShareView {
+  status: 'none' | 'requested' | 'granted' | 'declined' | 'revoked' | 'expired'
+  requested: DossierSharePart[]
+  granted: DossierSharePart[]
+  available: DossierSharePart[]
+  expiresAt: string | null
+  viewedAt: string | null
+  canRequest: boolean
+}
+
+export type SharedDoc = Pick<DossierDoc, 'id' | 'kind' | 'title' | 'issuer' | 'issuedYear' | 'fileName' | 'contentType'>
+
+/** Những gì nhà tuyển dụng được xem; ô không được cho phép thì null. */
+export interface SharedDossier {
+  studentName: string
+  parts: DossierSharePart[]
+  info: DossierInfo & { dateOfBirth: string | null; phone: string | null; email: string | null }
+  documents: SharedDoc[]
+  expiresAt: string
 }
 
 /** Các phần đưa vào hồ sơ khi xuất. */

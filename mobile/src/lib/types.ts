@@ -189,7 +189,32 @@ export interface AppNotification {
   createdAt: string
 }
 
-// Hồ sơ giấy tờ (chỉ chính chủ xem)
+/** Các phần giấy tờ nhà tuyển dụng xin xem được (CV đã gửi kèm hồ sơ ứng tuyển). */
+export type DossierSharePart = 'resume' | 'degrees' | 'id' | 'health'
+
+/** Quyền xem giấy tờ giữa một sinh viên và một nhà tuyển dụng. available: chỉ có khi người hỏi là sinh viên. */
+export interface ShareView {
+  status: 'none' | 'requested' | 'granted' | 'declined' | 'revoked' | 'expired'
+  requested: DossierSharePart[]
+  granted: DossierSharePart[]
+  available: DossierSharePart[]
+  expiresAt: string | null
+  viewedAt: string | null
+  canRequest: boolean
+}
+
+export type SharedDoc = Pick<DossierDoc, 'id' | 'kind' | 'title' | 'issuer' | 'issuedYear' | 'fileName' | 'contentType'>
+
+/** Những gì nhà tuyển dụng được xem; ô không được cho phép thì null. */
+export interface SharedDossier {
+  studentName: string
+  parts: DossierSharePart[]
+  info: DossierInfo & { dateOfBirth: string | null; phone: string | null; email: string | null }
+  documents: SharedDoc[]
+  expiresAt: string
+}
+
+// Hồ sơ giấy tờ (của chính chủ)
 export type DossierKind = 'degree' | 'id_front' | 'id_back' | 'health'
 
 export interface DossierInfo {

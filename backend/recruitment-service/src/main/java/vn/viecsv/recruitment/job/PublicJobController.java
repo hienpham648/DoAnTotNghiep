@@ -191,17 +191,25 @@ public class PublicJobController {
                 .body(img.content());
     }
 
-    /** UC03: chi tiết tin. Tin chưa duyệt / bị từ chối không xem công khai được. */
+    /**
+     * UC03: chi tiết tin. Tin chưa duyệt / bị từ chối không xem công khai được. Tin bị gỡ vì vi phạm chỉ còn
+     * chủ tin và quản trị viên mở được, để người khác không đọc được nội dung qua đường dẫn cũ.
+     */
     @GetMapping("/jobs/{id}")
     @Transactional
     public JobDetail detail(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         Job job = jobs.findById(id)
-                .filter(j -> j.getStatus() == JobStatus.approved || j.getStatus() == JobStatus.closed)
+                .filter(j -> j.isPublicPage() || j.isRemovedForViolation() && ownerOrAdmin(j, jwt))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         boolean filled = applications.countByJob_IdAndStatus(job.getId(), ApplicationStatus.accepted) >= job.getSlots();
         JobDetail detail = JobDetail.from(job, filled);
         countView(job, jwt, request);
         return detail;
+    }
+
+    private static boolean ownerOrAdmin(Job job, Jwt jwt) {
+        return jwt != null && ("admin".equals(jwt.getClaimAsString(JwtConstants.ROLE))
+                || jwt.getSubject().equals(String.valueOf(job.getCompany().getUserId())));
     }
 
     /**

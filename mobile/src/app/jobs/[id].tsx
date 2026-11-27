@@ -184,7 +184,7 @@ export default function JobDetailScreen() {
           <Row label="Địa điểm" value={[job.address, job.city].filter(Boolean).join(', ')} />
           {job.shifts.length > 0 && <Row label="Ca làm" value={job.shifts.map(s => SHIFT_LABEL[s]).join(', ')} />}
           <Row label="Số lượng" value={`${job.slots} người`} />
-          <Row label="Hạn nộp" value={`${formatDate(job.deadline)} (${deadlineText(job.deadline)})`} />
+          <Row label="Hạn nộp" value={`${formatDate(job.deadline)} (${job.status === 'closed' ? 'Đã đóng' : deadlineText(job.deadline)})`} />
           <Row label="Yêu cầu CV" value={job.cvRequired ? 'Phải có file CV' : 'Không cần CV'} />
           {job.latitude != null && job.longitude != null && (
             <Button label="Chỉ đường" icon="navigate-outline" variant="outline"

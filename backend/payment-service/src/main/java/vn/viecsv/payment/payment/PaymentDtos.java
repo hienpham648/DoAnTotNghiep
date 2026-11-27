@@ -32,9 +32,12 @@ public final class PaymentDtos {
     /**
      * Danh sách giao dịch cho quản trị viên, kèm tổng trên mọi giao dịch (không phụ thuộc bộ lọc đang chọn).
      *
-     * @param revenue tổng tiền của các giao dịch đã thanh toán
+     * @param revenue     tổng tiền của các giao dịch đã thanh toán
+     * @param passRevenue phần trong đó đến từ gói mở khóa xem hồ sơ (còn lại là phí đăng tin)
+     * @param passCount   số giao dịch mở khóa xem hồ sơ đã thanh toán
      */
-    public record PaymentList(List<PaymentRow> items, long revenue, long paidCount, long totalCount) {
+    public record PaymentList(List<PaymentRow> items, long revenue, long paidCount, long totalCount,
+                              long passRevenue, long passCount) {
     }
 
     /**

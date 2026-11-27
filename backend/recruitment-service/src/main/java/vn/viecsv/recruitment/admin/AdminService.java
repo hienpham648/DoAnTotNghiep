@@ -94,7 +94,8 @@ public class AdminService {
                 toVerify,
                 jobs.countByStatus(JobStatus.awaiting_payment),
                 paid == null ? null : paid.paidCount(),
-                paid == null ? null : paid.revenue());
+                paid == null ? null : paid.revenue(),
+                paid == null ? null : paid.passRevenue());
     }
 
     // ---------------------------------------------------------------- kiểm duyệt tin (UC26)

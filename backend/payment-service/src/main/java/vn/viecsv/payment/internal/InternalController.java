@@ -29,16 +29,16 @@ public class InternalController {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
-    /** Tổng số giao dịch đã thanh toán và tổng doanh thu. */
-    public record Summary(long paidCount, long revenue) {
+    /** Tổng số giao dịch đã thanh toán, tổng doanh thu, và phần của gói mở khóa xem hồ sơ. */
+    public record Summary(long paidCount, long revenue, long passCount, long passRevenue) {
     }
 
-    /** Một ngày (hoặc một tháng): số giao dịch đã thanh toán và doanh thu. */
-    public record Point(LocalDate date, long count, long revenue) {
+    /** Một ngày (hoặc một tháng): số giao dịch đã thanh toán, doanh thu, phần của gói mở khóa xem hồ sơ. */
+    public record Point(LocalDate date, long count, long revenue, long passRevenue) {
     }
 
     /** Số liệu một khoảng thời gian: từng điểm theo ngày / tháng, và tổng của cả khoảng. */
-    public record Stats(List<Point> points, long count, long revenue) {
+    public record Stats(List<Point> points, long count, long revenue, long passRevenue) {
     }
 
     private final PaymentService payments;
@@ -58,7 +58,7 @@ public class InternalController {
     @Transactional(readOnly = true)
     public Summary summary() {
         long[] s = payments.paidSummary();
-        return new Summary(s[0], s[1]);
+        return new Summary(s[0], s[1], s[2], s[3]);
     }
 
     /**
@@ -75,12 +75,13 @@ public class InternalController {
         List<Point> points = new ArrayList<>();
         // unit chỉ là "day" hoặc "month" (đã kiểm tra ở trên) nên ghép vào câu SQL được
         jdbc.query("select date_trunc('" + unit + "', paid_at at time zone '" + ZONE.getId() + "')::date, count(*),"
-                        + " coalesce(sum(amount), 0) from payments where status = 'paid' and paid_at >= ? and paid_at < ?"
+                        + " coalesce(sum(amount), 0), coalesce(sum(amount) filter (where kind = 'candidate_pass'), 0)"
+                        + " from payments where status = 'paid' and paid_at >= ? and paid_at < ?"
                         + " group by 1 order by 1",
                 rs -> {
-                    points.add(new Point(rs.getDate(1).toLocalDate(), rs.getLong(2), rs.getLong(3)));
+                    points.add(new Point(rs.getDate(1).toLocalDate(), rs.getLong(2), rs.getLong(3), rs.getLong(4)));
                 }, java.sql.Timestamp.from(start), java.sql.Timestamp.from(end));
         return new Stats(points, points.stream().mapToLong(Point::count).sum(),
-                points.stream().mapToLong(Point::revenue).sum());
+                points.stream().mapToLong(Point::revenue).sum(), points.stream().mapToLong(Point::passRevenue).sum());
     }
 }

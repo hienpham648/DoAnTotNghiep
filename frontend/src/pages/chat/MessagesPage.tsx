@@ -1,7 +1,8 @@
 import { ArrowLeft, MessageCircle } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChatThread, { shortTime } from '../../components/ChatThread'
+import DossierSharePanel from '../../components/DossierShare'
 import { Avatar, EmptyState, ErrorBox, Loading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { refreshUnread, useMessagesPath } from '../../lib/chat'
@@ -56,8 +57,11 @@ function Thread({ conversation, base, onActivity }: { conversation: Conversation
   const { user } = useAuth()
   const id = conversation.id
   const partnerLink = conversation.partnerCompanyId ? `/companies/${conversation.partnerCompanyId}` : null
+  // Có tin mới thì tải lại trạng thái chia sẻ giấy tờ (bên kia vừa yêu cầu, đồng ý, thu hồi đều gửi kèm tin nhắn)
+  const [version, setVersion] = useState(0)
 
   const header = (
+    <>
     <div className="flex items-center gap-3">
       <Link to={base} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 md:hidden" title="Danh sách trò chuyện">
         <ArrowLeft className="h-5 w-5" />
@@ -71,6 +75,8 @@ function Thread({ conversation, base, onActivity }: { conversation: Conversation
         <p className="truncate text-xs text-slate-500">{[conversation.partnerDetail, conversation.topic].filter(Boolean).join(' · ')}</p>
       </div>
     </div>
+    <DossierSharePanel employer={user?.role === 'employer'} partnerId={conversation.partnerId} conversationId={id} version={version} />
+    </>
   )
 
   return (
@@ -81,7 +87,7 @@ function Thread({ conversation, base, onActivity }: { conversation: Conversation
       emptyText={user?.role === 'employer'
         ? 'Chưa có tin nhắn. Hãy chào ứng viên và hẹn lịch trao đổi.'
         : 'Chưa có tin nhắn. Hãy gửi lời chào tới nhà tuyển dụng.'}
-      onActivity={() => { refreshUnread(); onActivity() }}
+      onActivity={() => { refreshUnread(); onActivity(); setVersion(v => v + 1) }}
       liveChannel={`chat:${id}`}
     />
   )

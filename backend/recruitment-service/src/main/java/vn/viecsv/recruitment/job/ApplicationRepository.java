@@ -17,6 +17,10 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     boolean existsByJob_IdAndStudent_UserIdAndStatus(Long jobId, Long studentId, ApplicationStatus status);
 
+    /** Nhà tuyển dụng đang nhận sinh viên này: có đơn ở trạng thái đó và công việc chưa hoàn thành. */
+    boolean existsByJob_Company_UserIdAndStudent_UserIdAndStatusAndCompletedAtIsNull(Long companyId, Long studentId,
+                                                                                   ApplicationStatus status);
+
     List<Application> findByJob_IdAndStatusNotOrderByCreatedAtAsc(Long jobId, ApplicationStatus excluded);
 
     boolean existsByJob_IdAndStudent_UserIdAndStatusNot(Long jobId, Long studentId, ApplicationStatus excluded);

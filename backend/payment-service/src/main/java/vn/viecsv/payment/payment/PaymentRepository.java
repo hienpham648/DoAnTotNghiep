@@ -35,4 +35,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     /** Tổng tiền của các giao dịch ở một trạng thái, cho thống kê doanh thu của quản trị viên. */
     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.status = :status")
     long sumAmountByStatus(@Param("status") PaymentStatus status);
+
+    long countByKindAndStatus(Payment.Kind kind, PaymentStatus status);
+
+    /** Tổng tiền của một loại giao dịch (phí đăng tin hoặc mở khóa xem hồ sơ) ở một trạng thái. */
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.kind = :kind and p.status = :status")
+    long sumAmountByKindAndStatus(@Param("kind") Payment.Kind kind, @Param("status") PaymentStatus status);
 }

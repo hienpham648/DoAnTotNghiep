@@ -13,11 +13,14 @@ public final class AdminDtos {
     }
 
     /** UC28: số liệu tổng quan. */
-    /** paidPayments, revenue: null khi payment-service tạm ngừng (không lấy được số liệu). */
+    /**
+     * paidPayments, revenue, passRevenue: null khi payment-service tạm ngừng (không lấy được số liệu).
+     * passRevenue là phần doanh thu từ gói mở khóa xem hồ sơ, còn lại là phí đăng tin.
+     */
     public record Dashboard(long students, long employers, long openJobs, long applications,
                             List<JobSummary> pendingJobs, List<CategoryCount> applicationsByCategory,
                             List<CompanyToVerify> companiesToVerify,
-                            long awaitingPaymentJobs, Long paidPayments, Long revenue) {
+                            long awaitingPaymentJobs, Long paidPayments, Long revenue, Long passRevenue) {
     }
 
     public record CategoryCount(String name, long count) {

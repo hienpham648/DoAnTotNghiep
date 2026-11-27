@@ -3,7 +3,7 @@ import { session, type Session } from './session'
 import type {
   CvContent, CvDraft, DeletionStatus, MyServiceRating, ServiceKey, SupportMessage,
   AppNotification, Category, ChatMessage, JobInvite, ProfileViewer, ReviewBoard, Review, ReviewEngagement, ReviewSummary, Company, Conversation, CurrentUser, Dossier, DossierDoc, DossierFormat, DossierInfo, DossierKind,
-  DossierPart, Job, JobDetail, Applicant, ApplicationStage, ApplicationStatus, CandidateDetail, CandidateSearch, CompanyProfile, EmployerDashboard, EmployerStats,
+  DossierPart, DossierSharePart, SharedDossier, ShareView, Job, JobDetail, Applicant, ApplicationStage, ApplicationStatus, CandidateDetail, CandidateSearch, CompanyProfile, EmployerDashboard, EmployerStats,
   Feedback, FeedbackKind, JobCreateBody, JobEdit, MyJob, PaymentInfo, PaymentRow, Pricing, JobMatch, JobPage, JobPrefs, MyApplication, RecommendationResult, Role, StudentProfile,
 } from './types'
 
@@ -330,6 +330,20 @@ export const studentApi = {
   dossierFilePath: (id: number) => `/student/dossier/documents/${id}/file`,
   dossierExportPath: (parts: DossierPart[], format: DossierFormat) =>
     `/student/dossier/export${query({ parts: parts.join(','), format })}`,
+}
+
+// Chia sẻ hồ sơ giấy tờ: nhà tuyển dụng yêu cầu và xem, sinh viên đồng ý, từ chối, thu hồi
+export const dossierShareApi = {
+  forStudent: (studentId: number) => request<ShareView>(`/employer/dossier-shares/${studentId}`),
+  request: (studentId: number, parts: DossierSharePart[]) =>
+    request<ShareView>(`/employer/dossier-shares/${studentId}`, { method: 'POST', body: { parts } }),
+  content: (studentId: number) => request<SharedDossier>(`/employer/dossier-shares/${studentId}/content`),
+  filePath: (studentId: number, documentId: number) => `/employer/dossier-shares/${studentId}/documents/${documentId}/file`,
+  forCompany: (companyId: number) => request<ShareView>(`/student/dossier-shares/${companyId}`),
+  grant: (companyId: number, parts: DossierSharePart[]) =>
+    request<ShareView>(`/student/dossier-shares/${companyId}/grant`, { method: 'POST', body: { parts } }),
+  decline: (companyId: number) => request<ShareView>(`/student/dossier-shares/${companyId}/decline`, { method: 'POST' }),
+  revoke: (companyId: number) => request<ShareView>(`/student/dossier-shares/${companyId}/revoke`, { method: 'POST' }),
 }
 
 export const chatApi = {

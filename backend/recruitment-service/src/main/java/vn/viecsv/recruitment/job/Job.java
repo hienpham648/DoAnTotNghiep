@@ -193,6 +193,16 @@ public class Job {
         return status == JobStatus.approved && !deadline.isBefore(today);
     }
 
+    /** Quản trị viên đã gỡ vì vi phạm: tin đóng kèm lý do (nhà tuyển dụng tự đóng thì không có lý do). */
+    public boolean isRemovedForViolation() {
+        return status == JobStatus.closed && rejectReason != null;
+    }
+
+    /** Ai cũng mở được trang tin: tin đang hiển thị, hoặc tin đã đóng mà không phải bị gỡ vì vi phạm. */
+    public boolean isPublicPage() {
+        return status == JobStatus.approved || status == JobStatus.closed && !isRemovedForViolation();
+    }
+
     /** Các mục ảnh dạng "khóa file:số byte". */
     public List<String> imageEntries() {
         return imageKeys == null || imageKeys.isBlank() ? List.of() : List.of(imageKeys.split(","));

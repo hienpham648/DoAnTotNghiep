@@ -42,7 +42,7 @@ const TERMS: Section[] = [
     id: 'nha-tuyen-dung', title: 'Với nhà tuyển dụng',
     body: [
       <>Phải được quản trị viên xác minh doanh nghiệp mới đăng tin và xem hồ sơ ứng viên. Tin phải là việc thật, ghi rõ lương, địa điểm, thời gian.</>,
-      <>Nghiêm cấm thu tiền của ứng viên (phí giữ chỗ, đồng phục, đặt cọc) hoặc giữ giấy tờ gốc. Thông tin ứng viên chỉ dùng cho việc tuyển dụng trên ViệcSV.</>,
+      <>Nghiêm cấm thu tiền của ứng viên (phí giữ chỗ, đồng phục, đặt cọc) hoặc giữ giấy tờ gốc. Thông tin ứng viên chỉ dùng cho việc tuyển dụng trên ViệcSV. Giấy tờ được sinh viên cho xem không được sao chép, lưu giữ hay chuyển cho người khác.</>,
       <>Mỗi ngày xem tối đa 5 hồ sơ mới ở mục Tìm ứng viên và gửi tối đa 30 lời mời ứng tuyển.</>,
     ],
   },
@@ -90,7 +90,7 @@ const PRIVACY: Section[] = [
     body: [
       <>Tài khoản: email, mật khẩu (chỉ lưu dạng mã hóa một chiều), số điện thoại, tên, ảnh đại diện.</>,
       <>Hồ sơ: sinh viên gồm trường, ngành, ngày sinh, thành phố, giới thiệu, kỹ năng, CV. Doanh nghiệp gồm tên, địa chỉ, người phụ trách, liên hệ, mã số thuế hoặc CCCD.</>,
-      <>Hồ sơ giấy tờ (không bắt buộc): lý lịch bổ sung, ảnh văn bằng, chứng chỉ, CCCD, giấy khám sức khỏe do chính bạn tải lên để tự xuất hồ sơ giấy. Số CCCD và ảnh được lưu riêng tư, bạn xóa là xóa hẳn, xóa tài khoản thì xóa toàn bộ.</>,
+      <>Hồ sơ giấy tờ (không bắt buộc): lý lịch bổ sung, ảnh văn bằng, chứng chỉ, CCCD, giấy khám sức khỏe do chính bạn tải lên để tự xuất hồ sơ giấy hoặc cho nhà tuyển dụng xem khi bạn đồng ý. Số CCCD và ảnh được lưu riêng tư, bạn xóa là xóa hẳn, xóa tài khoản thì xóa toàn bộ.</>,
       <>Hoạt động: tin đã đăng, đơn ứng tuyển, việc đã lưu, tin đã xem, tin nhắn, đánh giá, câu hỏi gửi trợ lý AI, lịch sử thanh toán (không có thông tin thẻ hay tài khoản ngân hàng).</>,
       <>Vị trí: chỉ khi bạn bấm dùng vị trí ở mục Việc gần tôi, và không lưu vào hồ sơ.</>,
     ],
@@ -106,7 +106,7 @@ const PRIVACY: Section[] = [
     id: 'ai-xem', title: 'Ai xem được thông tin của bạn',
     body: [
       <>Nhà tuyển dụng của tin bạn ứng tuyển xem được hồ sơ, CV, số điện thoại, email. Nhà tuyển dụng đã xác minh tìm thấy hồ sơ đủ thông tin ở mục Tìm ứng viên, bạn tắt được ở trang Hồ sơ và xem được ai đã xem hồ sơ mình.</>,
-      <>Hồ sơ giấy tờ (lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe) chỉ chính bạn xem được. Nhà tuyển dụng và quản trị viên không có đường xem. Bạn tự xuất ra file và tự quyết định gửi cho ai.</>,
+      <>Hồ sơ giấy tờ (lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe) mặc định chỉ chính bạn xem được. Nhà tuyển dụng đang nhận bạn vào làm có thể gửi yêu cầu, và chỉ xem được đúng phần bạn đồng ý, trong tối đa 7 ngày, bạn thu hồi được bất cứ lúc nào. Quản trị viên không có đường xem. ViệcSV không ngăn được việc người xem chụp màn hình hoặc lưu file, nên chỉ đồng ý với nơi bạn tin tưởng.</>,
       <>Thông tin doanh nghiệp và đánh giá về nhà tuyển dụng hiển thị công khai (không ghi tên sinh viên viết). Đánh giá về sinh viên chỉ sinh viên đó, các nhà tuyển dụng và quản trị viên xem được. Ảnh minh chứng kèm đánh giá thấp hiện cùng đánh giá, ảnh kèm báo cáo chỉ quản trị viên xem được.</>,
     ],
   },
