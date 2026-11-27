@@ -46,6 +46,7 @@ import vn.viecsv.recruitment.job.JobEnums.JobStatus;
 import vn.viecsv.recruitment.job.JobEnums.JobTier;
 import vn.viecsv.recruitment.job.JobEnums.SalaryUnit;
 import vn.viecsv.recruitment.job.JobRepository;
+import vn.viecsv.recruitment.job.JobSearch;
 import vn.viecsv.recruitment.user.VerificationStatus;
 import vn.viecsv.recruitment.user.Availability;
 import vn.viecsv.recruitment.user.Company;
@@ -111,8 +112,8 @@ public class EmployerService {
                         a.getCreatedAt(), a.getStatus().name(), a.getStage(), a.getViewedAt()))
                 .toList();
         return new Dashboard(
-                // Đang tuyển: đã đăng và còn hạn nộp, tin hết hạn không tính
-                jobs.countByCompany_UserIdAndStatusAndDeadlineGreaterThanEqual(companyId, JobStatus.approved, LocalDate.now()),
+                // Đang tuyển: đã đăng, còn hạn nộp và chưa đủ người (giống điều kiện sinh viên còn thấy tin)
+                jobs.count(JobSearch.company(companyId).and(JobSearch.open(LocalDate.now()))),
                 jobs.countByCompany_UserIdAndStatus(companyId, JobStatus.pending),
                 applications.countByJob_Company_UserIdAndStatus(companyId, ApplicationStatus.pending),
                 applications.countByJob_Company_UserIdAndStatus(companyId, ApplicationStatus.accepted),

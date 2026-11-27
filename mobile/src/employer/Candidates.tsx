@@ -14,10 +14,11 @@ import type { CandidateCard, Job, MyJob } from '../lib/types'
 
 const PAGE = 10
 
-/** Tin đang tuyển, còn hạn nộp: chọn được để xếp ứng viên theo mức phù hợp và để mời ứng tuyển. */
+/** Tin đang tuyển, còn hạn nộp và chưa đủ người: chọn được để xếp ứng viên theo mức phù hợp và để mời ứng tuyển. */
 export function openJobs(list: MyJob[] | undefined | null): Job[] {
   const today = new Date().toISOString().slice(0, 10)
-  return (list ?? []).map(m => m.job).filter(j => j.status === 'approved' && j.deadline >= today)
+  return (list ?? []).filter(m => m.job.status === 'approved' && m.job.deadline >= today && m.accepted < m.job.slots)
+    .map(m => m.job)
 }
 
 /** Số hồ sơ còn xem được hôm nay, hoặc hạn của gói mở khóa. Xem hết thì có nút mở khóa 24 giờ (10.000 đ). */

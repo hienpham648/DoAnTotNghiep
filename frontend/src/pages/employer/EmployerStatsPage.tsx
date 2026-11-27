@@ -10,7 +10,7 @@ import type { EmployerStats } from '../../types'
 
 type JobRow = EmployerStats['jobs'][number]
 
-const isOpen = (j: JobRow) => j.status === 'approved' && daysLeft(j.deadline) >= 0
+const isOpen = (j: JobRow) => j.status === 'approved' && daysLeft(j.deadline) >= 0 && j.accepted < j.slots
 
 function Status({ job }: { job: JobRow }) {
   const expired = job.status === 'approved' && daysLeft(job.deadline) < 0

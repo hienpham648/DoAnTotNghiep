@@ -12,17 +12,20 @@ import { colors, radius } from '../lib/theme'
 import type { Job, JobStatus, MyJob } from '../lib/types'
 import { useApi, useReloadOnFocus } from '../lib/useApi'
 
-/** Trạng thái hiển thị: tin đã duyệt nhưng quá hạn nộp thì tính là hết hạn. */
-type View_ = JobStatus | 'expired'
+/** Trạng thái hiển thị: tin đã duyệt nhưng quá hạn nộp thì tính là hết hạn, còn hạn mà nhận đủ người thì là đã đủ người. */
+type View_ = JobStatus | 'expired' | 'filled'
 
-function viewOf(job: Job): View_ {
-  return job.status === 'approved' && daysLeft(job.deadline) < 0 ? 'expired' : (job.status ?? 'pending')
+function viewOf({ job, accepted }: MyJob): View_ {
+  if (job.status !== 'approved') return job.status ?? 'pending'
+  if (daysLeft(job.deadline) < 0) return 'expired'
+  return accepted >= job.slots ? 'filled' : 'approved'
 }
 
 const TABS: { value: View_ | 'all'; label: string }[] = [
   { value: 'approved', label: 'Đang tuyển' },
   { value: 'pending', label: 'Chờ duyệt' },
   { value: 'awaiting_payment', label: 'Chờ thanh toán' },
+  { value: 'filled', label: 'Đã đủ người' },
   { value: 'expired', label: 'Hết hạn' },
   { value: 'closed', label: 'Đã đóng' },
   { value: 'rejected', label: 'Bị từ chối' },
@@ -48,10 +51,10 @@ export default function EmployerJobs() {
   if (jobs.loading && !jobs.data) return <Loading />
   if (jobs.error && !jobs.data) return <ErrorBox message={jobs.error} onRetry={jobs.reload} />
   const list = jobs.data ?? []
-  const countOf = (value: View_ | 'all') => (value === 'all' ? list.length : list.filter(m => viewOf(m.job) === value).length)
+  const countOf = (value: View_ | 'all') => (value === 'all' ? list.length : list.filter(m => viewOf(m) === value).length)
   // Mục đang chọn không còn tin nào (mục đó bị ẩn) thì về "Đang tuyển"
   const current = tab !== 'all' && countOf(tab) === 0 ? 'approved' : tab
-  const shown = current === 'all' ? list : list.filter(m => viewOf(m.job) === current)
+  const shown = current === 'all' ? list : list.filter(m => viewOf(m) === current)
 
   function confirmClose(job: Job) {
     const label = job.status === 'awaiting_payment' ? 'Hủy tin' : 'Đóng tin'
@@ -102,8 +105,10 @@ export default function EmployerJobs() {
 
 function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onClose: () => void }) {
   const { job, applicants, accepted } = item
-  const view = viewOf(job)
-  const s = view === 'expired' ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status ?? 'pending']
+  const view = viewOf(item)
+  const s = view === 'expired' ? { label: 'Hết hạn', tone: 'slate' as const }
+    : view === 'filled' ? { label: 'Đã đủ người', tone: 'blue' as const }
+    : JOB_STATUS[job.status ?? 'pending']
   const isPublic = job.status === 'approved' || job.status === 'closed'
   const left = daysLeft(job.deadline)
   const canEdit = job.status === 'pending' || job.status === 'rejected' || job.status === 'awaiting_payment'

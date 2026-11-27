@@ -13,7 +13,7 @@ import { useApi } from '../../lib/useApi'
 
 type JobRow = EmployerStats['jobs'][number]
 
-const isOpen = (j: JobRow) => j.status === 'approved' && daysLeft(j.deadline) >= 0
+const isOpen = (j: JobRow) => j.status === 'approved' && daysLeft(j.deadline) >= 0 && j.accepted < j.slots
 
 /** Theo dõi tuyển dụng: tổng số, biểu đồ hồ sơ nhận được theo ngày, tiến độ từng tin đang tuyển. */
 export default function StatsScreen() {

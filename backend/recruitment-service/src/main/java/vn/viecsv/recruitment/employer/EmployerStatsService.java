@@ -36,7 +36,7 @@ public class EmployerStatsService {
     public record DayCount(LocalDate date, long applications) {
     }
 
-    /** Tổng trên mọi tin của nhà tuyển dụng. openJobs: số tin đang hiển thị và còn hạn. */
+    /** Tổng trên mọi tin của nhà tuyển dụng. openJobs: số tin đang hiển thị, còn hạn và chưa đủ người. */
     public record Totals(long openJobs, long views, long applications, long pending, long accepted) {
     }
 
@@ -86,7 +86,8 @@ public class EmployerStatsService {
         }
 
         Totals totals = new Totals(
-                jobs.stream().filter(j -> j.status().equals("approved") && !j.deadline().isBefore(today)).count(),
+                jobs.stream().filter(j -> j.status().equals("approved") && !j.deadline().isBefore(today)
+                        && j.accepted() < j.slots()).count(),
                 jobs.stream().mapToLong(JobProgress::views).sum(),
                 jobs.stream().mapToLong(JobProgress::applications).sum(),
                 jobs.stream().mapToLong(JobProgress::pending).sum(),

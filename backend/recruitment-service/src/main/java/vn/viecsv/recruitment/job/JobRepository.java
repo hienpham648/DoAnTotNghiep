@@ -35,9 +35,6 @@ public interface JobRepository extends JpaRepository<Job, Long>, JpaSpecificatio
 
     long countByCompany_UserIdAndStatus(Long companyId, JobStatus status);
 
-    /** Số tin của một nhà tuyển dụng ở một trạng thái và còn hạn nộp (tính cả hôm nay). */
-    long countByCompany_UserIdAndStatusAndDeadlineGreaterThanEqual(Long companyId, JobStatus status, LocalDate today);
-
     /** Tài khoản đã dùng lượt đăng tin miễn phí chưa. */
     boolean existsByCompany_UserIdAndFreePostTrue(Long companyId);
 

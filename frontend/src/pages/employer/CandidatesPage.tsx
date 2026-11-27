@@ -13,10 +13,11 @@ import type { CandidateCard, Job, Shift } from '../../types'
 
 const SHIFTS: Shift[] = ['morning', 'afternoon', 'evening', 'night']
 
-/** Tin đang tuyển, còn hạn nộp: chọn được để xếp ứng viên theo mức phù hợp và để mời ứng tuyển. */
-export function openJobs(list: { job: Job }[] | undefined) {
+/** Tin đang tuyển, còn hạn nộp và chưa đủ người: chọn được để xếp ứng viên theo mức phù hợp và để mời ứng tuyển. */
+export function openJobs(list: { job: Job; accepted: number }[] | undefined) {
   const today = new Date().toISOString().slice(0, 10)
-  return (list ?? []).map(m => m.job).filter(j => j.status === 'approved' && j.deadline >= today)
+  return (list ?? []).filter(m => m.job.status === 'approved' && m.job.deadline >= today && m.accepted < m.job.slots)
+    .map(m => m.job)
 }
 
 /**

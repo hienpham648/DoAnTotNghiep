@@ -13,17 +13,23 @@ import { useApi } from '../../lib/useApi'
 import { usePaged } from '../../lib/usePaged'
 import type { Job, MyJob } from '../../types'
 
-/** Trạng thái hiển thị: tin đã duyệt nhưng quá hạn nộp thì tính là hết hạn (trong database vẫn là approved). */
-type View = Job['status'] | 'expired'
+/**
+ * Trạng thái hiển thị: tin đã duyệt nhưng quá hạn nộp thì tính là hết hạn, còn hạn mà đã nhận đủ người thì tính là
+ * đã đủ người (sinh viên không còn thấy tin). Trong database cả hai vẫn là approved.
+ */
+type View = Job['status'] | 'expired' | 'filled'
 
-function viewOf(job: Job): View {
-  return job.status === 'approved' && daysLeft(job.deadline) < 0 ? 'expired' : job.status
+function viewOf({ job, accepted }: MyJob): View {
+  if (job.status !== 'approved') return job.status
+  if (daysLeft(job.deadline) < 0) return 'expired'
+  return accepted >= job.slots ? 'filled' : 'approved'
 }
 
 const TABS: { value: View | 'all'; label: string }[] = [
   { value: 'approved', label: 'Đang tuyển' },
   { value: 'pending', label: 'Chờ duyệt' },
   { value: 'awaiting_payment', label: 'Chờ thanh toán' },
+  { value: 'filled', label: 'Đã đủ người' },
   { value: 'expired', label: 'Hết hạn' },
   { value: 'closed', label: 'Đã đóng' },
   { value: 'rejected', label: 'Bị từ chối' },
@@ -113,8 +119,10 @@ function RowMenu({ job, onClose }: { job: Job; onClose: () => void }) {
 
 function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onClose: () => void }) {
   const { job, applicants, accepted } = item
-  const view = viewOf(job)
-  const s = view === 'expired' ? { label: 'Hết hạn', tone: 'slate' as const } : JOB_STATUS[job.status]
+  const view = viewOf(item)
+  const s = view === 'expired' ? { label: 'Hết hạn', tone: 'slate' as const }
+    : view === 'filled' ? { label: 'Đã đủ người', tone: 'blue' as const }
+    : JOB_STATUS[job.status]
   const isPublic = job.status === 'approved' || job.status === 'closed'
   const pct = Math.min(100, Math.round((accepted / Math.max(1, job.slots)) * 100))
   // Tin hết hạn, đã đóng thì làm mờ từng phần, không làm mờ cả dòng: làm mờ cả dòng thì hộp thao tác (⋯) bị dòng
@@ -184,10 +192,10 @@ export default function EmployerJobsPage() {
   // Đang ở sẵn trang này mà bấm thông báo khác thì cũng chuyển mục theo
   useEffect(() => { if (asked) setTab(asked) }, [asked, location.key])
   const list = jobs.data ?? []
-  const countOf = (value: View | 'all') => (value === 'all' ? list.length : list.filter(m => viewOf(m.job) === value).length)
+  const countOf = (value: View | 'all') => (value === 'all' ? list.length : list.filter(m => viewOf(m) === value).length)
   // Mục đang chọn không còn tin nào (mục đó bị ẩn) thì về "Đang tuyển"
   const current = tab !== 'all' && countOf(tab) === 0 ? 'approved' : tab
-  const shown = current === 'all' ? list : list.filter(m => viewOf(m.job) === current)
+  const shown = current === 'all' ? list : list.filter(m => viewOf(m) === current)
   const paged = usePaged(shown, 10, current)
   const [actionError, setActionError] = useState('')
   // Tin đang mở hộp thoại thanh toán

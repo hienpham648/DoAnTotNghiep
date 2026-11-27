@@ -77,7 +77,7 @@ function TodoList({ dash, jobs }: { dash: Dashboard; jobs: EmployerStats['jobs']
 
 /** Tiến độ các tin đang tuyển: đã nhận / cần tuyển, lượt xem, hồ sơ chờ. */
 function JobProgress({ jobs }: { jobs: EmployerStats['jobs'] }) {
-  const open = jobs.filter(j => j.status === 'approved' && daysLeft(j.deadline) >= 0)
+  const open = jobs.filter(j => j.status === 'approved' && daysLeft(j.deadline) >= 0 && j.accepted < j.slots)
     .sort((a, b) => b.postedAt.localeCompare(a.postedAt))
     .slice(0, 5)
   return (
