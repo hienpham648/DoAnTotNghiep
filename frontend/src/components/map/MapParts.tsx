@@ -1,19 +1,62 @@
 import L from 'leaflet'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TileLayer, useMap } from 'react-leaflet'
 import type { LatLng } from '../../lib/geo'
 
-// Nền bản đồ của cộng đồng OpenStreetMap Pháp: miễn phí, không cần key, tên đường hiển thị tiếng Việt có dấu.
-// Không dùng máy chủ tile.openstreetmap.org (một số mạng ở Việt Nam chặn tên miền này)
-// và CARTO (đã yêu cầu API key khi tải từ trang web). Bắt buộc ghi nguồn theo điều khoản sử dụng.
+// Nền bản đồ OpenStreetMap, các nguồn đều miễn phí, không cần key, tên đường tiếng Việt có dấu. Máy chủ miễn phí
+// đôi khi ngừng phản hồi nên có nguồn dự phòng: đức (chính), pháp, rồi tile.openstreetmap.org (một số mạng ở Việt Nam
+// chặn). Không dùng CARTO vì đã yêu cầu API key. Đổi nguồn thì thêm tên miền vào img-src trong vercel.json.
+// Bắt buộc ghi nguồn theo điều khoản sử dụng.
+const TILE_SOURCES = [
+  'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+  'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+]
+/** Chờ chừng này mà chưa có ô ảnh nào thì gọi thêm nguồn kế tiếp. */
+const TILE_WAIT_MS = 1000
+// Nguồn trả ảnh gần nhất, bản đồ mở sau hỏi nguồn đó trước
+let workingSource = 0
+
 export function OsmTiles() {
+  // Các nguồn đang hỏi. Nguồn trước chậm thì vẫn để tải tiếp, nguồn nào trả ảnh trước thì dùng nguồn đó
+  const [asking, setAsking] = useState([workingSource])
+  const [winner, setWinner] = useState<number | null>(null)
+  const won = useRef(false)
+  const errors = useRef<Record<number, number>>({})
+
+  const askMore = () => setAsking(list => (list.length >= TILE_SOURCES.length ? list : [...list, (list[list.length - 1] + 1) % TILE_SOURCES.length]))
+
+  useEffect(() => {
+    if (winner != null || asking.length >= TILE_SOURCES.length) return
+    const t = setTimeout(askMore, TILE_WAIT_MS)
+    return () => clearTimeout(t)
+  }, [asking, winner])
+
   return (
-    <TileLayer
-      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://www.openstreetmap.fr">OSM France</a>'
-      url="https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png"
-      subdomains="abc"
-      maxZoom={19}
-    />
+    <>
+      {(winner == null ? asking : [winner]).map(i => (
+        <TileLayer
+          key={i}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url={TILE_SOURCES[i]}
+          subdomains="abc"
+          maxZoom={19}
+          eventHandlers={{
+            tileload: () => {
+              if (won.current) return
+              won.current = true
+              workingSource = i
+              setWinner(i)
+            },
+            // Nguồn báo lỗi liên tiếp thì không cần chờ hết giờ
+            tileerror: () => {
+              errors.current[i] = (errors.current[i] ?? 0) + 1
+              if (errors.current[i] === 4 && !won.current) askMore()
+            },
+          }}
+        />
+      ))}
+    </>
   )
 }
 

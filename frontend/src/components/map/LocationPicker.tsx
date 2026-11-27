@@ -65,7 +65,16 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', a
 
   // Ngừng gõ địa chỉ khoảng một giây thì tự tìm và ghim
   useEffect(() => {
-    if (!auto || manual.current || address.length < 4 || !city || `${address}|${city}` === initial.current) return
+    if (!auto || `${address}|${city}` === initial.current) return
+    // Địa chỉ vừa đổi: gợi ý của địa chỉ cũ không còn đúng
+    seq.current++
+    setPlaces([])
+    setNote('')
+    if (address.length < 4 || !city) {
+      if (autoPinned.current) { autoPinned.current = false; onChange(null) }
+      return
+    }
+    if (manual.current) return
     const t = setTimeout(() => { initial.current = ''; void locate() }, 1000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps

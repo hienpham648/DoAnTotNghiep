@@ -170,7 +170,17 @@ function JobForm({ initial }: { initial?: JobEdit }) {
   // Ngừng gõ địa chỉ khoảng một giây thì tự tìm và ghim
   useEffect(() => {
     const key = `${address.trim()}|${city}`
-    if (manual.current || address.trim().length < 4 || !city || key === initialAddress.current) return
+    if (key === initialAddress.current) return
+    // Địa chỉ vừa đổi: gợi ý của địa chỉ cũ không còn đúng
+    seq.current++
+    setSearching(false)
+    setPlaces([])
+    setPlaceMsg('')
+    if (address.trim().length < 4 || !city) {
+      if (autoPinned.current) { autoPinned.current = false; setPosition(null); setFocus(null) }
+      return
+    }
+    if (manual.current) return
     const t = setTimeout(() => { initialAddress.current = ''; void locate() }, 1000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps

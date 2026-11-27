@@ -15,7 +15,8 @@ export function scoreColor(score: number | null) {
   return score == null ? '#dc2626' : score >= 70 ? '#16a34a' : score >= 50 ? '#d97706' : '#64748b'
 }
 
-// Bản đồ OpenStreetMap (nền do OSM Pháp cung cấp, miễn phí, không cần khóa) vẽ bằng Leaflet trong một WebView.
+// Bản đồ OpenStreetMap (miễn phí, không cần khóa, có nguồn dự phòng khi một máy chủ ngừng phản hồi) vẽ bằng Leaflet
+// trong một WebView.
 // Giữ đúng nguồn OpenStreetMap như bản web, tránh phải dùng khóa của Google.
 const HTML = `<!doctype html><html><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
@@ -25,7 +26,14 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map',{zoomControl:true}).setView([16.05,108.2],5);
-L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; OSM France'}).addTo(map);
+var sources=['https://tile.openstreetmap.de/{z}/{x}/{y}.png','https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png','https://tile.openstreetmap.org/{z}/{x}/{y}.png'],layers={},won=null;
+// Hỏi nguồn i. Sau 1 giây chưa nguồn nào trả ảnh thì gọi thêm nguồn kế tiếp, nguồn nào trả ảnh trước thì giữ nguồn đó
+function useTiles(i){if(won!==null||layers[i])return;var errors=0,next=(i+1)%sources.length;
+ var l=layers[i]=L.tileLayer(sources[i],{subdomains:'abc',maxZoom:19,attribution:'&copy; OpenStreetMap'});
+ l.on('tileload',function(){if(won!==null)return;won=i;for(var k in layers){if(Number(k)!==i)map.removeLayer(layers[k]);}});
+ l.on('tileerror',function(){if(++errors===4)useTiles(next);});
+ l.addTo(map);setTimeout(function(){useTiles(next);},1000);}
+useTiles(0);
 var layer=L.layerGroup().addTo(map),pick=null,pickMode=false,lastFit='';
 function post(o){window.ReactNativeWebView.postMessage(JSON.stringify(o));}
 var me=L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:'<div style="width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid white;box-shadow:0 0 0 2px rgba(37,99,235,.35)"></div>'});
