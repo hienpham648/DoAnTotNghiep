@@ -12,6 +12,8 @@ import { LegalLink } from '../pages/public/LegalPage'
 
 // Hỏi server mỗi 4 giây xem tiền đã về chưa
 const POLL_MS = 4000
+// Tiền về rồi, chờ server mở khóa xem hồ sơ: hỏi mỗi giây, tối đa chừng này lần
+const UNLOCK_TRIES = 10
 
 /** Thời gian còn lại dạng phút:giây. */
 /**
@@ -87,7 +89,9 @@ export default function PaymentDialog({ jobId, candidatePass, paymentId, onClose
   useEffect(() => {
     if (pendingId == null) return
     const poll = setInterval(() => {
-      employerApi.payment(pendingId).then(setPayment).catch(() => { /* lần sau hỏi lại */ })
+      // Câu trả lời cũ về chậm thì không được ghi đè lên kết quả "đã trả"
+      employerApi.payment(pendingId).then(next => setPayment(p => (p?.status === 'paid' ? p : next)))
+        .catch(() => { /* lần sau hỏi lại */ })
     }, POLL_MS)
     const tick = setInterval(() => setNow(Date.now()), 1000)
     return () => {
@@ -98,8 +102,27 @@ export default function PaymentDialog({ jobId, candidatePass, paymentId, onClose
 
   const paid = payment?.status === 'paid'
   const isPass = payment ? payment.kind === 'candidate_pass' : Boolean(candidatePass)
+  // Gói xem hồ sơ được mở sau khi tiền về một chút (hai dịch vụ báo nhau qua Kafka): mở xong mới báo thành công,
+  // để lúc quay lại trang là xem được ngay
+  const [unlocked, setUnlocked] = useState(false)
   useEffect(() => {
-    if (paid) onPaid()
+    if (!paid) return
+    if (!isPass) {
+      onPaid()
+      return
+    }
+    let alive = true
+    void (async () => {
+      for (let i = 0; i < UNLOCK_TRIES && alive; i++) {
+        const r = await employerApi.candidates({ page: 1, size: 1 }).catch(() => null)
+        if (r?.passUntil) break
+        await new Promise(done => setTimeout(done, 1000))
+      }
+      if (!alive) return
+      setUnlocked(true)
+      onPaid()
+    })()
+    return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paid])
 
@@ -115,6 +138,8 @@ export default function PaymentDialog({ jobId, candidatePass, paymentId, onClose
           <Loading text="Đang tạo mã thanh toán…" />
         ) : error ? (
           <ErrorBox message={error} />
+        ) : payment && paid && isPass && !unlocked ? (
+          <Loading text="Đã nhận tiền, đang mở khóa…" />
         ) : payment && paid ? (
           <div className="space-y-2 py-4 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />

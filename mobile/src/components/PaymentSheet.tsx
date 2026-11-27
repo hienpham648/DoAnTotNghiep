@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
-import { Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppState, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { employerApi } from '../lib/api'
 import { formatMoney } from '../lib/format'
 import { JOB_TIER } from '../lib/labels'
@@ -10,8 +10,10 @@ import QrCode from './QrCode'
 import ServiceRating from './ServiceRating'
 import { Button, ErrorBox, Loading, ModalScreen } from './ui'
 
-// Hỏi máy chủ mỗi 4 giây xem tiền đã về chưa
-const POLL_MS = 4000
+// Hỏi máy chủ mỗi 2,5 giây xem tiền đã về chưa
+const POLL_MS = 2500
+// Tiền về rồi, chờ máy chủ mở khóa: hỏi mỗi giây, tối đa chừng này lần
+const UNLOCK_TRIES = 10
 
 /**
  * Nội dung chuyển khoản thật nằm trong chuỗi VietQR (mục 62, trường con 08). payOS thêm mã riêng phía trước mô tả,
@@ -81,20 +83,44 @@ export default function PaymentSheet({ jobId, candidatePass, paymentId, onClose,
   const pendingId = payment?.status === 'pending' ? payment.id : null
   useEffect(() => {
     if (pendingId == null) return
-    const poll = setInterval(() => {
-      employerApi.payment(pendingId).then(setPayment).catch(() => undefined)
-    }, POLL_MS)
+    // Câu trả lời cũ về chậm thì không được ghi đè lên kết quả "đã trả"
+    const check = () => {
+      employerApi.payment(pendingId).then(next => setPayment(p => (p?.status === 'paid' ? p : next))).catch(() => undefined)
+    }
+    const poll = setInterval(check, POLL_MS)
     const tick = setInterval(() => setNow(Date.now()), 1000)
+    // Sang app ngân hàng chuyển khoản rồi quay lại: hỏi ngay, không chờ tới lượt sau
+    const resume = AppState.addEventListener('change', state => { if (state === 'active') check() })
     return () => {
       clearInterval(poll)
       clearInterval(tick)
+      resume.remove()
     }
   }, [pendingId])
 
   const paid = payment?.status === 'paid'
   const isPass = payment ? payment.kind === 'candidate_pass' : Boolean(candidatePass)
+  // Gói xem hồ sơ được mở sau khi tiền về một chút (hai dịch vụ báo nhau qua Kafka): mở xong mới báo thành công,
+  // để lúc quay lại trang là xem được ngay
+  const [unlocked, setUnlocked] = useState(false)
   useEffect(() => {
-    if (paid) onPaid()
+    if (!paid) return
+    if (!isPass) {
+      onPaid()
+      return
+    }
+    let alive = true
+    void (async () => {
+      for (let i = 0; i < UNLOCK_TRIES && alive; i++) {
+        const r = await employerApi.candidates({ page: 1, size: 1 }).catch(() => null)
+        if (r?.passUntil) break
+        await new Promise(done => setTimeout(done, 1000))
+      }
+      if (!alive) return
+      setUnlocked(true)
+      onPaid()
+    })()
+    return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paid])
 
@@ -110,6 +136,11 @@ export default function PaymentSheet({ jobId, candidatePass, paymentId, onClose,
             <Loading />
           ) : error ? (
             <ErrorBox message={error} />
+          ) : payment && paid && isPass && !unlocked ? (
+            <View style={{ alignItems: 'center', gap: 8 }}>
+              <Loading />
+              <Text style={styles.note}>Đã nhận tiền, đang mở khóa.</Text>
+            </View>
           ) : payment && paid ? (
             <View style={{ alignItems: 'center', gap: 8, paddingVertical: 12 }}>
               <Ionicons name="checkmark-circle" size={56} color={colors.success} />

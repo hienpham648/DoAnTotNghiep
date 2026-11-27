@@ -11,6 +11,7 @@ import { formatDate } from '../lib/format'
 import { educationLine } from '../lib/labels'
 import { colors, radius } from '../lib/theme'
 import type { CandidateCard, Job, MyJob } from '../lib/types'
+import { useReloadOnFocus } from '../lib/useApi'
 
 const PAGE = 10
 
@@ -24,6 +25,14 @@ export function openJobs(list: MyJob[] | undefined | null): Job[] {
 /** Số hồ sơ còn xem được hôm nay, hoặc hạn của gói mở khóa. Xem hết thì có nút mở khóa 24 giờ (10.000 đ). */
 export function ViewQuota({ viewsLeft, passUntil, onUnlocked }: { viewsLeft: number; passUntil: string | null; onUnlocked: () => void }) {
   const [paying, setPaying] = useState(false)
+  // Trả tiền xong thì đợi người dùng đóng hộp thanh toán mới tải lại trang, để màn hình "thành công" không bị tắt ngang
+  const bought = useRef(false)
+  function closeSheet() {
+    setPaying(false)
+    if (!bought.current) return
+    bought.current = false
+    onUnlocked()
+  }
   return (
     <View style={{ gap: 8 }}>
       {passUntil ? (
@@ -37,7 +46,7 @@ export function ViewQuota({ viewsLeft, passUntil, onUnlocked }: { viewsLeft: num
           {viewsLeft <= 0 && <Button label="Mở khóa 24 giờ · 10.000 đ" icon="lock-open-outline" onPress={() => setPaying(true)} />}
         </>
       )}
-      {paying && <PaymentSheet candidatePass onClose={() => setPaying(false)} onPaid={onUnlocked} />}
+      {paying && <PaymentSheet candidatePass onClose={closeSheet} onPaid={() => { bought.current = true }} />}
     </View>
   )
 }
@@ -78,6 +87,23 @@ export default function EmployerCandidates() {
   }, [jobId])
 
   useEffect(() => { void load(1, true) }, [load])
+
+  // Mở một hồ sơ rồi quay lại: cập nhật ngay số lượt còn lại và thẻ "đã xem", vẫn giữ chỗ đang cuộn
+  const shownNow = useRef({ jobId, page })
+  shownNow.current = { jobId, page }
+  const refresh = useCallback(() => {
+    const id = seq.current
+    const { jobId: job, page: pages } = shownNow.current
+    employerApi.candidates({ jobId: job ? Number(job) : undefined, page: 1, size: Math.min(pages * PAGE, 100) })
+      .then(r => {
+        if (id !== seq.current) return
+        const fresh = new Map(r.items.map(c => [c.studentId, c]))
+        setItems(cur => cur.map(c => fresh.get(c.studentId) ?? c))
+        setQuota({ viewsLeft: r.viewsLeft, passUntil: r.passUntil })
+      })
+      .catch(() => undefined)
+  }, [])
+  useReloadOnFocus(refresh)
 
   return (
     <FlatList

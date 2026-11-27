@@ -1,5 +1,5 @@
 import { Check, Eye, FileText, Lock, LockOpen, MapPin, Star, Target } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PaymentDialog from '../../components/PaymentDialog'
 import { Avatar, Badge, Chip, EmptyState, ErrorBox, Loading, KindBadge, educationLine } from '../../components/ui'
@@ -26,6 +26,14 @@ export function openJobs(list: { job: Job; accepted: number }[] | undefined) {
  */
 export function ViewQuota({ viewsLeft, passUntil, onUnlocked }: { viewsLeft: number; passUntil: string | null; onUnlocked: () => void }) {
   const [paying, setPaying] = useState(false)
+  // Trả tiền xong thì đợi người dùng đóng hộp thanh toán mới tải lại trang, để màn hình "thành công" không bị tắt ngang
+  const bought = useRef(false)
+  function closeDialog() {
+    setPaying(false)
+    if (!bought.current) return
+    bought.current = false
+    onUnlocked()
+  }
   return (
     <>
       {passUntil ? (
@@ -40,7 +48,7 @@ export function ViewQuota({ viewsLeft, passUntil, onUnlocked }: { viewsLeft: num
           )}
         </span>
       )}
-      {paying && <PaymentDialog candidatePass onClose={() => setPaying(false)} onPaid={onUnlocked} />}
+      {paying && <PaymentDialog candidatePass onClose={closeDialog} onPaid={() => { bought.current = true }} />}
     </>
   )
 }
