@@ -140,8 +140,9 @@ function Viewer({ studentId, onClose }: { studentId: number; onClose: () => void
 
 /**
  * Thanh "Hồ sơ giấy tờ" trong cuộc trò chuyện giữa sinh viên và nhà tuyển dụng.
- * Nhà tuyển dụng: yêu cầu xem (khi đang nhận sinh viên), xem phần được cho phép. Sinh viên: đồng ý (chọn phần),
- * từ chối, thu hồi. Mỗi thao tác gửi kèm một tin nhắn để bên kia biết ngay và còn lại trong lịch sử trò chuyện.
+ * Nhà tuyển dụng: yêu cầu xem (khi đang nhận sinh viên), xem phần được cho phép, yêu cầu thêm phần chưa xin.
+ * Sinh viên: đồng ý (chọn phần), cho xem thêm, từ chối, thu hồi. Mỗi thao tác gửi kèm một tin nhắn để bên kia biết ngay
+ * và còn lại trong lịch sử trò chuyện.
  * version đổi (có tin nhắn mới) thì tải lại trạng thái.
  */
 export default function DossierSharePanel({ employer, partnerId, conversationId, version }: {
@@ -160,7 +161,16 @@ export default function DossierSharePanel({ employer, partnerId, conversationId,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const s = state.data
+  // Vừa thêm giấy tờ ở tab khác rồi quay lại thì tải lại để chọn được ngay
+  const { reload } = state
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') void reload() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [reload])
   if (!s) return null
+  // Đang cho xem mà còn phần đã xin chưa được cho
+  const waiting = s.requested.filter(p => !s.granted.includes(p))
 
   async function act(action: () => Promise<ShareView>, message: string) {
     setError('')
@@ -192,13 +202,34 @@ export default function DossierSharePanel({ employer, partnerId, conversationId,
       : s.status === 'revoked' ? 'Sinh viên đã thu hồi quyền xem.'
         : s.status === 'expired' ? 'Quyền xem đã hết hạn.' : ''
     if (s.status === 'granted') {
+      const extra = PARTS.filter(p => !s.requested.includes(p))
+      const picked = (chosen ?? extra).filter(p => extra.includes(p))
       body = (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {title}
-          <span className="text-slate-600">Được xem tới {s.expiresAt && dateTime(s.expiresAt)}</span>
-          <button type="button" className="btn btn-primary btn-sm ml-auto" onClick={() => setViewing(true)}>
-            <Eye className="h-4 w-4" />Xem giấy tờ
-          </button>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {title}
+            <span className="min-w-0 text-slate-600">Được xem {names(s.granted)} tới {s.expiresAt && dateTime(s.expiresAt)}</span>
+            <span className="ml-auto flex gap-2">
+              {s.canRequest && !open && <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpen(true)}>Yêu cầu thêm</button>}
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewing(true)}>
+                <Eye className="h-4 w-4" />Xem giấy tờ
+              </button>
+            </span>
+          </div>
+          {waiting.length > 0 && <p className="text-slate-600">Đang chờ sinh viên cho xem thêm: {names(waiting)}.</p>}
+          {open && s.canRequest && (
+            <>
+              <Choices parts={extra} value={picked} onChange={setChosen} />
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || picked.length === 0}
+                  onClick={() => void act(() => dossierShareApi.request(partnerId, picked),
+                    `Mình muốn xem thêm: ${names(picked)}. Bạn trả lời ở mục Hồ sơ giấy tờ nhé.`)}>
+                  Gửi yêu cầu
+                </button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpen(false)}>Hủy</button>
+              </div>
+            </>
+          )}
         </div>
       )
     } else if (s.status === 'requested') {
@@ -255,17 +286,40 @@ export default function DossierSharePanel({ employer, partnerId, conversationId,
       </div>
     )
   } else if (s.status === 'granted') {
+    const unavailable = waiting.filter(p => !s.available.includes(p))
+    const picked = (chosen ?? waiting).filter(p => waiting.includes(p) && s.available.includes(p))
     body = (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {title}
-        <span className="min-w-0 text-slate-600">
-          Đang cho xem {names(s.granted)} tới {s.expiresAt && dateTime(s.expiresAt)}.{' '}
-          {s.viewedAt ? `Đã xem lúc ${dateTime(s.viewedAt)}.` : 'Chưa xem.'}
-        </span>
-        <button type="button" className="btn btn-danger btn-sm ml-auto" disabled={busy}
-          onClick={() => void act(() => dossierShareApi.revoke(partnerId), 'Mình đã thu hồi quyền xem giấy tờ.')}>
-          Thu hồi
-        </button>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {title}
+          <span className="min-w-0 text-slate-600">
+            Đang cho xem {names(s.granted)} tới {s.expiresAt && dateTime(s.expiresAt)}.{' '}
+            {s.viewedAt ? `Đã xem lúc ${dateTime(s.viewedAt)}.` : 'Chưa xem.'}
+          </span>
+          <button type="button" className="btn btn-danger btn-sm ml-auto" disabled={busy}
+            onClick={() => void act(() => dossierShareApi.revoke(partnerId), 'Mình đã thu hồi quyền xem giấy tờ.')}>
+            Thu hồi
+          </button>
+        </div>
+        {waiting.length > 0 && (
+          <>
+            <p className="text-slate-600">Nhà tuyển dụng còn muốn xem thêm. Đồng ý thêm thì thời hạn 7 ngày tính lại từ bây giờ.</p>
+            <Choices parts={waiting} value={picked} onChange={setChosen} disabled={unavailable} />
+            {unavailable.length > 0 && (
+              <Link to="/student/profile" className="inline-block text-sm font-medium text-brand-700 hover:underline">Thêm giấy tờ còn thiếu ở trang Hồ sơ</Link>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy || picked.length === 0}
+                onClick={() => void act(() => dossierShareApi.grant(partnerId, picked), `Mình cho xem thêm: ${names(picked)}.`)}>
+                Cho xem thêm
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                onClick={() => void act(() => dossierShareApi.decline(partnerId), 'Mình chỉ chia sẻ được các phần đang cho xem.')}>
+                Không chia sẻ thêm
+              </button>
+            </div>
+          </>
+        )}
       </div>
     )
   }

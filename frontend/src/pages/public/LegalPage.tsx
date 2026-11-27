@@ -106,7 +106,7 @@ const PRIVACY: Section[] = [
     id: 'ai-xem', title: 'Ai xem được thông tin của bạn',
     body: [
       <>Nhà tuyển dụng của tin bạn ứng tuyển xem được hồ sơ, CV, số điện thoại, email. Nhà tuyển dụng đã xác minh tìm thấy hồ sơ đủ thông tin ở mục Tìm ứng viên, bạn tắt được ở trang Hồ sơ và xem được ai đã xem hồ sơ mình.</>,
-      <>Hồ sơ giấy tờ (lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe) mặc định chỉ chính bạn xem được. Nhà tuyển dụng đang nhận bạn vào làm có thể gửi yêu cầu, và chỉ xem được đúng phần bạn đồng ý, trong tối đa 7 ngày, bạn thu hồi được bất cứ lúc nào. Quản trị viên không có đường xem. ViệcSV không ngăn được việc người xem chụp màn hình hoặc lưu file, nên chỉ đồng ý với nơi bạn tin tưởng.</>,
+      <>Hồ sơ giấy tờ (lý lịch bổ sung, văn bằng, CCCD, giấy khám sức khỏe) mặc định chỉ chính bạn xem được. Nhà tuyển dụng đang nhận bạn vào làm có thể gửi yêu cầu, và chỉ xem được đúng phần bạn đồng ý, trong 7 ngày kể từ lần bạn đồng ý gần nhất, bạn thu hồi được bất cứ lúc nào. Quản trị viên không có đường xem. ViệcSV không ngăn được việc người xem chụp màn hình hoặc lưu file, nên chỉ đồng ý với nơi bạn tin tưởng.</>,
       <>Thông tin doanh nghiệp và đánh giá về nhà tuyển dụng hiển thị công khai (không ghi tên sinh viên viết). Đánh giá về sinh viên chỉ sinh viên đó, các nhà tuyển dụng và quản trị viên xem được. Ảnh minh chứng kèm đánh giá thấp hiện cùng đánh giá, ảnh kèm báo cáo chỉ quản trị viên xem được.</>,
     ],
   },

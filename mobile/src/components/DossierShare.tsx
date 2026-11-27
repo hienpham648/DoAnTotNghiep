@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { chatApi, dossierShareApi } from '../lib/api'
 import { downloadAndShare } from '../lib/files'
 import { formatDate } from '../lib/format'
 import { colors, radius } from '../lib/theme'
 import type { DossierSharePart, SharedDoc, SharedDossier, ShareView } from '../lib/types'
-import { useApi } from '../lib/useApi'
+import { useApi, useReloadOnFocus } from '../lib/useApi'
 import AuthImage from './AuthImage'
 import { Button, Chip, ErrorBox, Loading, ModalScreen } from './ui'
 
@@ -111,8 +111,9 @@ function Viewer({ studentId, onClose }: { studentId: number; onClose: () => void
 }
 
 /**
- * Khung "Hồ sơ giấy tờ" trong cuộc trò chuyện (giống bản web). Nhà tuyển dụng: yêu cầu xem, xem phần được cho phép.
- * Sinh viên: đồng ý (chọn phần), từ chối, thu hồi. Mỗi thao tác gửi kèm một tin nhắn để bên kia biết.
+ * Khung "Hồ sơ giấy tờ" trong cuộc trò chuyện (giống bản web). Nhà tuyển dụng: yêu cầu xem, xem phần được cho phép,
+ * yêu cầu thêm phần chưa xin. Sinh viên: đồng ý (chọn phần), cho xem thêm, từ chối, thu hồi.
+ * Mỗi thao tác gửi kèm một tin nhắn để bên kia biết.
  * version đổi (có tin nhắn mới) thì tải lại trạng thái.
  */
 export default function DossierSharePanel({ employer, partnerId, conversationId, version, onSent }: {
@@ -134,8 +135,16 @@ export default function DossierSharePanel({ employer, partnerId, conversationId,
   // Khung thu gọn được để không che hết tin nhắn; có yêu cầu đang chờ thì mở sẵn
   const [folded, setFolded] = useState(false)
   const s = state.data
-  useEffect(() => { if (s?.status === 'requested') setFolded(false) }, [s?.status])
+  const asked = s ? s.requested.length : 0
+  // Có yêu cầu mới (hoặc xin thêm) thì mở khung ra
+  useEffect(() => { if (s?.status === 'requested' || asked > 0) setFolded(false) }, [s?.status, asked])
+  // Sang màn Hồ sơ giấy tờ thêm file rồi quay lại thì tải lại để chọn được ngay
+  const reloadNow = useRef(state.reload)
+  reloadNow.current = state.reload
+  useReloadOnFocus(useCallback(() => { void reloadNow.current() }, []))
   if (!s) return null
+  // Đang cho xem mà còn phần đã xin chưa được cho
+  const waiting = s.requested.filter(p => !s.granted.includes(p))
 
   async function act(action: () => Promise<ShareView>, message: string) {
     setError('')
@@ -163,8 +172,27 @@ export default function DossierSharePanel({ employer, partnerId, conversationId,
       : s.status === 'revoked' ? 'Sinh viên đã thu hồi quyền xem.'
         : s.status === 'expired' ? 'Quyền xem đã hết hạn.' : ''
     if (s.status === 'granted') {
+      const extra = PARTS.filter(p => !s.requested.includes(p))
+      const picked = (chosen ?? extra).filter(p => extra.includes(p))
       summary = s.expiresAt ? `Được xem tới ${dateTime(s.expiresAt)}` : ''
-      body = <Button label="Xem giấy tờ" icon="eye-outline" onPress={() => setViewing(true)} />
+      body = (
+        <View style={{ gap: 8 }}>
+          <Text style={styles.muted}>Đang xem được: {names(s.granted)}.</Text>
+          {waiting.length > 0 && <Text style={styles.muted}>Đang chờ sinh viên cho xem thêm: {names(waiting)}.</Text>}
+          <Button label="Xem giấy tờ" icon="eye-outline" onPress={() => setViewing(true)} />
+          {s.canRequest && (open ? (
+            <View style={{ gap: 8 }}>
+              <Choices parts={extra} value={picked} onChange={setChosen} />
+              <View style={styles.buttons}>
+                <Button label="Gửi yêu cầu" style={{ flex: 1 }} busy={busy} disabled={picked.length === 0}
+                  onPress={() => void act(() => dossierShareApi.request(partnerId, picked),
+                    `Mình muốn xem thêm: ${names(picked)}. Bạn trả lời ở mục Hồ sơ giấy tờ nhé.`)} />
+                <Button label="Hủy" variant="outline" onPress={() => setOpen(false)} />
+              </View>
+            </View>
+          ) : <Button label="Yêu cầu thêm" icon="document-attach-outline" variant="outline" onPress={() => setOpen(true)} />)}
+        </View>
+      )
     } else if (s.status === 'requested') {
       summary = 'Đang chờ sinh viên trả lời'
       body = <Text style={styles.muted}>Đã gửi yêu cầu, đang chờ sinh viên trả lời.</Text>
@@ -204,12 +232,27 @@ export default function DossierSharePanel({ employer, partnerId, conversationId,
       </View>
     )
   } else if (s.status === 'granted') {
-    summary = 'Đang cho xem'
+    const unavailable = waiting.filter(p => !s.available.includes(p))
+    const picked = (chosen ?? waiting).filter(p => waiting.includes(p) && s.available.includes(p))
+    summary = waiting.length > 0 ? 'Được xin xem thêm' : 'Đang cho xem'
     body = (
       <View style={{ gap: 8 }}>
         <Text style={styles.muted}>
           Đang cho xem {names(s.granted)} tới {s.expiresAt ? dateTime(s.expiresAt) : ''}. {s.viewedAt ? `Đã xem lúc ${dateTime(s.viewedAt)}.` : 'Chưa xem.'}
         </Text>
+        {waiting.length > 0 && (
+          <View style={{ gap: 8 }}>
+            <Text style={styles.muted}>Nhà tuyển dụng còn muốn xem thêm. Đồng ý thêm thì thời hạn 7 ngày tính lại từ bây giờ.</Text>
+            <Choices parts={waiting} value={picked} onChange={setChosen} disabled={unavailable} />
+            {unavailable.length > 0 && <Text style={styles.link} onPress={() => router.push('/dossier')}>Thêm giấy tờ còn thiếu ở Hồ sơ giấy tờ</Text>}
+            <View style={styles.buttons}>
+              <Button label="Cho xem thêm" style={{ flex: 1 }} busy={busy} disabled={picked.length === 0}
+                onPress={() => void act(() => dossierShareApi.grant(partnerId, picked), `Mình cho xem thêm: ${names(picked)}.`)} />
+              <Button label="Không thêm" variant="outline" disabled={busy}
+                onPress={() => void act(() => dossierShareApi.decline(partnerId), 'Mình chỉ chia sẻ được các phần đang cho xem.')} />
+            </View>
+          </View>
+        )}
         <Button label="Thu hồi quyền xem" variant="danger" busy={busy}
           onPress={() => void act(() => dossierShareApi.revoke(partnerId), 'Mình đã thu hồi quyền xem giấy tờ.')} />
       </View>

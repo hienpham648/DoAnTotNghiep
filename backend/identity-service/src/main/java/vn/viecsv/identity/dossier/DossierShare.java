@@ -9,12 +9,15 @@ import jakarta.persistence.Table;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * Quyền một nhà tuyển dụng xem hồ sơ giấy tờ của một sinh viên. Mỗi cặp chỉ một dòng: nhà tuyển dụng yêu cầu,
  * sinh viên đồng ý (chọn phần cho xem) hoặc từ chối, đã đồng ý thì xem được trong {@link #LENGTH} và thu hồi được.
+ * Đang cho xem mà còn phần đã xin chưa được cho ({@link #pending()}) thì sinh viên cho xem thêm được, và nhà tuyển
+ * dụng xin thêm phần mới được, quyền đang có giữ nguyên.
  */
 @Entity
 @Table(name = "dossier_shares")
@@ -91,6 +94,35 @@ public class DossierShare {
     public void decline(Instant now) {
         status = "declined";
         respondedAt = now;
+    }
+
+    /** Đang cho xem: nhà tuyển dụng xin thêm phần nữa, những phần đang xem được không đổi. */
+    public void requestMore(Set<String> parts, Instant now) {
+        requestedParts = join(union(requested(), parts));
+        requestedAt = now;
+    }
+
+    /** Sinh viên cho xem thêm: thời hạn tính lại từ lúc này, và nội dung mới coi như chưa được xem. */
+    public void grantMore(Set<String> parts, Instant now) {
+        grant(union(granted(), parts), now);
+        viewedAt = null;
+    }
+
+    /** Sinh viên không chia sẻ thêm: bỏ các phần đang chờ, quyền đang có giữ nguyên. */
+    public void declineMore(Instant now) {
+        requestedParts = grantedParts;
+        respondedAt = now;
+    }
+
+    /** Phần đã xin mà chưa được cho xem. */
+    public List<String> pending() {
+        return requested().stream().filter(p -> !granted().contains(p)).toList();
+    }
+
+    private static Set<String> union(List<String> a, Set<String> b) {
+        Set<String> all = new LinkedHashSet<>(a);
+        all.addAll(b);
+        return all;
     }
 
     public void revoke(Instant now) {

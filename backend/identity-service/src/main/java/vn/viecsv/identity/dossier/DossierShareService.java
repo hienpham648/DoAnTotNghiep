@@ -27,6 +27,8 @@ import vn.viecsv.identity.user.UserRepository;
  * - Chỉ nhà tuyển dụng đang nhận sinh viên vào làm (đơn được nhận, công việc chưa hoàn thành) mới gửi yêu cầu và xem
  *   được, để tin lừa đảo không gom được giấy tờ của người mới ứng tuyển.
  * - Sinh viên chọn phần cho xem hoặc từ chối. Quyền xem hết hạn sau 7 ngày, thu hồi được bất cứ lúc nào.
+ * - Đang cho xem: phần đã xin mà chưa cho (ví dụ lúc đó chưa tải lên) thì sinh viên cho xem thêm được, thời hạn tính
+ *   lại 7 ngày. Nhà tuyển dụng xin thêm phần chưa xin được. Từ chối phần thêm không làm mất quyền đang có.
  * - Nhà tuyển dụng chỉ đọc đúng những phần được cho phép. Quản trị viên không có đường xem.
  * - Không gửi file đính kèm vào tin nhắn: file đã gửi đi thì không thu hồi được.
  */
@@ -69,7 +71,10 @@ public class DossierShareService {
         if (!hired && ("requested".equals(status) || "granted".equals(status))) {
             status = "expired";
         }
-        return view(s, status, hired && !"requested".equals(status) && !"granted".equals(status), List.of());
+        // Đang xem được thì chỉ còn gửi yêu cầu cho những phần chưa từng xin
+        boolean canRequest = hired && !"requested".equals(status)
+                && (!"granted".equals(status) || s.requested().size() < DossierShare.PARTS.size());
+        return view(s, status, canRequest, List.of());
     }
 
     @Transactional
@@ -84,15 +89,28 @@ public class DossierShareService {
         if ("requested".equals(status)) {
             throw new ApiException(HttpStatus.CONFLICT, "Bạn đã gửi yêu cầu, đang chờ sinh viên trả lời.", "SHARE_PENDING");
         }
-        if ("granted".equals(status)) {
-            throw new ApiException(HttpStatus.CONFLICT, "Bạn đang được xem hồ sơ giấy tờ của sinh viên này.", "SHARE_ACTIVE");
+        boolean more = "granted".equals(status);
+        if (more) {
+            Set<String> extra = new LinkedHashSet<>(chosen);
+            extra.removeAll(s.granted());
+            if (extra.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "Bạn đang được xem các phần này rồi.", "SHARE_ACTIVE");
+            }
+            if (s.requested().containsAll(extra)) {
+                throw new ApiException(HttpStatus.CONFLICT, "Bạn đã yêu cầu các phần này, đang chờ sinh viên cho xem thêm.",
+                        "SHARE_PENDING");
+            }
+            s.requestMore(extra, now);
+        } else {
+            s.request(chosen, now);
         }
-        s.request(chosen, now);
         shares.save(s);
-        notifications.notify("DossierRequested", studentId, "dossier_requested", "Nhà tuyển dụng muốn xem hồ sơ giấy tờ",
-                companyName(companyId) + " đề nghị xem giấy tờ của bạn. Mở cuộc trò chuyện với họ để đồng ý hoặc từ chối.",
+        notifications.notify("DossierRequested", studentId, "dossier_requested",
+                more ? "Nhà tuyển dụng muốn xem thêm giấy tờ" : "Nhà tuyển dụng muốn xem hồ sơ giấy tờ",
+                companyName(companyId) + (more ? " đề nghị xem thêm giấy tờ của bạn." : " đề nghị xem giấy tờ của bạn.")
+                        + " Mở cuộc trò chuyện với họ để đồng ý hoặc từ chối.",
                 "/student/messages");
-        return view(s, "requested", false, List.of());
+        return view(s, more ? "granted" : "requested", false, List.of());
     }
 
     /** Những gì nhà tuyển dụng đang được xem. Lần xem đầu được ghi lại để sinh viên biết. */
@@ -146,9 +164,10 @@ public class DossierShareService {
 
     @Transactional
     public ShareView grant(Long studentId, Long companyId, List<String> parts) {
-        DossierShare s = pending(studentId, companyId);
+        DossierShare s = waiting(studentId, companyId);
+        boolean more = "granted".equals(s.effectiveStatus(Instant.now()));
         Set<String> chosen = clean(parts);
-        if (!s.requested().containsAll(chosen)) {
+        if (!(more ? s.pending() : s.requested()).containsAll(chosen)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ chia sẻ được những phần nhà tuyển dụng đã yêu cầu.");
         }
         if (!available(studentId).containsAll(chosen)) {
@@ -158,15 +177,26 @@ public class DossierShareService {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Chỉ chia sẻ được khi bạn đang được nhà tuyển dụng này nhận vào làm.", "NOT_HIRED");
         }
-        s.grant(chosen, Instant.now());
-        notifyCompany(companyId, studentId, "dossier_granted", "Sinh viên đã đồng ý cho xem hồ sơ giấy tờ",
+        if (more) {
+            s.grantMore(chosen, Instant.now());
+        } else {
+            s.grant(chosen, Instant.now());
+        }
+        notifyCompany(companyId, studentId, "dossier_granted",
+                more ? "Sinh viên đã cho xem thêm giấy tờ" : "Sinh viên đã đồng ý cho xem hồ sơ giấy tờ",
                 " đã đồng ý. Quyền xem hết hạn sau 7 ngày.");
         return view(s, "granted", false, available(studentId));
     }
 
     @Transactional
     public ShareView decline(Long studentId, Long companyId) {
-        DossierShare s = pending(studentId, companyId);
+        DossierShare s = waiting(studentId, companyId);
+        if ("granted".equals(s.effectiveStatus(Instant.now()))) {
+            s.declineMore(Instant.now());
+            notifyCompany(companyId, studentId, "dossier_declined", "Sinh viên không chia sẻ thêm giấy tờ",
+                    " chỉ chia sẻ các phần bạn đang xem được.");
+            return view(s, "granted", false, available(studentId));
+        }
         s.decline(Instant.now());
         notifyCompany(companyId, studentId, "dossier_declined", "Sinh viên chưa đồng ý cho xem hồ sơ giấy tờ",
                 " đã từ chối yêu cầu xem giấy tờ.");
@@ -232,9 +262,13 @@ public class DossierShareService {
         return s;
     }
 
-    private DossierShare pending(Long studentId, Long companyId) {
+    /** Lần chia sẻ đang chờ sinh viên trả lời: yêu cầu mới, hoặc đang cho xem mà còn phần được xin thêm. */
+    private DossierShare waiting(Long studentId, Long companyId) {
         return shares.findByStudentIdAndCompanyId(studentId, companyId)
-                .filter(x -> "requested".equals(x.effectiveStatus(Instant.now())))
+                .filter(x -> {
+                    String status = x.effectiveStatus(Instant.now());
+                    return "requested".equals(status) || "granted".equals(status) && !x.pending().isEmpty();
+                })
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không có yêu cầu nào đang chờ bạn trả lời."));
     }
 

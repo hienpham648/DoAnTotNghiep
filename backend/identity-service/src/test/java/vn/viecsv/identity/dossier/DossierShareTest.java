@@ -55,6 +55,41 @@ class DossierShareTest {
     }
 
     @Test
+    void choXemThemGopPhanMoiVaTinhLaiThoiHan() {
+        DossierShare s = requested();
+        s.grant(Set.of("resume"), NOW);
+        s.viewed(NOW);
+        assertEquals(List.of("id"), s.pending());
+        Instant later = NOW.plusSeconds(3 * 86_400);
+        s.grantMore(Set.of("id"), later);
+        assertEquals(List.of("resume", "id"), s.granted());
+        assertEquals(List.of(), s.pending());
+        assertEquals(later.plus(DossierShare.LENGTH), s.getExpiresAt());
+        assertEquals(null, s.getViewedAt());
+    }
+
+    @Test
+    void xinThemKhongDongToiPhanDangXem() {
+        DossierShare s = requested();
+        s.grant(Set.of("resume", "id"), NOW);
+        s.requestMore(Set.of("health"), NOW.plusSeconds(60));
+        assertEquals("granted", s.effectiveStatus(NOW.plusSeconds(60)));
+        assertEquals(List.of("resume", "id"), s.granted());
+        assertEquals(List.of("health"), s.pending());
+        assertEquals(NOW.plus(DossierShare.LENGTH), s.getExpiresAt());
+    }
+
+    @Test
+    void khongChiaSeThemThiBoPhanDangCho() {
+        DossierShare s = requested();
+        s.grant(Set.of("resume"), NOW);
+        s.declineMore(NOW.plusSeconds(60));
+        assertEquals("granted", s.effectiveStatus(NOW.plusSeconds(60)));
+        assertEquals(List.of("resume"), s.requested());
+        assertEquals(List.of(), s.pending());
+    }
+
+    @Test
     void chiNhanCacPhanHopLe() {
         assertThrows(ApiException.class, () -> DossierShareService.clean(List.of()));
         assertThrows(ApiException.class, () -> DossierShareService.clean(null));
