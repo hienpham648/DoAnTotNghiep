@@ -54,7 +54,7 @@ npx eas-cli@latest build --platform android --profile preview
 Lần đầu máy hỏi tạo dự án và khóa ký, trả lời `Y`. Build chạy trên máy chủ của Expo (khoảng 10 đến 20 phút).
 Xong sẽ có đường link tải file `.apk`, mở link trên điện thoại Android để cài.
 
-Để trang `/tai-app` của web (mã QR cuối trang) phát bản mới: dán link đó vào `deploy/app-android.url` rồi đẩy git. Máy chủ tự tải file về (`deploy/tai_app.sh`). Link của Expo chỉ sống khoảng 14 ngày nên làm ngay sau khi build.
+Để trang `/download-app` của web (mã QR cuối trang) phát bản mới: dán link đó vào `deploy/app-android.url` rồi đẩy git. Máy chủ tự tải file về (`deploy/tai_app.sh`). Link của Expo chỉ sống khoảng 14 ngày nên làm ngay sau khi build.
 Android sẽ hỏi cho phép cài từ nguồn ngoài cửa hàng, bấm cho phép.
 
 ## Địa chỉ API

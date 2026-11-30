@@ -15,8 +15,8 @@ function Footer() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-500">
         <FooterAppDownload />
         <span className="flex flex-wrap gap-x-4 gap-y-1">
-          <Link to="/dieu-khoan-su-dung" className="hover:text-slate-700 hover:underline">Điều khoản sử dụng</Link>
-          <Link to="/chinh-sach-bao-mat" className="hover:text-slate-700 hover:underline">Chính sách bảo mật</Link>
+          <Link to="/terms-of-service" className="hover:text-slate-700 hover:underline">Điều khoản sử dụng</Link>
+          <Link to="/privacy-policy" className="hover:text-slate-700 hover:underline">Chính sách bảo mật</Link>
         </span>
       </div>
     </footer>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tải file cài app Android về máy chủ để trang web /tai-app cho người dùng tải.
+# Tải file cài app Android về máy chủ để trang web /download-app cho người dùng tải.
 # Đường dẫn nguồn ghi trong deploy/app-android.url (link bản build trên expo.dev chỉ sống khoảng 14 ngày,
 # nên máy chủ giữ một bản riêng). CI/CD chạy script này sau mỗi lần triển khai, chạy tay cũng được:
 #   bash deploy/tai_app.sh

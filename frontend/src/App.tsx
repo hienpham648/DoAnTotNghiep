@@ -138,9 +138,13 @@ export default function App() {
         <Route path="guide" element={<Navigate to="/guide/student" replace />} />
         <Route path="guide/student" element={<GuidePage audience="student" />} />
         <Route path="guide/employer" element={<GuidePage audience="employer" />} />
-        <Route path="dieu-khoan-su-dung" element={<LegalPage doc="terms" />} />
-        <Route path="chinh-sach-bao-mat" element={<LegalPage doc="privacy" />} />
-        <Route path="tai-app" element={<DownloadAppPage />} />
+        <Route path="terms-of-service" element={<LegalPage doc="terms" />} />
+        <Route path="privacy-policy" element={<LegalPage doc="privacy" />} />
+        <Route path="download-app" element={<DownloadAppPage />} />
+        {/* Đường dẫn cũ (đã in trong tài liệu, đã gửi đi): tự chuyển sang đường dẫn mới */}
+        <Route path="dieu-khoan-su-dung" element={<Navigate to="/terms-of-service" replace />} />
+        <Route path="chinh-sach-bao-mat" element={<Navigate to="/privacy-policy" replace />} />
+        <Route path="tai-app" element={<Navigate to="/download-app" replace />} />
         <Route path="*" element={<NotFound />} />
       </Route>
 

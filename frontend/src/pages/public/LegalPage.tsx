@@ -7,7 +7,7 @@ import { X } from 'lucide-react'
  * Điều khoản sử dụng và Chính sách bảo mật, bản rút gọn. Nội dung viết theo đúng những gì hệ thống đang làm
  * (phí, giới hạn, dữ liệu thu thập, dịch vụ bên ngoài): đổi một quy tắc trong mã thì sửa cả file này,
  * và tăng TERMS_VERSION trong identity-service (AuthService).
- * Dùng ở hai nơi: trang riêng (/dieu-khoan-su-dung, /chinh-sach-bao-mat, liên kết ở chân trang)
+ * Dùng ở hai nơi: trang riêng (/terms-of-service, /privacy-policy, liên kết ở chân trang)
  * và hộp thoại LegalDialog (trang đăng ký, hộp thanh toán) để người dùng đọc mà không rời trang.
  */
 export type LegalDoc = 'terms' | 'privacy'
