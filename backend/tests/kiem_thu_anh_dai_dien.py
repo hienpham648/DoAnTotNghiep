@@ -76,7 +76,7 @@ e_status, e_type, _, e_default = get_image(employer)
 expect('sinh viên: trả hình mặc định, không cần đăng nhập',
        s_status == 200 and s_type in ('image/png', 'image/jpeg') and len(s_default) > 100, (s_status, s_type))
 expect('nhà tuyển dụng: hình mặc định khác sinh viên', e_status == 200 and e_default != s_default, len(e_default))
-expect('trình duyệt được giữ ảnh 5 phút', s_cache and 'max-age=300' in s_cache, s_cache)
+expect('trình duyệt hỏi lại máy chủ trước khi dùng ảnh đã lưu', s_cache and 'no-cache' in s_cache, s_cache)
 expect('quản trị viên không có ảnh đại diện', get_image(admin)[0] == 404, get_image(admin)[0])
 expect('mã người dùng không tồn tại', get_image(999999)[0] == 404)
 expect('trạng thái: đang dùng hình mặc định', call('GET', '/api/avatars/me', st)[1] == {'custom': False})

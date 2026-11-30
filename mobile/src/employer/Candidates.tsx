@@ -6,7 +6,7 @@ import Avatar from '../components/Avatar'
 import { KindBadge, ShiftStrip } from '../components/Candidate'
 import PaymentSheet from '../components/PaymentSheet'
 import { Badge, Button, ErrorBox, Loading, SelectField } from '../components/ui'
-import { employerApi } from '../lib/api'
+import { employerApi, errorMessage } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { educationLine } from '../lib/labels'
 import { colors, radius } from '../lib/theme'
@@ -80,7 +80,7 @@ export default function EmployerCandidates() {
       setQuota({ viewsLeft: r.viewsLeft, passUntil: r.passUntil })
       setPage(p)
     } catch (e) {
-      if (id === seq.current) setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      if (id === seq.current) setError(errorMessage(e))
     } finally {
       if (id === seq.current) setLoading(false)
     }

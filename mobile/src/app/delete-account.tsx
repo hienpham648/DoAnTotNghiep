@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button, Center, ErrorBox, Field, Loading, LoginPrompt } from '../components/ui'
-import { authApi, deletionApi } from '../lib/api'
+import { authApi, deletionApi, errorMessage } from '../lib/api'
 import { colors, radius } from '../lib/theme'
 import { useApi } from '../lib/useApi'
 import { useAuth } from '../lib/useAuth'
@@ -38,7 +38,7 @@ function Form() {
       await deletionApi.sendOtp(reason.trim())
       setSent(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -52,7 +52,7 @@ function Form() {
       await authApi.logout()
       router.replace('/')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }

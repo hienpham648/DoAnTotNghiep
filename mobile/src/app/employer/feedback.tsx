@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native'
 import { EmployerOnly } from '../../employer/Guard'
 import { Badge, Button, Chip, ErrorBox, Field, Loading, Notice } from '../../components/ui'
-import { employerApi, publicApi } from '../../lib/api'
+import { employerApi, publicApi, errorMessage } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import { FEEDBACK_KIND_LABEL, FEEDBACK_STATUS } from '../../lib/labels'
 import { colors, radius } from '../../lib/theme'
@@ -49,7 +49,7 @@ function FeedbackForm() {
       setContent('')
       setSent(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setSaving(false)
     }

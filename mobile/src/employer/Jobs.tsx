@@ -5,7 +5,7 @@ import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Tex
 import { FilledBar } from '../components/Candidate'
 import PaymentSheet from '../components/PaymentSheet'
 import { Badge, Button, Chip, ErrorBox, Loading } from '../components/ui'
-import { employerApi } from '../lib/api'
+import { employerApi, errorMessage } from '../lib/api'
 import { daysLeft, formatDate, formatMoney, formatSalary } from '../lib/format'
 import { JOB_STATUS, JOB_TIER } from '../lib/labels'
 import { colors, radius } from '../lib/theme'
@@ -66,7 +66,7 @@ export default function EmployerJobs() {
           setActionError('')
           employerApi.closeJob(job.id)
             .then(updated => jobs.setData(all => all?.map(m => (m.job.id === job.id ? { ...m, job: updated } : m)) ?? null))
-            .catch(e => setActionError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.'))
+            .catch(e => setActionError(errorMessage(e)))
         },
       },
     ])

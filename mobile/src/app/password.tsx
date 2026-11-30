@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button, Center, Field, LoginPrompt, Notice } from '../components/ui'
-import { accountApi } from '../lib/api'
+import { accountApi, errorMessage } from '../lib/api'
 import { colors } from '../lib/theme'
 import { useAuth } from '../lib/useAuth'
 
@@ -32,7 +32,7 @@ export default function PasswordScreen() {
       setConfirm('')
       setDone(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

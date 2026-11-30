@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet'
 import { findAddress, getCurrentPosition, roundCoord, searchPlaces, VIETNAM_CENTER, type LatLng, type Place } from '../../lib/geo'
 import { OsmTiles, Recenter, selectedIcon } from './MapParts'
+import { errorMessage } from '../../lib/api'
 
 function ClickToPick({ onPick }: { onPick: (p: LatLng) => void }) {
   useMapEvents({ click: e => onPick({ lat: e.latlng.lat, lng: e.latlng.lng }) })
@@ -59,7 +60,7 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', a
       }
       setPlaces(found.others)
     } catch (e) {
-      if (n === seq.current) { setNote(''); setError((e as Error).message) }
+      if (n === seq.current) { setNote(''); setError(errorMessage(e)) }
     }
   }
 
@@ -111,7 +112,7 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', a
       if (found.length === 0) setError('Không tìm thấy địa chỉ. Thử ghi rõ hơn (số nhà, đường, quận, thành phố), hoặc bấm lên bản đồ.')
       if (found.length === 1) pick(found[0].position, true)
     } catch (e) {
-      setError((e as Error).message)
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -123,7 +124,7 @@ export default function LocationPicker({ value, onChange, suggestedQuery = '', a
     try {
       pick(await getCurrentPosition(), true)
     } catch (e) {
-      setError((e as Error).message)
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

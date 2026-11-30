@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
 import { AppState, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { employerApi } from '../lib/api'
+import { employerApi, errorMessage } from '../lib/api'
 import { formatMoney } from '../lib/format'
 import { JOB_TIER } from '../lib/labels'
 import { colors } from '../lib/theme'
@@ -69,7 +69,7 @@ export default function PaymentSheet({ jobId, candidatePass, paymentId, onClose,
     try {
       setPayment(await action())
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }

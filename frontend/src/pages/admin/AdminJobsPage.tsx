@@ -16,7 +16,7 @@ const FIELD_LABEL: Record<string, string> = {
   slots: 'Số lượng cần tuyển', city: 'Thành phố', address: 'Địa chỉ làm việc', location: 'Vị trí trên bản đồ',
   salaryMin: 'Lương tối thiểu', salaryMax: 'Lương tối đa', salaryUnit: 'Đơn vị lương', shifts: 'Ca làm việc',
   deadline: 'Hạn nộp hồ sơ', tier: 'Loại tin', description: 'Mô tả công việc', requirements: 'Yêu cầu', benefits: 'Quyền lợi',
-  targetMajors: 'Ngành học phù hợp',
+  targetMajors: 'Ngành học phù hợp', hoursPerShift: 'Số giờ mỗi ca', daysPerWeek: 'Số buổi mỗi tuần',
 }
 
 function showValue(field: string, value: string | null) {
@@ -28,6 +28,8 @@ function showValue(field: string, value: string | null) {
     case 'salaryUnit': return `đ / ${SALARY_UNIT_LABEL[value as SalaryUnit] ?? value}`
     case 'shifts': return value.split(',').map(s => SHIFT_LABEL[s as Shift] ?? s).join(', ')
     case 'deadline': return formatDate(value)
+    case 'hoursPerShift': return `${value.replace(/\.0$/, '').replace('.', ',')} giờ`
+    case 'daysPerWeek': { const [from, to] = value.split('-'); return from === to ? `${from} buổi` : `${from} đến ${to} buổi` }
     case 'tier': return JOB_TIER[value as JobTier]?.label ?? value
     default: return value
   }

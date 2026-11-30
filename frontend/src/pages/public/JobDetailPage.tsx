@@ -113,7 +113,7 @@ function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 shrink-0 text-red-500" />
               <span className="min-w-0 flex-1 truncate font-medium">{cv}</span>
-              <button type="button" className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => void openPdf(studentApi.cvBlob).catch(e => setError((e as Error).message))}>
+              <button type="button" className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => void openPdf(studentApi.cvBlob).catch(e => setError(errorMessage(e)))}>
                 Xem
               </button>
             </div>

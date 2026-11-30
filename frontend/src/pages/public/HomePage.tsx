@@ -35,7 +35,7 @@ function ForYouSection() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map(r => (
-          <div key={r.job.id} className="flex flex-col gap-1.5"
+          <div key={r.job.id} className="flex min-w-0 flex-col gap-1.5"
             onClickCapture={e => { if ((e.target as HTMLElement).closest('a')) void studentApi.recommendationClick(r.job.id).catch(() => {}) }}>
             <div className="flex-1"><CompactJobCard job={r.job} /></div>
             <div className="flex min-w-0 items-center gap-2 px-1">

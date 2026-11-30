@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button, Field, Notice } from '../components/ui'
-import { accountApi } from '../lib/api'
+import { accountApi, errorMessage } from '../lib/api'
 import { colors } from '../lib/theme'
 
 /** Quên mật khẩu: nhập email, nhập mã 6 số gửi về email, rồi đặt mật khẩu mới. */
@@ -31,7 +31,7 @@ export default function ForgotPasswordScreen() {
     try {
       await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

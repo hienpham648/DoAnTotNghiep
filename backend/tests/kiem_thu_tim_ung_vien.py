@@ -129,7 +129,10 @@ try:
                          "order by id limit 1" % other))
     r = t('chọn tin của mình', 'GET', '/api/employer/candidates?page=1&size=100&jobId=%d' % job_id, em)
     scores = [c['score'] for c in r['items']]
-    expect('mọi thẻ có điểm 0–100, điểm cao trước', all(0 <= s <= 100 for s in scores) and scores == sorted(scores, reverse=True), scores)
+    # Xếp Sinh viên trước, rồi Đã tốt nghiệp, rồi Tự do, trong cùng nhóm mới xét điểm
+    order = ['student', 'graduate', 'free']
+    keys = [(order.index(c['profileKind']), -c['score']) for c in r['items']]
+    expect('điểm 0–100, xếp theo loại hồ sơ rồi điểm cao trước', all(0 <= s <= 100 for s in scores) and keys == sorted(keys), scores)
     job_city = psql('select city from recruitment.jobs where id = %d' % job_id)
     same = [c for c in r['items'] if c['city'] == job_city]
     expect('ứng viên cùng thành phố có lý do "Ở …"', all(('Ở ' + job_city) in c['reasons'] for c in same), job_city)

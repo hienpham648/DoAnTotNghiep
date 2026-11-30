@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { Alert, FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import JobCard from '../../components/JobCard'
 import { Badge, Button, Center, Chip, ErrorBox, Field, Loading, LoginPrompt, ModalSafe, NavBarSpacer, Notice } from '../../components/ui'
-import { chatApi, reviewApi, studentApi } from '../../lib/api'
+import { chatApi, reviewApi, studentApi, errorMessage } from '../../lib/api'
 import { formatDate, formatSalary } from '../../lib/format'
 import { applicationLabel } from '../../lib/labels'
 import { colors, radius } from '../../lib/theme'
@@ -109,7 +109,7 @@ function Applications({ list, status }: { list: ReturnType<typeof useApi<MyAppli
           setDoneBusy(app.id)
           reviewApi.confirm(app.id, 'student')
             .then(() => Promise.all([list.reload(), board.reload()]))
-            .catch(e => setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.'))
+            .catch(e => setError(errorMessage(e)))
             .finally(() => setDoneBusy(null))
         },
       },
@@ -122,7 +122,7 @@ function Applications({ list, status }: { list: ReturnType<typeof useApi<MyAppli
       const c = await chatApi.open(app.id)
       router.push(`/chat/${c.id}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     }
   }
 
@@ -199,7 +199,7 @@ function WithdrawModal({ app, onClose, onDone }: { app: MyApplication; onClose: 
     try {
       onDone(await studentApi.cancel(app.id, reason))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }

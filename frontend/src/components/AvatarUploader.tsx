@@ -26,8 +26,7 @@ export default function AvatarUploader({ hint }: { hint?: string }) {
       const next = await action()
       state.setData(() => next)
     } catch (err) {
-      // Lỗi khi xử lý ảnh tại trình duyệt là Error thường; lỗi từ server đi qua errorMessage
-      setError(err instanceof Error && !('isAxiosError' in err) ? err.message : errorMessage(err))
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
     }

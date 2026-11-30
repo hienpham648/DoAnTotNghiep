@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AuthImage from '../components/AuthImage'
 import { usePicker, type Picked } from '../components/PickerSheet'
 import { Button, Center, Chip, ErrorBox, Field, Loading, LoginPrompt, Notice, Section } from '../components/ui'
-import { studentApi } from '../lib/api'
+import { studentApi, errorMessage } from '../lib/api'
 import { downloadAndShare } from '../lib/files'
 import { formatBytes, isoToVn, vnToIso } from '../lib/format'
 import { colors } from '../lib/theme'
@@ -56,7 +56,7 @@ function Content() {
     try {
       await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -150,7 +150,7 @@ function DocRow({ doc, onDelete, busy }: { doc: DossierDoc; onDelete: () => void
     try {
       await downloadAndShare(studentApi.dossierFilePath(doc.id), `giay-to-${doc.id}.${ext}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không mở được file.')
+      setError(errorMessage(e, 'Không mở được file.'))
     }
   }
 
@@ -196,7 +196,7 @@ function DegreeForm({ pick, onAdded }: { pick: (allowPdf: boolean) => Promise<Pi
       const f = await pick(true)
       if (f) setFile(f)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không chọn được file.')
+      setError(errorMessage(e, 'Không chọn được file.'))
     }
   }
 
@@ -213,7 +213,7 @@ function DegreeForm({ pick, onAdded }: { pick: (allowPdf: boolean) => Promise<Pi
       setFile(null)
       onAdded()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -251,7 +251,7 @@ function InfoForm({ initial, onSaved }: { initial: DossierInfo; onSaved: (d: Dos
       onSaved(await studentApi.saveDossier({ ...info, healthExamDate: exam }))
       setSaved(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -321,7 +321,7 @@ function ExportBox({ dossier }: { dossier: Dossier }) {
       const name = format === 'docx' ? 'so-yeu-ly-lich.docx' : format === 'zip' ? 'ho-so.zip' : 'ho-so.pdf'
       await downloadAndShare(studentApi.dossierExportPath(chosen, format), name)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không xuất được hồ sơ, vui lòng thử lại.')
+      setError(errorMessage(e, 'Không xuất được hồ sơ, vui lòng thử lại.'))
     } finally {
       setBusy(false)
     }

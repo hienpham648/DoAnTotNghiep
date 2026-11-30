@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { Button, Chip, Field, Notice } from '../components/ui'
-import { accountApi } from '../lib/api'
+import { accountApi, errorMessage } from '../lib/api'
 import { colors } from '../lib/theme'
 
 /** Đăng ký tài khoản sinh viên: điền thông tin, rồi nhập mã xác nhận 6 số gửi về email. */
@@ -37,7 +37,7 @@ export default function RegisterScreen() {
       setWait(r.resendAfterSeconds)
       setStep('code')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -51,7 +51,7 @@ export default function RegisterScreen() {
       await accountApi.verifyEmail(form.email.trim(), code.trim())
       router.dismissTo({ pathname: '/login', params: { notice: role === 'employer' ? 'Đăng ký thành công. Hãy đăng nhập, điền hồ sơ doanh nghiệp để được quản trị viên xác minh trước khi đăng tin.' : 'Đăng ký thành công. Hãy đăng nhập.' } })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }
@@ -64,7 +64,7 @@ export default function RegisterScreen() {
       setWait(r.resendAfterSeconds)
       setInfo('Đã gửi lại mã vào email của bạn.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     }
   }
 

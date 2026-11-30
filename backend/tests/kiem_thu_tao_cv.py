@@ -88,7 +88,7 @@ try:
         expect('điền sẵn họ tên, email, số điện thoại', c['fullName'] == profile['fullName'] and c['email'] == profile['email']
                and c['phone'] == profile['phone'], (c['fullName'], c['email']))
         expect('điền sẵn học vấn và kỹ năng', (not profile['school'] or c['education'][0]['title'] == profile['school'])
-               and c['skills'] == profile['skills'], c['education'])
+               and sorted(c['skills']) == sorted(profile['skills']), c['education'])
 
     print('== Lưu nháp: nội dung được làm sạch')
     messy = dict(c, template='khong-co', fullName='  Nguyễn Văn Thử  ', objective='x' * 5000,

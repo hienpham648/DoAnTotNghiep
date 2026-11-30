@@ -35,9 +35,16 @@ expect('nhà tuyển dụng không xem được', stats(em)[0] == 403)
 expect('chưa đăng nhập không xem được', stats(None)[0] == 401)
 
 KEYS = ['jobs', 'applications', 'students', 'employers', 'payments', 'revenue']
-status, wide = stats(**{'from': '2026-09-01', 'to': today.isoformat()})
-expect('khoảng từ 01/09: đủ mọi ngày, không sót ngày trống', status == 200 and wide['bucket'] == 'day'
-       and len(wide['points']) == (today - date(2026, 9, 1)).days + 1, len(wide['points']))
+# Khoảng ngắn thì gộp theo ngày
+SHORT = today - timedelta(days=59)
+status, short = stats(**{'from': SHORT.isoformat(), 'to': today.isoformat()})
+expect('khoảng 60 ngày: gộp theo ngày, không sót ngày trống', status == 200 and short['bucket'] == 'day'
+       and len(short['points']) == 60, (short['bucket'], len(short['points'])))
+# Khoảng dài (từ trước mọi dữ liệu) thì gộp theo tháng, dùng để đối chiếu tổng với các trang khác
+START = date(2026, 7, 1)
+status, wide = stats(**{'from': START.isoformat(), 'to': today.isoformat()})
+expect('khoảng từ 01/07: gộp theo tháng, đủ các tháng', status == 200 and wide['bucket'] == 'month'
+       and len(wide['points']) == (today.year - START.year) * 12 + today.month - START.month + 1, (wide['bucket'], len(wide['points'])))
 expect('các ngày liên tiếp, tăng dần', [p['date'] for p in wide['points']] == sorted({p['date'] for p in wide['points']}))
 for k in KEYS:
     expect('tổng các ngày = tổng cả kỳ: ' + k, sum(p[k] for p in wide['points']) == wide['totals'][k], wide['totals'][k])
@@ -58,8 +65,8 @@ expect('tổng theo ngành nghề = tổng tin và tổng lượt ứng tuyển'
 expect('có đủ mọi ngành nghề, kể cả ngành không có tin', len(wide['byCategory']) == len(call('GET', '/api/categories')[1]), len(wide['byCategory']))
 expect('tổng theo kết quả = tổng lượt ứng tuyển', sum(c['count'] for c in wide['applicationsByStatus']) == wide['totals']['applications'])
 top = wide['topCompanies']
-expect('nhà tuyển dụng hoạt động: tổng tin khớp, xếp theo lượt ứng tuyển giảm dần',
-       sum(c['jobs'] for c in top) == wide['totals']['jobs'] and [c['applications'] for c in top] == sorted((c['applications'] for c in top), reverse=True),
+expect('nhà tuyển dụng tiêu biểu: tối đa 10, xếp theo lượt ứng tuyển giảm dần',
+       len(top) <= 10 and sum(c['jobs'] for c in top) <= wide['totals']['jobs'] and [c['applications'] for c in top] == sorted((c['applications'] for c in top), reverse=True),
        [(c['name'], c['jobs'], c['applications'], c['accepted']) for c in top])
 
 status, year = stats(**{'from': (today - timedelta(days=364)).isoformat(), 'to': today.isoformat()})

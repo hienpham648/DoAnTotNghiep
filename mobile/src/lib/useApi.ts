@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { errorMessage } from './api'
 
 /**
  * Tải dữ liệu một lần (và tải lại khi deps đổi hoặc gọi reload). enabled=false thì chưa tải.
@@ -20,7 +21,7 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[], enabled = 
       const result = await fetcher()
       if (id === seq.current) setData(result)
     } catch (e) {
-      if (id === seq.current) setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      if (id === seq.current) setError(errorMessage(e))
     } finally {
       if (id === seq.current) setLoading(false)
     }

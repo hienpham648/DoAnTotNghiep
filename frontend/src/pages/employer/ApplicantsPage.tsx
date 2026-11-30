@@ -136,7 +136,7 @@ function ApplicantRow({ app, job, full, onReviewed }: { app: Applicant; job: Job
             type="button"
             className="btn btn-outline btn-sm"
             title={app.cvFileName}
-            onClick={() => { setError(''); void openPdf(() => employerApi.applicantCvBlob(app.id)).catch(e => setError((e as Error).message)) }}
+            onClick={() => { setError(''); void openPdf(() => employerApi.applicantCvBlob(app.id)).catch(e => setError(errorMessage(e))) }}
           >
             <FileText className="h-4 w-4 text-red-500" />Xem CV
           </button>

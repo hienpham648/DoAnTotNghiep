@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, TextInput, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { pickPdf } from '../components/PickerSheet'
 import { Button, Center, Chip, ErrorBox, Field, Loading, LoginPrompt, Notice, SelectField, Section } from '../components/ui'
-import { publicApi, studentApi } from '../lib/api'
+import { publicApi, studentApi, errorMessage } from '../lib/api'
 import { downloadAndShare } from '../lib/files'
 import { formatDate, isoToVn, vnToIso } from '../lib/format'
 import { missingProfileFields } from '../lib/profile'
@@ -106,7 +106,7 @@ function Editor() {
       if (s) session.set({ ...s, user: { ...s.user, name: updated.fullName } })
       setSaved(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setSaving(false)
     }
@@ -194,7 +194,7 @@ function CvSection({ profile, onChange }: { profile: StudentProfile; onChange: (
     try {
       await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

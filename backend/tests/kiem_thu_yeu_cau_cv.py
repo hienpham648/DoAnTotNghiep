@@ -10,7 +10,12 @@ và thử ứng tuyển được; hết lượt thì tin chờ thanh toán và p
 """
 import sys
 
+from datetime import date, timedelta
+
 from kiem_thu_doc import call, check, token
+
+# Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
+HAN_NOP = (date.today() + timedelta(days=5)).isoformat()
 
 fails = 0
 
@@ -53,7 +58,7 @@ category = call('GET', '/api/categories')[1][0]['id']
 def new_job(name, cv):
     body = {'title': 'Tin thu yeu cau CV ' + name, 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
             'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
-            'employmentType': 'part_time', 'tier': 'standard', 'shifts': ['morning'], 'slots': 5, 'deadline': '2030-01-01',
+            'employmentType': 'part_time', 'tier': 'standard', 'shifts': ['morning'], 'slots': 5, 'deadline': HAN_NOP,
             'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}
     if cv is not None:
         body['cvRequired'] = cv

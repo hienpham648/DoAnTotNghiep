@@ -4,7 +4,7 @@ import { FlatList, KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet,
 import Avatar from '../../../components/Avatar'
 import { InfoLine, KindBadge } from '../../../components/Candidate'
 import { Badge, Button, Chip, ErrorBox, Field, Loading, Notice } from '../../../components/ui'
-import { chatApi, employerApi } from '../../../lib/api'
+import { chatApi, employerApi, errorMessage } from '../../../lib/api'
 import { downloadAndShare } from '../../../lib/files'
 import { formatDate, isDeletedEmail } from '../../../lib/format'
 import { educationLine, employerApplicationLabel } from '../../../lib/labels'
@@ -31,7 +31,7 @@ function matches(a: Applicant, tab: StatusTab) {
   return tab === 'new' ? a.stage === null : a.stage === tab
 }
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+const msg = (e: unknown) => (errorMessage(e))
 
 /** Hồ sơ ứng tuyển của một tin: xem hồ sơ, CV, gắn trạng thái, mời phỏng vấn qua email, tuyển hoặc từ chối. */
 export default function ApplicantsScreen() {

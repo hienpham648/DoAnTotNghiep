@@ -131,7 +131,8 @@ sql("update review.works set employer_done_at = now() - interval '15 days', stud
 s, c = call('GET', '/api/companies/%d/reviews' % COMPANY)
 expect('trang công ty công khai có đánh giá', s == 200 and c['count'] >= 2, (s, c.get('count')))
 expect('không hiện tên sinh viên viết', all(r['authorName'] is None for r in c['items']))
-expect('không hiện ảnh minh chứng công khai', all(r['evidenceImages'] == 0 for r in c['items']))
+expect('đánh giá thấp đã công bố có ảnh minh chứng công khai', any(r['evidenceImages'] >= 1 for r in c['items']),
+       [r['evidenceImages'] for r in c['items']])
 s, b = call('GET', '/api/employer/reviews', em)
 mine = {r['id']: r for r in b['received']['items']}
 expect('nhà tuyển dụng thấy đánh giá về mình', review_a in mine and review_b in mine, s)
@@ -200,8 +201,8 @@ s, p = call('GET', '/api/employer/pricing', fe)
 tiers = {t['tier']: t['perDay'] for t in p.get('tiers', [])}
 expect('bảng giá theo ngày', s == 200 and tiers == {'standard': 1000, 'featured': 1500, 'urgent': 2000}, (s, tiers))
 rules = p.get('rules', {})
-expect('quy tắc: tối đa 90 ngày, 5 ảnh, miễn phí 2 MB', rules.get('maxDays') == 90 and rules.get('maxImages') == 5
-       and rules.get('freeImageBytes') == 2 * 1024 * 1024, rules)
+expect('quy tắc: tối đa 90 ngày, 5 ảnh, 1.000 đ mỗi 100 KB', rules.get('maxDays') == 90 and rules.get('maxImages') == 5
+       and rules.get('imagePrice') == 1000 and rules.get('imageUnitBytes') == 100 * 1024, rules)
 
 cats = call('GET', '/api/categories')[1]
 major = sql("select major from identity.student_profiles where user_id = 1019")
@@ -226,9 +227,9 @@ try:
     count = v.get('imageCount', 0)
     s, e = call('GET', '/api/employer/jobs/%d' % job_id, fe)
     size_total = sum(e.get('imageSizes', []))
-    extra_mb = math.ceil(max(0, size_total - 2 * 1024 * 1024) / (1024 * 1024))
-    expected = max(2000, 1500 * days + extra_mb * 1000)
-    expect('phí có phụ phí ảnh vượt mức miễn phí', e['job']['price'] == expected and extra_mb >= 1, (e['job']['price'], expected, extra_mb))
+    units = sum(math.ceil(x / (100 * 1024)) for x in e.get('imageSizes', []))
+    expected = max(2000, 1500 * days + units * 1000)
+    expect('phí gồm tiền ngày và 1.000 đ cho mỗi 100 KB ảnh', e['job']['price'] == expected and units >= 1, (e['job']['price'], expected, size_total))
     expect('JobEdit trả dung lượng từng ảnh và ngành học', len(e['imageSizes']) == count and e['targetMajors'] == major, e.get('targetMajors'))
     s, img = call('GET', '/api/jobs/%d/images/0' % job_id, fe)
     # Ảnh là file nhị phân nên call() không parse được JSON, chỉ cần không phải lỗi 404

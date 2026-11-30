@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { EmployerOnly } from '../../employer/Guard'
 import { Button, ErrorBox, Field, Loading, Notice, SelectField, Section } from '../../components/ui'
-import { employerApi, publicApi } from '../../lib/api'
+import { employerApi, publicApi, errorMessage } from '../../lib/api'
 import { COMPANY_SIZES } from '../../lib/labels'
 import { session } from '../../lib/session'
 import { colors } from '../../lib/theme'
@@ -82,7 +82,7 @@ function Company() {
       if (s) session.set({ ...s, user: { ...s.user, name: updated.companyName } })
       setSaved(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setSaving(false)
     }

@@ -20,6 +20,22 @@ export class ApiError extends Error {
   }
 }
 
+// Thông báo do app hoặc hệ thống viết cho người dùng đều có dấu tiếng Việt. Chữ không có dấu là lỗi gốc của
+// điện thoại hay thư viện ("Network request failed", "Cannot read property..."), không đưa lên màn hình.
+const isForUser = (text: unknown): text is string => typeof text === 'string' && /[À-ỹ]/.test(text)
+
+/** Câu báo lỗi để hiện cho người dùng. fallback: câu dùng khi lỗi không có thông báo viết cho người dùng. */
+export function errorMessage(e: unknown, fallback = GENERIC): string {
+  return e instanceof Error && isForUser(e.message) ? e.message : fallback
+}
+
+/** Câu dùng khi hệ thống trả lỗi mà không kèm thông báo (ví dụ bị chặn vì gửi quá nhanh, hoặc đang bận). */
+function statusMessage(status: number) {
+  if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.'
+  if ([502, 503, 504].includes(status)) return 'Hệ thống đang bận, vui lòng thử lại sau ít phút.'
+  return GENERIC
+}
+
 type Params = Record<string, string | number | boolean | undefined>
 interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -71,9 +87,9 @@ async function toError(res: Response): Promise<ApiError> {
     // Quản trị viên vừa khóa tài khoản: đánh dấu để app chuyển sang màn hình "Tài khoản bị khóa"
     const s = session.get()
     if (res.status === 403 && data.code === 'ACCOUNT_LOCKED' && s && !s.user.locked) session.set({ ...s, user: { ...s.user, locked: true } })
-    return new ApiError(data.message ?? GENERIC, res.status, data.code)
+    return new ApiError(isForUser(data.message) ? data.message : statusMessage(res.status), res.status, data.code)
   } catch {
-    return new ApiError(GENERIC, res.status)
+    return new ApiError(statusMessage(res.status), res.status)
   }
 }
 

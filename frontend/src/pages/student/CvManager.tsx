@@ -30,7 +30,7 @@ export default function CvManager({ profile, onChange }: {
     try {
       await action()
     } catch (err) {
-      setError(err instanceof Error && !('isAxiosError' in err) ? err.message : errorMessage(err))
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
     }

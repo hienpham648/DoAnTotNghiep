@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePicker, type Picked } from '../components/PickerSheet'
 import { CRITERIA, ReviewCard, StarInput, Stars } from '../components/Stars'
 import { Badge, Button, Center, Chip, ErrorBox, Field, Loading, LoginPrompt } from '../components/ui'
-import { reviewApi, type AccountRole } from '../lib/api'
+import { reviewApi, type AccountRole, errorMessage } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { colors, radius } from '../lib/theme'
 import type { Review, ReviewEngagement } from '../lib/types'
@@ -100,7 +100,7 @@ function PendingCard({ item, role, onDone }: { item: ReviewEngagement; role: Acc
       await reviewApi.confirm(item.id, role)
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }
@@ -156,7 +156,7 @@ function ReviewForm({ item, role, onDone, onCancel }: { item: ReviewEngagement; 
       const f = await pick(false)
       if (f) setImages(list => [...list, f].slice(0, 3))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không chọn được ảnh.')
+      setError(errorMessage(e, 'Không chọn được ảnh.'))
     }
   }
 
@@ -171,7 +171,7 @@ function ReviewForm({ item, role, onDone, onCancel }: { item: ReviewEngagement; 
       await reviewApi.submit({ applicationId: item.id, rating, criterion1: c1, criterion2: c2, comment: comment.trim() || null }, low ? images : [], role)
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }
@@ -234,7 +234,7 @@ function ReportControl({ review, role, onDone }: { review: Review; role: Account
       const f = await pick(false)
       if (f) setImages(list => [...list, f].slice(0, 3))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không chọn được ảnh.')
+      setError(errorMessage(e, 'Không chọn được ảnh.'))
     }
   }
 
@@ -246,7 +246,7 @@ function ReportControl({ review, role, onDone }: { review: Review; role: Account
       await reviewApi.report(review.id, reason.trim(), images, role)
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }
@@ -284,7 +284,7 @@ function ReplyControl({ review, role, onDone }: { review: Review; role: AccountR
       await reviewApi.reply(review.id, content.trim(), role)
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }

@@ -34,10 +34,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
+        // Lỗi ép kiểu mang câu tiếng Anh của thư viện ("Failed to convert..."), không đưa ra cho người dùng
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
+                .filter(e -> !e.isBindingFailure() && e.getDefaultMessage() != null)
                 .map(e -> e.getDefaultMessage())
-                .orElse("Dữ liệu gửi lên không hợp lệ.");
+                .orElse("Thông tin bạn nhập chưa hợp lệ. Vui lòng kiểm tra lại.");
         return ResponseEntity.badRequest().body(new ErrorResponse(message));
     }
 
@@ -49,7 +51,8 @@ public class GlobalExceptionHandler {
     // Tham số trên đường dẫn sai kiểu, ví dụ ?shifts=abc (không phải ca làm hợp lệ) hoặc /jobs/abc
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("Tham số \"" + ex.getName() + "\" không hợp lệ."));
+        log.warn("Tham số {} sai kiểu: {}", ex.getName(), ex.getValue());
+        return ResponseEntity.badRequest().body(new ErrorResponse("Đường dẫn hoặc lựa chọn không hợp lệ. Vui lòng tải lại trang và thử lại."));
     }
 
     // File tải lên vượt giới hạn trong application.yml (spring.servlet.multipart)

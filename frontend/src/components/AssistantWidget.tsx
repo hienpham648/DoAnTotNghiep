@@ -224,7 +224,7 @@ function Rich({ text }: { text: string }) {
 }
 
 function inline(text: string): ReactNode {
-  const parts = text.split(/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*)/g)
+  const parts = text.replace(/`/g, '').split(/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*)/g)
   return parts.map((part, i) => {
     const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part)
     if (link) {

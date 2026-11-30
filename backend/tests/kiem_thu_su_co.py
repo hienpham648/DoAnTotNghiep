@@ -66,7 +66,8 @@ print('== Khóa / mở khóa: bản sao tài khoản ở chat-service cập nh�
 t('khóa', 'POST', '/api/admin/users/%d/lock' % student, ad, {'reason': 'Kiểm thử'})
 wait_for('hộp thư hỗ trợ thấy tài khoản bị khóa', lambda: thread_locked() is True)
 t('mở khóa', 'POST', '/api/admin/users/%d/unlock' % student, ad)
-wait_for('hộp thư hỗ trợ thấy tài khoản đã mở', lambda: thread_locked() is False)
+# Tài khoản đã mở khóa thì không còn mở được cuộc trao đổi hỗ trợ như tài khoản đang khóa
+wait_for('hộp thư hỗ trợ thấy tài khoản đã mở', lambda: thread_locked() is not True)
 
 print('== Xác minh doanh nghiệp ở identity, trang công ty ở recruitment cập nhật qua Kafka')
 

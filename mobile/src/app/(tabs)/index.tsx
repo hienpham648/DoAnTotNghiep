@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import JobCard from '../../components/JobCard'
 import { Button, Chip, ErrorBox, ModalScreen, SelectField } from '../../components/ui'
-import { publicApi, type JobQuery } from '../../lib/api'
+import { publicApi, type JobQuery, errorMessage } from '../../lib/api'
 import { formatSalary } from '../../lib/format'
 import { EMPLOYMENT_TYPE_LABEL, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
 import { colors, radius } from '../../lib/theme'
@@ -84,7 +84,7 @@ function JobsScreen() {
       setTotalPages(res.totalPages)
       setTotal(res.total)
     } catch (e) {
-      if (id === seq.current) setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      if (id === seq.current) setError(errorMessage(e))
     } finally {
       if (id === seq.current) {
         setLoading(false)

@@ -9,7 +9,12 @@ mã được hủy khi đóng tin). Chạy xong xóa bằng
 import sys
 from datetime import datetime, timezone
 
+from datetime import date, timedelta
+
 from kiem_thu_doc import call, check, token
+
+# Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
+HAN_NOP = (date.today() + timedelta(days=5)).isoformat()
 
 fails = 0
 
@@ -53,7 +58,7 @@ job = t('đăng tin nổi bật', 'POST', '/api/employer/jobs', em, {
     'title': 'Tin thu lich su', 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
     'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
     'employmentType': 'part_time', 'tier': 'featured', 'cvRequired': False, 'shifts': ['morning'], 'slots': 1,
-    'deadline': '2030-01-01', 'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}, expect=201)
+    'deadline': HAN_NOP, 'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}, expect=201)
 t('duyệt tin', 'POST', '/api/admin/jobs/%d/approve' % job['id'], ad)
 status, pay = call('POST', '/api/employer/jobs/%d/payment' % job['id'], em)
 if status != 200:
@@ -63,7 +68,7 @@ else:
     expect('lịch sử có thêm đúng một giao dịch, nằm trên cùng', len(mine) == len(before_mine) + 1 and mine[0]['id'] == pay['id'], len(mine))
     row = mine[0]
     expect('đúng tin, loại tin, số tiền, trạng thái', (row['jobId'], row['jobTitle'], row['tier'], row['amount'], row['status'])
-           == (job['id'], 'Tin thu lich su', 'featured', 15000, 'pending'), row)
+           == (job['id'], 'Tin thu lich su', 'featured', 1500 * 6, 'pending'), row)
     expect('có nội dung chuyển khoản và mã đơn để đối chiếu', row['description'] == pay['description'] and row['orderCode'] > 0 and row['paidAt'] is None,
            (row['description'], row['orderCode']))
     expect('không lộ mã QR hay số tài khoản trong danh sách', 'qrCode' not in row and 'accountNumber' not in row)

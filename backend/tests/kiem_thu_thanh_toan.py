@@ -10,7 +10,12 @@ Phần chuyển khoản thật không nằm ở đây: cần khóa payOS trong b
 import sys
 import time
 
+from datetime import date, timedelta
+
 from kiem_thu_doc import call, check, token
+
+# Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
+HAN_NOP = (date.today() + timedelta(days=5)).isoformat()
 
 fails = 0
 
@@ -48,7 +53,7 @@ category = call('GET', '/api/categories')[1][0]['id']
 def new_job(name, tier, code=201):
     body = {'title': 'Tin thu thanh toan ' + name, 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
             'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
-            'employmentType': 'part_time', 'shifts': ['morning'], 'slots': 1, 'deadline': '2030-01-01',
+            'employmentType': 'part_time', 'shifts': ['morning'], 'slots': 1, 'deadline': HAN_NOP,
             'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}
     if tier:
         body['tier'] = tier
@@ -57,8 +62,10 @@ def new_job(name, tier, code=201):
 
 print('== Bảng giá')
 pricing = t('bảng giá', 'GET', '/api/employer/pricing', em)
-expect('ba loại tin 10k / 15k / 20k', [(x['tier'], x['price']) for x in pricing['tiers']]
-       == [('standard', 10000), ('featured', 15000), ('urgent', 20000)], pricing['tiers'])
+expect('đơn giá mỗi ngày 1.000 / 1.500 / 2.000', [(x['tier'], x['perDay']) for x in pricing['tiers']]
+       == [('standard', 1000), ('featured', 1500), ('urgent', 2000)], pricing['tiers'])
+# Số ngày hiển thị tính cả hôm nay và ngày hạn nộp
+DAYS = 6
 expect('tài khoản còn lượt miễn phí', pricing['freePostAvailable'] is True)
 
 print('== Đăng tin')
@@ -66,7 +73,7 @@ a = new_job('A', 'standard')
 b = new_job('B', 'featured')
 c = new_job('C', None)
 new_job('D', 'vip', code=400)
-expect('tin B là tin nổi bật, giá 15.000', (b['tier'], b['price']) == ('featured', 15000), (b['tier'], b['price']))
+expect('tin B là tin nổi bật, phí 1.500 đ nhân số ngày', (b['tier'], b['price']) == ('featured', 1500 * DAYS), (b['tier'], b['price']))
 expect('không gửi loại tin thì là tin thường', c['tier'] == 'standard', c['tier'])
 
 print('== Quản trị viên duyệt')
@@ -99,7 +106,7 @@ status, pay = call('POST', '/api/employer/jobs/%d/payment' % b['id'], em)
 if status == 503:
     expect('chưa có khóa payOS: báo rõ PAYMENT_NOT_CONFIGURED', pay.get('code') == 'PAYMENT_NOT_CONFIGURED', pay)
 else:
-    expect('tạo mã thanh toán', status == 200 and pay.get('qrCode') and pay['amount'] == 15000 and pay['status'] == 'pending',
+    expect('tạo mã thanh toán', status == 200 and pay.get('qrCode') and pay['amount'] == 1500 * DAYS and pay['status'] == 'pending',
            (status, str(pay)[:70]))
     if status == 200:
         again = t('bấm lại thì dùng mã cũ', 'POST', '/api/employer/jobs/%d/payment' % b['id'], em)

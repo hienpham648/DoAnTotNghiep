@@ -1,12 +1,25 @@
-import { Stack, usePathname, useRootNavigationState, useRouter } from 'expo-router'
+import { Stack, usePathname, useRootNavigationState, useRouter, type ErrorBoundaryProps } from 'expo-router'
 import { useEffect } from 'react'
 import { NavigationBar } from 'expo-navigation-bar'
 import { StatusBar } from 'expo-status-bar'
-import { View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppHeader from '../components/AppHeader'
 import { colors } from '../lib/theme'
 import { useAuth } from '../lib/useAuth'
+
+/** Màn hình bị lỗi khi hiển thị: lời báo dễ hiểu kèm nút thử lại, thay cho màn hình chữ lỗi mặc định của thư viện. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32, backgroundColor: colors.background }}>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>Màn hình đang gặp trục trặc</Text>
+      <Text style={{ color: colors.textMuted, textAlign: 'center' }}>Bạn thử lại giúp mình nhé.</Text>
+      <Pressable onPress={() => void retry()} style={{ backgroundColor: colors.brand600, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}>
+        <Text style={{ color: '#fff', fontWeight: '700' }}>Thử lại</Text>
+      </Pressable>
+    </View>
+  )
+}
 
 export default function RootLayout() {
   const { user } = useAuth()

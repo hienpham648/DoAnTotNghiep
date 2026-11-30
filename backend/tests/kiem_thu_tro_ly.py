@@ -83,7 +83,7 @@ expect('số câu còn lại trong ngày giảm đi', after['remaining'] < s['re
 print('== Nhà tuyển dụng')
 t('bắt đầu cuộc trò chuyện mới', 'DELETE', '/api/assistant/conversation', em, expect=204)
 reply = ask(em, 'Phí đăng một tin tuyển gấp là bao nhiêu?')
-expect('nói đúng phí tin tuyển gấp (20.000 đ)', '20.000' in reply or '20,000' in reply or '20 000' in reply, reply)
+expect('nói đúng phí tin tuyển gấp (2.000 đ mỗi ngày)', '2.000' in reply or '2,000' in reply or '2 000' in reply, reply)
 reply = ask(em, 'Hồ sơ cá nhân của tôi có những gì?')
 expect('nhà tuyển dụng không xem được hồ sơ sinh viên qua trợ lý', len(reply) > 0, reply)
 

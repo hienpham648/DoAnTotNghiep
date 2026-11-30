@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { chatApi, dossierShareApi } from '../lib/api'
+import { chatApi, dossierShareApi, errorMessage } from '../lib/api'
 import { downloadAndShare } from '../lib/files'
 import { formatDate } from '../lib/format'
 import { colors, radius } from '../lib/theme'
@@ -20,7 +20,7 @@ const PART_LABEL: Record<DossierSharePart, string> = {
 const PARTS = Object.keys(PART_LABEL) as DossierSharePart[]
 
 const names = (parts: DossierSharePart[]) => parts.map(p => PART_LABEL[p]).join(', ')
-const msg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+const msg = (e: unknown) => (errorMessage(e))
 
 function dateTime(iso: string) {
   return new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })

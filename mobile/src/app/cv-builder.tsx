@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { Button, Center, Chip, ErrorBox, Field, Loading, LoginPrompt, Notice, Section } from '../components/ui'
 import { WebView } from '../components/Web'
-import { studentApi } from '../lib/api'
+import { studentApi, errorMessage } from '../lib/api'
 import { postAndShare } from '../lib/files'
 import { formatDate } from '../lib/format'
 import { colors, radius } from '../lib/theme'
@@ -100,7 +100,7 @@ function Builder() {
         setInfo('Đã đặt làm CV của bạn. Từ giờ ứng tuyển sẽ gửi kèm CV này.')
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy('')
     }

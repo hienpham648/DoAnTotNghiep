@@ -15,7 +15,12 @@ import os
 import sys
 import time
 
+from datetime import date, timedelta
+
 from kiem_thu_doc import call, check, token
+
+# Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
+HAN_NOP = (date.today() + timedelta(days=5)).isoformat()
 
 LOG = os.environ.get('VIECSV_LOG') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'notification.log')
 fails = 0
@@ -74,7 +79,7 @@ try:
         'title': TITLE, 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
         'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
         'employmentType': 'part_time', 'tier': 'standard', 'cvRequired': False, 'shifts': ['morning'], 'slots': 1,
-        'deadline': '2030-01-01', 'description': 'Phục vụ bàn, order và dọn dẹp quán vào thứ Bảy, Chủ nhật.', 'requirements': '', 'benefits': ''}, expect=201)
+        'deadline': HAN_NOP, 'description': 'Phục vụ bàn, order và dọn dẹp quán vào thứ Bảy, Chủ nhật.', 'requirements': '', 'benefits': ''}, expect=201)
     r = t('quản trị viên duyệt (nhà tuyển dụng có thông báo "tin được duyệt")', 'POST', '/api/admin/jobs/%d/approve' % job['id'], ad)
     if r['status'] != 'approved':
         sys.exit('Tài khoản %d hết lượt miễn phí nên tin thử đang chờ thanh toán; không thử tiếp được.' % employer)

@@ -13,7 +13,12 @@ import subprocess
 import sys
 import time
 
+from datetime import date, timedelta
+
 from kiem_thu_doc import call, check, token
+
+# Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
+HAN_NOP = (date.today() + timedelta(days=5)).isoformat()
 
 PSQL = r'Z:\AppLaptop\PostgreSQL\bin\psql.exe'
 fails = 0
@@ -87,7 +92,7 @@ try:
         'title': 'Tin thu trang thai ho so', 'categoryId': category, 'city': 'Hà Nội', 'address': 'Số 1 đường thử',
         'latitude': None, 'longitude': None, 'salaryMin': 20000, 'salaryMax': 25000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
         'employmentType': 'part_time', 'tier': 'standard', 'cvRequired': False, 'shifts': ['morning'], 'slots': 1,
-        'deadline': '2030-01-01', 'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}, expect=201)
+        'deadline': HAN_NOP, 'description': 'Tin thử, sẽ bị xóa.', 'requirements': '', 'benefits': ''}, expect=201)
     job_id = job['id']
     approved = t('duyệt tin', 'POST', '/api/admin/jobs/%d/approve' % job_id, ad)
     if approved['status'] != 'approved':

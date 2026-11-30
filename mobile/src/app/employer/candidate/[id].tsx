@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Avatar from '../../../components/Avatar'
 import { InfoLine, KindBadge } from '../../../components/Candidate'
 import { Badge, Button, ErrorBox, Loading, Notice, SelectField, Section } from '../../../components/ui'
-import { ApiError, employerApi } from '../../../lib/api'
+import { ApiError, employerApi, errorMessage } from '../../../lib/api'
 import { downloadAndShare } from '../../../lib/files'
 import { formatDate, isDeletedEmail } from '../../../lib/format'
 import { educationLine, SHIFT_LABEL } from '../../../lib/labels'
@@ -14,7 +14,7 @@ import { useApi } from '../../../lib/useApi'
 import { EmployerOnly } from '../../../employer/Guard'
 import { openJobs, ViewQuota } from '../../../employer/Candidates'
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+const msg = (e: unknown) => (errorMessage(e))
 
 /** Hồ sơ chi tiết của một ứng viên (mở là tính vào giới hạn xem mỗi ngày, trừ khi đang có gói mở khóa 24 giờ). */
 export default function CandidateScreen() {

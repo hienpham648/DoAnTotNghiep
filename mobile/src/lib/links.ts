@@ -38,6 +38,7 @@ export function appPathFor(link: string | null | undefined): string | null {
   if (/reviews/.test(link)) return '/reviews'
   if (/viewers|invites/.test(link)) return '/viewers'
   if (/student\/profile/.test(link)) return '/profile'
+  if (/cv-builder/.test(link)) return '/cv-builder'
   if (/recommended/.test(link)) return '/near'
   // Trang chính của vai trò, hoặc gốc của web
   if (link === '/' || /^\/student\/?$/.test(link)) return '/'

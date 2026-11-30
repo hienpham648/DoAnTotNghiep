@@ -8,7 +8,7 @@ import { avatarApi, pickAvatar } from '../../lib/avatar'
 import { useApi } from '../../lib/useApi'
 import { useUnreadCounts } from '../../lib/unread'
 import { LoginPrompt, MenuRow } from '../../components/ui'
-import { notificationApi } from '../../lib/api'
+import { notificationApi, errorMessage } from '../../lib/api'
 import { authApi } from '../../lib/api'
 import { colors } from '../../lib/theme'
 import { useAuth } from '../../lib/useAuth'
@@ -84,7 +84,7 @@ function EditableAvatar({ id, role }: { id: number; role: 'student' | 'employer'
     try {
       state.setData(await action())
     } catch (e) {
-      Alert.alert('Không đổi được ảnh', e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      Alert.alert('Không đổi được ảnh', errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -95,7 +95,7 @@ function EditableAvatar({ id, role }: { id: number; role: 'student' | 'employer'
       const f = await pickAvatar(source)
       if (f) await run(() => avatarApi.upload(id, f))
     } catch (e) {
-      Alert.alert('Không đổi được ảnh', e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      Alert.alert('Không đổi được ảnh', errorMessage(e))
     }
   }
 

@@ -6,7 +6,7 @@ import { usePicker, type Picked } from '../../components/PickerSheet'
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Badge, Button, ErrorBox, Field, ModalSafe, NavBarSpacer, Notice } from '../../components/ui'
-import { API_BASE, chatApi, publicApi, studentApi } from '../../lib/api'
+import { API_BASE, chatApi, publicApi, studentApi, errorMessage } from '../../lib/api'
 import { deadlineText, formatDate, formatSalary, formatWeekly } from '../../lib/format'
 import { applicationLabel, EMPLOYMENT_TYPE_LABEL, SHIFT_LABEL, TIER_LABEL } from '../../lib/labels'
 import { missingProfileFields } from '../../lib/profile'
@@ -86,7 +86,7 @@ export default function JobDetailScreen() {
     try {
       setData(await publicApi.job(id))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -112,7 +112,7 @@ export default function JobDetailScreen() {
       const c = await chatApi.open(existing!.id)
       router.push(`/chat/${c.id}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     }
   }
 
@@ -247,7 +247,7 @@ function ReportJob({ jobId }: { jobId: number }) {
       state.setData(() => ({ reported: true }))
       setOpen(false)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -270,7 +270,7 @@ function ReportJob({ jobId }: { jobId: number }) {
               {images.map((f, i) => <Text key={i} style={{ color: colors.brand700, fontSize: 13 }} onPress={() => setImages(list => list.filter((_, j) => j !== i))}>{f.name}  ✕</Text>)}
               {images.length < 3 && (
                 <Button label="Thêm ảnh minh chứng (không bắt buộc)" icon="camera-outline" variant="outline"
-                  onPress={() => void pick(false).then(f => { if (f) setImages(list => [...list, f]) }).catch(e => setError(e instanceof Error ? e.message : 'Không chọn được ảnh.'))} />
+                  onPress={() => void pick(false).then(f => { if (f) setImages(list => [...list, f]) }).catch(e => setError(errorMessage(e, 'Không chọn được ảnh.')))} />
               )}
               {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -310,7 +310,7 @@ function ApplyModal({ title, company, jobId, cvRequired, cvFileName, needsCv, on
       await studentApi.apply(jobId, message.trim() || undefined)
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }

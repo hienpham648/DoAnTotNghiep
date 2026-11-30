@@ -13,14 +13,23 @@ export interface ApiError {
   code?: string
 }
 
-// Lấy thông báo lỗi tiếng Việt backend trả về ({ "message": "...", "code": "..." })
-export function errorMessage(err: unknown): string {
+const GENERIC_ERROR = 'Có lỗi xảy ra, vui lòng thử lại.'
+
+// Thông báo do web hoặc hệ thống viết cho người dùng đều có dấu tiếng Việt. Chữ không có dấu là lỗi gốc của
+// trình duyệt hay thư viện ("Failed to fetch", "Request failed with status code 500"), không đưa lên màn hình.
+const isForUser = (text: unknown): text is string => typeof text === 'string' && /[À-ỹ]/.test(text)
+
+/** Câu báo lỗi để hiện cho người dùng, lấy từ { "message": "...", "code": "..." } hệ thống trả về. */
+export function errorMessage(err: unknown, fallback = GENERIC_ERROR): string {
   if (axios.isAxiosError(err)) {
     const message = (err.response?.data as ApiError | undefined)?.message
-    if (message) return message
-    if (!err.response) return 'Không kết nối được máy chủ. Kiểm tra backend đã chạy chưa.'
+    if (isForUser(message)) return message
+    if (!err.response) return 'Không kết nối được hệ thống. Vui lòng thử lại sau ít phút.'
+    if (err.response.status === 429) return 'Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.'
+    if ([502, 503, 504].includes(err.response.status)) return 'Hệ thống đang bận, vui lòng thử lại sau ít phút.'
+    return fallback
   }
-  return 'Có lỗi xảy ra, vui lòng thử lại.'
+  return err instanceof Error && isForUser(err.message) ? err.message : fallback
 }
 
 export function errorCode(err: unknown): string | undefined {

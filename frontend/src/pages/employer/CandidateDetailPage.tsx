@@ -147,7 +147,7 @@ export default function CandidateDetailPage() {
                 type="button"
                 className="btn btn-outline btn-sm"
                 title={c.cvFileName}
-                onClick={() => { setCvError(''); void openPdf(() => employerApi.candidateCvBlob(c.studentId)).catch(e => setCvError((e as Error).message)) }}
+                onClick={() => { setCvError(''); void openPdf(() => employerApi.candidateCvBlob(c.studentId)).catch(e => setCvError(errorMessage(e))) }}
               >
                 <FileText className="h-4 w-4 text-red-500" />Xem CV
               </button>

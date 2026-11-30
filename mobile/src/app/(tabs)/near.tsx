@@ -6,7 +6,7 @@ import JobCard from '../../components/JobCard'
 import ServiceRating from '../../components/ServiceRating'
 import MapWebView from '../../components/MapWebView'
 import { Badge, Button, Center, Chip, ErrorBox, Loading, LoginPrompt, Notice } from '../../components/ui'
-import { studentApi } from '../../lib/api'
+import { studentApi, errorMessage } from '../../lib/api'
 import { formatDistance } from '../../lib/format'
 import { getCurrentPosition, hasLocationPermission, roundCoord, type LatLng } from '../../lib/geo'
 import { SHIFT_LABEL, SHIFTS } from '../../lib/labels'
@@ -73,7 +73,7 @@ function Near() {
       setPicking(false)
       setFocus(null)
     } catch (e) {
-      setLocError(e instanceof Error ? e.message : 'Không lấy được vị trí.')
+      setLocError(errorMessage(e, 'Không lấy được vị trí.'))
     } finally {
       setLocating(false)
     }

@@ -6,7 +6,7 @@ import MapWebView from '../../components/MapWebView'
 import { usePicker, type Picked } from '../../components/PickerSheet'
 import { Button, Chip, ErrorBox, Field, Loading, Notice, SelectField, Section } from '../../components/ui'
 import { EmployerOnly } from '../../employer/Guard'
-import { employerApi, publicApi } from '../../lib/api'
+import { employerApi, publicApi, errorMessage } from '../../lib/api'
 import { daysLeft, estimateWeekly, formatBytes, formatMoney, formatWeekly, isoToVn, vnToIso } from '../../lib/format'
 import { findAddress, getCurrentPosition, roundCoord, type LatLng, type Place } from '../../lib/geo'
 import { JOB_STATUS, JOB_TIER, SHIFT_LABEL, SHIFTS } from '../../lib/labels'
@@ -14,7 +14,7 @@ import { colors, radius } from '../../lib/theme'
 import type { EmploymentType, FeeRules, JobEdit, JobTier, Pricing, SalaryUnit, Shift } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+const msg = (e: unknown) => (errorMessage(e))
 
 /** Ngày mai theo giờ máy (hạn nộp phải sau hôm nay). */
 function tomorrow() {

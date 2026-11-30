@@ -122,9 +122,15 @@ try:
 
     print('== Ai xem được ảnh')
     for label, tok, want in [('nhà tuyển dụng viết', em, 200), ('sinh viên bị đánh giá', st, 200), ('quản trị viên', ad, 200),
-                             ('nhà tuyển dụng khác', em2, 200), ('sinh viên khác', st2, 404), ('khách', None, 401)]:
+                             ('nhà tuyển dụng khác, chưa công bố', em2, 404), ('sinh viên khác', st2, 404), ('khách', None, 404)]:
         s, ctype, data = image(tok, review_id, 0)
         expect('%s: %d' % (label, want), s == want, (s, ctype))
+    # Hết hạn đánh giá thì đánh giá được công bố: mọi nhà tuyển dụng xem được ảnh kèm đánh giá về sinh viên
+    sql("update review.works set employer_done_at = now() - interval '15 days', student_done_at = now() - interval '15 days' where id = %d" % work_id)
+    for label, tok, want in [('đã công bố: nhà tuyển dụng khác', em2, 200), ('đã công bố: sinh viên khác', st2, 404), ('đã công bố: khách', None, 404)]:
+        s, ctype, data = image(tok, review_id, 0)
+        expect('%s: %d' % (label, want), s == want, (s, ctype))
+    sql('update review.works set employer_done_at = now(), student_done_at = now() where id = %d' % work_id)
     s, ctype, data = image(em, review_id, 1)
     expect('ảnh thứ hai đúng nội dung đã gửi', s == 200 and data == green, (s, len(data)))
     s, _, _ = image(em, review_id, 2)

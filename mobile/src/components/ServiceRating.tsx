@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { ratingApi, type AccountRole } from '../lib/api'
+import { ratingApi, type AccountRole, errorMessage } from '../lib/api'
 import { colors } from '../lib/theme'
 import type { ServiceKey } from '../lib/types'
 import { useApi } from '../lib/useApi'
@@ -54,7 +54,7 @@ export default function ServiceRating({ service, title = 'Bạn thấy dịch v�
       await ratingApi.submit({ service, refKey: refKey ?? null, rating, comment: comment.trim() || null }, role)
       setSent(rating)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
       setBusy(false)
     }
   }

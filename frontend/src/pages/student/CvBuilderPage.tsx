@@ -184,7 +184,7 @@ export default function CvBuilderPage() {
         setInfo('Đã đặt làm CV của bạn. Từ giờ ứng tuyển sẽ gửi kèm CV này.')
       }
     } catch (err) {
-      setError(err instanceof Error && !('isAxiosError' in err) ? err.message : errorMessage(err))
+      setError(errorMessage(err))
     } finally {
       setBusy('')
     }

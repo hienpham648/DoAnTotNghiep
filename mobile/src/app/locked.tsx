@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ui'
-import { authApi, supportApi } from '../lib/api'
+import { authApi, supportApi, errorMessage } from '../lib/api'
 import { session } from '../lib/session'
 import { formatTime } from '../lib/format'
 import { colors } from '../lib/theme'
@@ -61,7 +61,7 @@ export default function LockedScreen() {
       append([await supportApi.send(content)])
       setText('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setSending(false)
     }

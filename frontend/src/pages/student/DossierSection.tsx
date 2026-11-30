@@ -90,7 +90,7 @@ function DocRow({ doc, onDelete, busy }: { doc: DossierDoc; onDelete: (id: numbe
         {pdf && (
           <button type="button" className="btn btn-outline btn-sm" onClick={() => {
             setError('')
-            openPdf(() => studentApi.dossierFile(doc.id)).catch(e => setError((e as Error).message))
+            openPdf(() => studentApi.dossierFile(doc.id)).catch(e => setError(errorMessage(e)))
           }}>
             <Eye className="h-4 w-4" />Xem
           </button>

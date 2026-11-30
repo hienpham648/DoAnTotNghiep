@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { Button, Notice } from '../components/ui'
 import { colors, radius } from '../lib/theme'
 import { useAuth } from '../lib/useAuth'
+import { errorMessage } from '../lib/api'
 
 /** Đăng nhập. Ứng dụng dành cho sinh viên và nhà tuyển dụng, quản trị viên dùng trang web. */
 export default function LoginScreen() {
@@ -31,7 +32,7 @@ export default function LoginScreen() {
       }
       router.back()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

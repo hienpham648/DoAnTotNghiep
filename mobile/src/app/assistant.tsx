@@ -3,9 +3,10 @@ import { Stack } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import AssistantText from '../components/AssistantText'
 import ServiceRating from '../components/ServiceRating'
 import { Center, LoginPrompt } from '../components/ui'
-import { assistantApi } from '../lib/api'
+import { assistantApi, errorMessage } from '../lib/api'
 import { colors } from '../lib/theme'
 import { useAuth } from '../lib/useAuth'
 
@@ -52,7 +53,7 @@ function Chat({ employer }: { employer: boolean }) {
       setRemaining(r.remaining)
       setMessages(m => [...m, { id: nextId.current++, from: 'assistant', text: r.reply }])
     } catch (e) {
-      setMessages(m => [...m, { id: nextId.current++, from: 'assistant', text: e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.', failed: true }])
+      setMessages(m => [...m, { id: nextId.current++, from: 'assistant', text: errorMessage(e), failed: true }])
     } finally {
       setBusy(false)
     }
@@ -94,7 +95,9 @@ function Chat({ employer }: { employer: boolean }) {
         ListFooterComponent={busy ? <View style={[styles.bubble, styles.theirs, { flexDirection: 'row', gap: 8 }]}><ActivityIndicator color={colors.brand600} /><Text style={styles.text}>Đang trả lời…</Text></View> : undefined}
         renderItem={({ item }) => (
           <View style={[styles.bubble, item.from === 'user' ? styles.mine : styles.theirs]}>
-            <Text style={[styles.text, item.from === 'user' && { color: '#fff' }, item.failed && { color: colors.danger }]}>{item.text}</Text>
+            {item.from === 'assistant' && !item.failed
+              ? <AssistantText text={item.text} style={styles.text} />
+              : <Text style={[styles.text, item.from === 'user' && { color: '#fff' }, item.failed && { color: colors.danger }]}>{item.text}</Text>}
           </View>
         )}
       />

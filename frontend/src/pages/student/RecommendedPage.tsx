@@ -126,7 +126,7 @@ export default function RecommendedPage() {
       setNear(p)
       setPicking(false)
     } catch (e) {
-      setLocError((e as Error).message)
+      setLocError(errorMessage(e))
     } finally {
       setLocating(false)
     }

@@ -14,7 +14,12 @@ import subprocess
 import sys
 import time
 
+from datetime import date, timedelta
+
 from kiem_thu_doc import call, check, token
+
+# Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
+HAN_NOP = (date.today() + timedelta(days=5)).isoformat()
 
 PSQL = r'Z:\AppLaptop\PostgreSQL\bin\psql.exe'
 fails = 0
@@ -85,7 +90,7 @@ try:
         'title': 'Tin thu goi y %s' % skill, 'categoryId': category[0]['id'], 'city': city, 'address': 'Số 1 đường thử',
         'latitude': None, 'longitude': None, 'salaryMin': 25000, 'salaryMax': 30000, 'salaryUnit': 'hour', 'hoursPerShift': 4, 'daysMin': 3, 'daysMax': 5,
         'employmentType': 'part_time', 'tier': 'standard', 'cvRequired': False, 'shifts': ['evening'], 'slots': 1,
-        'deadline': '2030-01-01', 'description': 'Tin thử, sẽ bị xóa. Cần kỹ năng %s.' % skill, 'requirements': '',
+        'deadline': HAN_NOP, 'description': 'Tin thử, sẽ bị xóa. Cần kỹ năng %s.' % skill, 'requirements': '',
         'benefits': ''}, expect=201)
     job_id = job['id']
     approved = t('duyệt tin', 'POST', '/api/admin/jobs/%d/approve' % job_id, ad)
@@ -97,7 +102,8 @@ try:
     if mine:
         m = mine[0]
         expect('đủ 3 tiêu chí: 100%', m['score'] == 100, m)
-        expect('lý do có kỹ năng và ca tối (tối đa 3 lý do)', any('kỹ năng' in x for x in m['reasons'])
+        # Sinh viên có ngành học thì lý do ghi theo ngành, không có thì ghi theo kỹ năng
+        expect('lý do có ngành học hoặc kỹ năng, và ca tối (tối đa 3 lý do)', any('kỹ năng' in x or 'ngành học' in x for x in m['reasons'])
                and any('ca tối' in x for x in m['reasons']) and len(m['reasons']) <= 3, m['reasons'])
     expect('không còn báo thiếu ca', 'shifts' not in r['missing'], r['missing'])
     expect('điểm giảm dần', all(a['score'] >= b['score'] for a, b in zip(r['items'], r['items'][1:])), [x['score'] for x in r['items']])

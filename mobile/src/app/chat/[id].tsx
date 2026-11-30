@@ -5,7 +5,7 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import DossierSharePanel from '../../components/DossierShare'
 import { ErrorBox, Loading } from '../../components/ui'
-import { chatApi } from '../../lib/api'
+import { chatApi, errorMessage } from '../../lib/api'
 import { formatTime } from '../../lib/format'
 import { colors } from '../../lib/theme'
 import { refreshUnread } from '../../lib/unread'
@@ -49,7 +49,7 @@ export default function ChatScreen() {
         setConv(c)
         append(list)
       })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.') })
+      .catch(e => { if (alive) setError(errorMessage(e)) })
       .finally(() => { if (alive) setLoading(false) })
     const t = setInterval(() => {
       chatApi.messages(id, lastId.current).then(list => { if (alive) append(list) }).catch(() => undefined)
@@ -69,7 +69,7 @@ export default function ChatScreen() {
       append([await chatApi.send(id, content)])
       setText('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi xảy ra, vui lòng thử lại.')
+      setError(errorMessage(e))
     } finally {
       setSending(false)
     }

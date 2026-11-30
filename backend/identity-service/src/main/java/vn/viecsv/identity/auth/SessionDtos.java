@@ -21,7 +21,7 @@ public final class SessionDtos {
     }
 
     public record RefreshRequest(
-            @NotBlank(message = "Thiếu refresh token.")
+            @NotBlank(message = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
             String refreshToken) {
     }
 
