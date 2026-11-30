@@ -16,3 +16,7 @@ __pycache__/
 .env
 deploy/uploads/
 deploy/backups/
+
+# File cài app Android: máy chủ tự tải về (deploy/tai_app.sh), không đưa vào kho mã
+deploy/tai-app/*
+!deploy/tai-app/.gitkeep

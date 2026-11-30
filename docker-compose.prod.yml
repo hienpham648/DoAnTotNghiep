@@ -177,6 +177,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/tai-app:/srv/tai-app:ro
       - caddy-data:/data
       - caddy-config:/config
 

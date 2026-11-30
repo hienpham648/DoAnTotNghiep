@@ -45,6 +45,7 @@ const JobFormPage = lazy(() => import('./pages/employer/JobFormPage'))
 const CompanyPage = lazy(() => import('./pages/public/CompanyPage'))
 const GuidePage = lazy(() => import('./pages/public/GuidePage'))
 const LegalPage = lazy(() => import('./pages/public/LegalPage'))
+const DownloadAppPage = lazy(() => import('./pages/public/DownloadAppPage'))
 const JobDetailPage = lazy(() => import('./pages/public/JobDetailPage'))
 const JobListPage = lazy(() => import('./pages/public/JobListPage'))
 const NearPage = lazy(() => import('./pages/public/NearPage'))
@@ -139,6 +140,7 @@ export default function App() {
         <Route path="guide/employer" element={<GuidePage audience="employer" />} />
         <Route path="dieu-khoan-su-dung" element={<LegalPage doc="terms" />} />
         <Route path="chinh-sach-bao-mat" element={<LegalPage doc="privacy" />} />
+        <Route path="tai-app" element={<DownloadAppPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
 

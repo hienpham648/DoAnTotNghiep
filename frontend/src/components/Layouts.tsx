@@ -5,14 +5,15 @@ import { useAuth } from '../context/AuthContext'
 import { useUnread } from '../lib/chat'
 import { session } from '../lib/session'
 import type { Role } from '../types'
+import { FooterAppDownload } from './AppDownload'
 import Header from './Header'
 import { Loading } from './ui'
 
 function Footer() {
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500">
-        <span>© 2026 ViệcSV · Đồ án tốt nghiệp</span>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-500">
+        <FooterAppDownload />
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link to="/dieu-khoan-su-dung" className="hover:text-slate-700 hover:underline">Điều khoản sử dụng</Link>
           <Link to="/chinh-sach-bao-mat" className="hover:text-slate-700 hover:underline">Chính sách bảo mật</Link>

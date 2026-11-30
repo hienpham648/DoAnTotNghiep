@@ -1,8 +1,9 @@
-import { BriefcaseBusiness, Building2, ChevronDown, GraduationCap, Home, LogOut, Menu, MessageCircle, Search, Users, X } from 'lucide-react'
+import { BriefcaseBusiness, Building2, ChevronDown, GraduationCap, Home, LogOut, Menu, MessageCircle, Search, Smartphone, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import { useAuth } from '../context/AuthContext'
+import { APP_PAGE, device } from '../lib/appDownload'
 import { useMessagesPath, useUnreadMessages } from '../lib/chat'
 import { ACCOUNT_HOME, ROLE_LABEL } from '../lib/labels'
 import { session } from '../lib/session'
@@ -190,6 +191,9 @@ function MobileMenu() {
           <div className={groupCls}>Hướng dẫn</div>
           <NavLink to="/guide/student" className={itemCls}><GraduationCap className="h-5 w-5 shrink-0 text-brand-600" />Dành cho sinh viên</NavLink>
           <NavLink to="/guide/employer" className={itemCls}><Building2 className="h-5 w-5 shrink-0 text-brand-600" />Dành cho nhà tuyển dụng</NavLink>
+          {device() === 'android' && (
+            <NavLink to={APP_PAGE} className={itemCls}><Smartphone className="h-5 w-5 shrink-0 text-brand-600" />Tải app</NavLink>
+          )}
           {!user && (
             <div className="mt-4 flex gap-2">
               <Link to="/login" className="btn btn-outline flex-1">Đăng nhập</Link>

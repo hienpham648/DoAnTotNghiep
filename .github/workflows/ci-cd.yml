@@ -116,4 +116,4 @@ jobs:
           USER_NAME: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
         run: |
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" \
-            'cd ~/viecsv && docker compose -f docker-compose.prod.yml --env-file .env up -d --build --remove-orphans && docker image prune -f >/dev/null && docker compose -f docker-compose.prod.yml ps'
+            'cd ~/viecsv && docker compose -f docker-compose.prod.yml --env-file .env up -d --build --remove-orphans && (bash deploy/tai_app.sh || echo "::warning::Chưa tải được file app") && docker image prune -f >/dev/null && docker compose -f docker-compose.prod.yml ps'

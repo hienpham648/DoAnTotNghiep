@@ -21,6 +21,15 @@
 		reverse_proxy api-gateway:8080
 	}
 
+	# File cài app Android cho trang /tai-app của web (máy chủ tự tải về bằng deploy/tai_app.sh)
+	handle /tai-app/ViecSV.apk {
+		root * /srv
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition "attachment; filename=ViecSV.apk"
+		header Cache-Control no-cache
+		file_server
+	}
+
 	# Địa chỉ khác (ví dụ ai đó gõ thẳng tên miền API vào trình duyệt)
 	handle {
 		respond "ViecSV API" 200
