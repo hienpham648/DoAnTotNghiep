@@ -1,11 +1,16 @@
 package vn.viecsv.gateway;
 
+import io.github.resilience4j.bulkhead.BulkheadConfig;
+import io.github.resilience4j.bulkhead.BulkheadFullException;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import java.net.InetSocketAddress;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.circuitbreaker.resilience4j.ReactiveResilience4JCircuitBreakerFactory;
+import org.springframework.cloud.circuitbreaker.resilience4j.ReactiveResilience4jBulkheadProvider;
 import org.springframework.cloud.circuitbreaker.resilience4j.Resilience4JConfigBuilder;
+import org.springframework.cloud.circuitbreaker.resilience4j.Resilience4jBulkheadConfigurationBuilder;
 import org.springframework.cloud.client.circuitbreaker.Customizer;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.cloud.gateway.support.NotFoundException;
@@ -63,9 +68,26 @@ public class ResilienceConfig {
                         .failureRateThreshold(50)
                         .waitDurationInOpenState(Duration.ofSeconds(10))
                         .permittedNumberOfCallsInHalfOpenState(3)
-                        .ignoreExceptions(NotFoundException.class)
+                        // Hết chỗ (quá số lời gọi đồng thời) không phải là dịch vụ bị lỗi, không được làm mở mạch
+                        .ignoreExceptions(NotFoundException.class, BulkheadFullException.class)
                         .build())
                 .timeLimiterConfig(TimeLimiterConfig.custom().timeoutDuration(Duration.ofSeconds(15)).build())
+                .build());
+    }
+
+    /**
+     * Số lời gọi đang xử lý dở cùng lúc cho mỗi dịch vụ. Vượt quá thì yêu cầu đó nhận ngay "hệ thống đang bận".
+     * Mặc định của thư viện là 25, quá thấp: khoảng 200 người dùng đồng thời đã bị từ chối nhiều.
+     * Để 200, bằng số luồng xử lý mặc định của Tomcat ở mỗi dịch vụ.
+     */
+    @Bean
+    public Customizer<ReactiveResilience4jBulkheadProvider> bulkheadDefaults(
+            @Value("${app.gateway.max-concurrent-calls:200}") int maxConcurrentCalls) {
+        return provider -> provider.configureDefault(id -> new Resilience4jBulkheadConfigurationBuilder()
+                .bulkheadConfig(BulkheadConfig.custom()
+                        .maxConcurrentCalls(maxConcurrentCalls)
+                        .maxWaitDuration(Duration.ZERO)
+                        .build())
                 .build());
     }
 }

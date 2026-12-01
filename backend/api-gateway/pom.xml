@@ -33,6 +33,11 @@
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-circuitbreaker-reactor-resilience4j</artifactId>
 		</dependency>
+		<!-- Bộ giới hạn số lời gọi đồng thời, cần khi biên dịch để cấu hình trong ResilienceConfig -->
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-bulkhead</artifactId>
+		</dependency>
 		<!-- Redis: đếm số yêu cầu để giới hạn tần suất -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

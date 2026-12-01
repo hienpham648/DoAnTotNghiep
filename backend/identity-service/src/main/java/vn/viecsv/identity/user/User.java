@@ -9,11 +9,18 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/*
+ * @DynamicUpdate: chỉ ghi những cột thật sự thay đổi. Nếu ghi lại cả email và role (nằm trong chỉ mục duy nhất)
+ * thì PostgreSQL xin khóa mạnh nhất trên dòng, xung đột với khóa của lệnh thêm refresh_tokens trong cùng giao dịch,
+ * nên nhiều lần đăng nhập cùng lúc vào một tài khoản bị deadlock.
+ */
 @Entity
 @Table(name = "users")
+@DynamicUpdate
 public class User {
 
     @Id
