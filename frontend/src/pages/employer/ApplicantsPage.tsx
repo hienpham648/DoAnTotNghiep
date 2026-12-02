@@ -230,7 +230,7 @@ function matches(a: Applicant, tab: StatusTab) {
 
 export default function ApplicantsPage() {
   const { id } = useParams()
-  const data = useApi(() => employerApi.applicants(id!), [id])
+  const data = useApi(() => employerApi.applicants(id!), [id], { live: true })
   const [tab, setTab] = useState<StatusTab>('all')
   const all = data.data?.applicants ?? []
   const shown = all.filter(a => matches(a, tab))

@@ -88,7 +88,7 @@ function DailyApplications({ days, daily }: { days: number; daily: EmployerStats
 }
 
 export default function EmployerStatsPage() {
-  const stats = useApi(() => employerApi.stats(), [])
+  const stats = useApi(() => employerApi.stats(), [], { live: true })
   if (stats.loading && !stats.data) return <Loading />
   if (stats.error || !stats.data) return <ErrorBox message={stats.error} onRetry={stats.reload} />
   const { totals, days, daily, jobs } = stats.data

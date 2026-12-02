@@ -168,9 +168,9 @@ function inTab(a: MyApplication, tab: Tab) {
 }
 
 export default function ApplicationsPage() {
-  const apps = useApi(() => studentApi.applications(), [])
+  const apps = useApi(() => studentApi.applications(), [], { live: true })
   // Việc nào mình đã bấm "Đã làm xong" rồi (lấy từ trang Đánh giá)
-  const board = useApi(() => reviewApi.board('student'), [])
+  const board = useApi(() => reviewApi.board('student'), [], { live: true })
   const confirmedIds = new Set((board.data?.pending ?? []).filter(e => e.confirmed).map(e => e.id))
   const [tab, setTab] = useState<Tab>('all')
   const [withdrawing, setWithdrawing] = useState<MyApplication | null>(null)

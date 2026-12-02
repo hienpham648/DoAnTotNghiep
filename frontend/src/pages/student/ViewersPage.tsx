@@ -13,7 +13,7 @@ function viewedText(at: string) {
 
 /** Lời mời ứng tuyển nhà tuyển dụng gửi sau khi tìm thấy hồ sơ ở mục Tìm ứng viên. */
 function Invites() {
-  const list = useApi(() => studentApi.invites(), [])
+  const list = useApi(() => studentApi.invites(), [], { live: true })
   if (!list.data?.length) return null
   return (
     <section className="mb-6">
@@ -41,7 +41,7 @@ function Invites() {
 
 /** Nhà tuyển dụng nào đã xem hồ sơ của mình và xem lúc nào (giống mục "Nhà tuyển dụng xem hồ sơ" của TopCV). */
 export default function ViewersPage() {
-  const list = useApi(() => studentApi.viewers(), [])
+  const list = useApi(() => studentApi.viewers(), [], { live: true })
   const paged = usePaged(list.data)
 
   return (

@@ -170,7 +170,7 @@ function Panel({ title, count, link, children }: { title: string; count?: number
 }
 
 export default function AdminDashboard() {
-  const dash = useApi(() => adminApi.dashboard(), [])
+  const dash = useApi(() => adminApi.dashboard(), [], { live: true })
 
   if (dash.loading && !dash.data) return <Loading />
   if (dash.error || !dash.data) return <ErrorBox message={dash.error} onRetry={dash.reload} />

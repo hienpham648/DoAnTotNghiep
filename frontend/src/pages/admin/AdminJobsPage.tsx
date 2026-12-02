@@ -164,7 +164,7 @@ const TABS: JobStatus[] = ['pending', 'awaiting_payment', 'approved', 'rejected'
 
 export default function AdminJobsPage() {
   const [tab, setTab] = useState<JobStatus>('pending')
-  const list = usePagedApi((page, size) => adminApi.jobsPage(tab, page, size), [tab])
+  const list = usePagedApi((page, size) => adminApi.jobsPage(tab, page, size), [tab], undefined, true)
 
   return (
     <>

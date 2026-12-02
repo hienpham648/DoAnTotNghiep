@@ -127,7 +127,7 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: () => void }) 
  */
 export default function AdminReviewsPage() {
   const [tab, setTab] = useState<State>('pending')
-  const list = useApi<Review[]>(() => adminApi.reviews(tab), [tab])
+  const list = useApi<Review[]>(() => adminApi.reviews(tab), [tab], { live: true })
   const paged = usePaged(list.data, 10, tab)
 
   return (

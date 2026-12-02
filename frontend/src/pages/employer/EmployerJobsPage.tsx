@@ -180,7 +180,7 @@ function JobRow({ item, onPay, onClose }: { item: MyJob; onPay: () => void; onCl
 }
 
 export default function EmployerJobsPage() {
-  const jobs = useApi(() => employerApi.jobs(), [])
+  const jobs = useApi(() => employerApi.jobs(), [], { live: true })
   const location = useLocation()
   const justCreated = (location.state as { created?: boolean } | null)?.created
   const justUpdated = (location.state as { updated?: boolean } | null)?.updated

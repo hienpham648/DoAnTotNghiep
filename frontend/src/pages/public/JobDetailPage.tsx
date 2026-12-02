@@ -27,7 +27,7 @@ const applyBtn = 'btn btn-primary w-full py-3 text-base'
 
 function ApplyPanel({ job, filled }: { job: Job; filled: boolean }) {
   // Đơn đang có (chưa hủy) của sinh viên cho tin này, và tên CV trong hồ sơ
-  const mine = useApi(() => studentApi.applications(), [job.id])
+  const mine = useApi(() => studentApi.applications(), [job.id], { live: true })
   const profile = useApi(() => studentApi.profile(), [])
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')

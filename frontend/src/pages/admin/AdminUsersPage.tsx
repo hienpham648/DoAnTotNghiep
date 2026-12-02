@@ -156,7 +156,7 @@ export default function AdminUsersPage() {
     return () => clearTimeout(t)
   }, [qInput])
 
-  const users = usePagedApi((page, size) => adminApi.usersPage(role || undefined, q, status, page, size), [role, q, status])
+  const users = usePagedApi((page, size) => adminApi.usersPage(role || undefined, q, status, page, size), [role, q, status], undefined, true)
 
   return (
     <>

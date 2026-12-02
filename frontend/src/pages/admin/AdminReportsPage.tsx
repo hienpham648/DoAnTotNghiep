@@ -124,7 +124,7 @@ const TABS: ReportStatus[] = ['pending', 'resolved', 'dismissed']
 
 export default function AdminReportsPage() {
   const [tab, setTab] = useState<ReportStatus>('pending')
-  const list = useApi(() => adminApi.reports(tab), [tab])
+  const list = useApi(() => adminApi.reports(tab), [tab], { live: true })
   const groups = byJob(list.data ?? [])
   const paged = usePaged(groups, 10, tab)
 

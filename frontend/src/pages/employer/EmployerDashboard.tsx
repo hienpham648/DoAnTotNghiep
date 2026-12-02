@@ -116,9 +116,9 @@ function JobProgress({ jobs }: { jobs: EmployerStats['jobs'] }) {
 
 export default function EmployerDashboard() {
   const { user } = useAuth()
-  const dash = useApi(() => employerApi.dashboard(), [])
+  const dash = useApi(() => employerApi.dashboard(), [], { live: true })
   // Tiến độ từng tin lấy từ trang Theo dõi tuyển dụng; lỗi thì trang vẫn hiện phần còn lại
-  const stats = useApi(() => employerApi.stats(), [])
+  const stats = useApi(() => employerApi.stats(), [], { live: true })
 
   if (dash.loading) return <Loading />
   if (dash.error || !dash.data) return <ErrorBox message={dash.error} onRetry={dash.reload} />

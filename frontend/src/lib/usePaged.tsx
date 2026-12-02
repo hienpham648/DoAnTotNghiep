@@ -45,9 +45,9 @@ export function usePaged<T>(items: T[] | undefined, size = PAGE_SIZE, resetKey: 
  * @param fetcher hàm gọi API cho một trang (trang bắt đầu từ 1)
  * @param deps    bộ lọc đang chọn; đổi thì tải lại từ trang 1
  */
-export function usePagedApi<T>(fetcher: (page: number, size: number) => Promise<{ items: T[]; total: number }>, deps: unknown[], size = PAGE_SIZE) {
+export function usePagedApi<T>(fetcher: (page: number, size: number) => Promise<{ items: T[]; total: number }>, deps: unknown[], size = PAGE_SIZE, live = false) {
   const [page, setPage] = usePageFor(JSON.stringify(deps))
-  const api = useApi(() => fetcher(page, size), [...deps, page])
+  const api = useApi(() => fetcher(page, size), [...deps, page], { live })
   const total = api.data?.total ?? 0
   const totalPages = Math.ceil(total / size)
   // Trang hiện tại hết dữ liệu (vừa xử lý xong dòng cuối của trang cuối): lùi về trang cuối còn dữ liệu

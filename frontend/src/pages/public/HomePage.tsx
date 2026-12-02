@@ -58,6 +58,7 @@ function TierSection({ tier, title, cities }: { tier: JobTier; title: string; ci
   const jobs = useApi(
     () => publicApi.jobs({ tier, sort: tier === 'urgent' ? 'deadline' : 'new', city, limit: 9 }),
     [tier, city],
+    { live: true },
   )
   const name = title.toLowerCase()
   return (

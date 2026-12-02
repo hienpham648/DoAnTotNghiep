@@ -14,7 +14,7 @@ import { usePaged } from '../../lib/usePaged'
  * đã hủy hoặc hết hạn. Giao dịch còn đang chờ thì mở lại được mã QR để thanh toán tiếp.
  */
 export default function EmployerPaymentsPage() {
-  const list = useApi(() => employerApi.payments(), [])
+  const list = useApi(() => employerApi.payments(), [], { live: true })
   const paged = usePaged(list.data, 15)
   const [openId, setOpenId] = useState<number | null>(null)
   if (list.loading && !list.data) return <Loading />

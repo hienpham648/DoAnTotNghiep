@@ -49,7 +49,7 @@ export default function JobListPage() {
   const page = Math.max(1, Number(params.get('page')) || 1)
   const filters: JobQuery = { q, city, category, minHourly: min ? Number(min) : undefined, unit, employmentType: type, tier, cvRequired, shifts, sort }
 
-  const results = useApi<JobPage>(() => publicApi.jobsPage({ ...filters, page, size: PAGE_SIZE }), [params.toString()])
+  const results = useApi<JobPage>(() => publicApi.jobsPage({ ...filters, page, size: PAGE_SIZE }), [params.toString()], { live: true })
   const pageJobs = results.data?.items ?? []
   const total = results.data?.total ?? 0
   const totalPages = results.data?.totalPages ?? 0
