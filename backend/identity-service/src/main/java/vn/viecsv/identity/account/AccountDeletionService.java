@@ -27,7 +27,7 @@ import vn.viecsv.identity.user.UserStatus;
  * Xóa tài khoản (sinh viên, nhà tuyển dụng), không cần quản trị viên duyệt:
  * 1. người dùng nhập lý do và bấm gửi mã: hệ thống kiểm tra không còn việc dang dở, tài khoản không bị khóa,
  *    rồi gửi mã OTP về email;
- * 2. nhập đúng mã: tài khoản bị ẩn danh và khóa, email, số điện thoại bị chặn đăng ký lại 90 ngày; email cũ và lý do
+ * 2. nhập đúng mã: tài khoản bị ẩn danh và khóa, email, số điện thoại không còn dùng được cho tài khoản này (đăng ký lại được ngay); email cũ và lý do
  *    được lưu cho quản trị viên xem, quản trị viên được báo. Đánh giá đã viết, tin nhắn, giao dịch được giữ (không còn chỉ ra là ai).
  */
 @Service
@@ -57,7 +57,6 @@ public class AccountDeletionService {
     private final RefreshTokenRepository refreshTokens;
     private final AuthService auth;
     private final AccountBlockers blockers;
-    private final DeletedAccounts deleted;
     private final IdentityEvents events;
     private final Notifications notifications;
     private final FileStorage storage;
@@ -68,7 +67,7 @@ public class AccountDeletionService {
 
     public AccountDeletionService(DeletionRequestRepository requests, UserRepository users, StudentProfileRepository students,
                                   CompanyRepository companies, RefreshTokenRepository refreshTokens, AuthService auth,
-                                  AccountBlockers blockers, DeletedAccounts deleted, IdentityEvents events,
+                                  AccountBlockers blockers, IdentityEvents events,
                                   Notifications notifications, FileStorage storage, PasswordEncoder encoder,
                                   vn.viecsv.common.security.LockedAccounts lockedAccounts,
                                   vn.viecsv.identity.dossier.DossierService dossier) {
@@ -80,7 +79,6 @@ public class AccountDeletionService {
         this.refreshTokens = refreshTokens;
         this.auth = auth;
         this.blockers = blockers;
-        this.deleted = deleted;
         this.events = events;
         this.notifications = notifications;
         this.storage = storage;
@@ -116,9 +114,6 @@ public class AccountDeletionService {
         boolean employer = u.getRole() == UserRole.employer;
         Instant now = Instant.now();
         String name = nameOf(u);
-        String phone = employer ? companies.findById(userId).map(c -> c.getPhone()).orElse(null)
-                : students.findById(userId).map(p -> p.getPhone()).orElse(null);
-        deleted.remember(u.getEmail(), phone, now);
         // Lưu lý do để quản trị viên xem lại ở mục Tài khoản đã xóa
         DeletionRequest log = new DeletionRequest(userId, why, now);
         log.done(now);

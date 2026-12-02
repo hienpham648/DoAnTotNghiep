@@ -62,7 +62,7 @@ export default function DeleteAccountPage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Bạn không đăng nhập được nữa. Hồ sơ, CV, ảnh đại diện, số điện thoại bị xóa.</li>
             <li>Đánh giá bạn đã viết, tin nhắn và giao dịch đã thanh toán vẫn được giữ nhưng không còn ghi tên bạn.</li>
-            <li>Email và số điện thoại này không đăng ký lại được trong <b>90 ngày</b>.</li>
+            <li>Bạn có thể đăng ký lại tài khoản mới bằng email này ngay sau khi xóa.</li>
             <li>Phí đã thanh toán không được hoàn lại. Việc xóa không khôi phục được.</li>
           </ul>
         </div>

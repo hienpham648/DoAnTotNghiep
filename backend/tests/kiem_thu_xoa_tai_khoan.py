@@ -2,8 +2,8 @@
 
 Chạy: python kiem_thu_xoa_tai_khoan.py <quản trị viên> <sinh viên đang có lần làm việc> <mã lần làm việc của sinh viên đó> <nhà tuyển dụng có tin đang hiển thị>
 Script tạo một tài khoản sinh viên thử (email @viecsv.test, kích hoạt thẳng bằng psql), nhập lý do, nhận và
-nhập mã OTP (mã gán bằng psql) để xóa, rồi thử đăng ký lại. Tài khoản thử còn lại ở dạng đã xóa (ẩn danh).
-Chạy xong xóa dấu vết chặn 90 ngày của tài khoản thử và trả lần làm việc về như cũ.
+nhập mã OTP (mã gán bằng psql) để xóa, rồi thử đăng ký lại (phải được ngay). Tài khoản thử còn lại ở dạng đã xóa (ẩn danh).
+Chạy xong xóa các tài khoản đăng ký lại của lần thử và trả lần làm việc về như cũ.
 """
 import os
 import random
@@ -79,11 +79,11 @@ try:
     s, d = call('POST', '/api/admin/users/%d/unlock' % uid, ad)
     expect('quản trị viên không mở khóa được tài khoản đã xóa', s == 400, (s, d))
 
-    print('== Chặn đăng ký lại 90 ngày')
+    print('== Xóa xong đăng ký lại được ngay')
     s, d = call('POST', '/api/auth/register', None, body)
-    expect('đăng ký lại cùng email bị chặn', s == 409 and d.get('code') == 'RECENTLY_DELETED', (s, d))
+    expect('đăng ký lại cùng email được ngay', s in (200, 201), (s, d))
     s, d = call('POST', '/api/auth/register', None, dict(body, email='khac.%d@viecsv.test' % n, phone='+84' + phone[1:]))
-    expect('email khác nhưng cùng số điện thoại cũng bị chặn', s == 409 and d.get('code') == 'RECENTLY_DELETED', (s, d))
+    expect('email khác nhưng cùng số điện thoại cũng đăng ký được', s in (200, 201), (s, d))
 
     print('== Còn việc dang dở thì chưa xóa được')
     old = sql("select coalesce(employer_done_at::text, '') || '|' || coalesce(student_done_at::text, '') from review.works where id = %d" % busy_work)
@@ -101,10 +101,10 @@ try:
     s, d = call('GET', '/api/account/deletion', token(busy_employer, 'employer'))
     expect('nhà tuyển dụng còn tin đang hiển thị: có lý do chặn', s == 200 and any('tin tuyển dụng' in b for b in d['blockers']), d)
 finally:
-    sql("delete from identity.deleted_accounts where deleted_at > now() - interval '15 minutes' and email_hash = encode(sha256('%s'::bytea), 'hex')" % email)
+    sql("delete from identity.users where email = '%s' and status = 'unverified'" % email)
     sql("delete from identity.users where email = 'khac.%d@viecsv.test' and status = 'unverified'" % n)
     sql("delete from notification.notifications where created_at > now() - interval '15 minutes' and type = 'account_deleted'")
-    print('== Đã dọn dấu vết chặn đăng ký của tài khoản thử')
+    print('== Đã dọn tài khoản đăng ký lại của lần thử')
 
 print('\n%s' % ('TẤT CẢ ĐỀU ĐÚNG' if fails == 0 else '%d MỤC SAI' % fails))
 sys.exit(1 if fails else 0)

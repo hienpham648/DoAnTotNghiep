@@ -51,7 +51,6 @@ public class AuthService {
     private final OtpProperties otpProps;
     private final IdentityEvents events;
     private final DefaultAvatars defaultAvatars;
-    private final vn.viecsv.identity.account.DeletedAccounts deletedAccounts;
     private final SecureRandom random = new SecureRandom();
 
     private final LoginAttempts loginAttempts;
@@ -60,11 +59,10 @@ public class AuthService {
                        EmailOtpRepository otps, RefreshTokenRepository refreshTokens,
                        PasswordResetTokens resetTokens, PasswordEncoder encoder,
                        EmailSender emailSender, OtpProperties otpProps, IdentityEvents events,
-                       DefaultAvatars defaultAvatars, vn.viecsv.identity.account.DeletedAccounts deletedAccounts,
+                       DefaultAvatars defaultAvatars,
                        LoginAttempts loginAttempts) {
         this.loginAttempts = loginAttempts;
         this.defaultAvatars = defaultAvatars;
-        this.deletedAccounts = deletedAccounts;
         this.users = users;
         this.students = students;
         this.companies = companies;
@@ -90,8 +88,6 @@ public class AuthService {
         String phone = req.phone().trim();
         String passwordHash = encoder.encode(req.password());
 
-        // Email hoặc số điện thoại của tài khoản vừa xóa (chưa đủ 90 ngày) thì chưa cho đăng ký lại
-        deletedAccounts.checkCanRegister(email, phone);
         Optional<User> existing = users.findByEmail(email);
         User user;
         if (existing.isPresent()) {

@@ -108,7 +108,7 @@ const STUDENT: Step[] = [
       <><B>Không đóng bất kỳ khoản tiền nào</B> để được nhận việc (phí giữ chỗ, đồng phục, đặt cọc), và không giao giấy tờ gốc cho nơi tuyển dụng.</>,
       <>Ưu tiên công ty có nhãn <B>Đã xác minh</B>.</>,
       <>Thấy tin có dấu hiệu lừa đảo, bấm <B>Báo xấu</B> ở cuối trang tin, nêu lý do và gửi kèm ảnh chụp tin nhắn nếu có. Đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.</>,
-      <>Muốn <B>xóa tài khoản</B>: vào mục <B>Xóa tài khoản</B>, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm thì chưa xóa được. Email và số điện thoại đã xóa không đăng ký lại được trong 90 ngày.</>,
+      <>Muốn <B>xóa tài khoản</B>: vào mục <B>Xóa tài khoản</B>, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm thì chưa xóa được.</>,
     ],
   },
   {
@@ -222,7 +222,7 @@ const EMPLOYER: Step[] = [
     points: [
       <>Chưa có ngành nghề hoặc địa điểm bạn cần, hoặc muốn nhắn điều gì cho quản trị viên? Vào <B>Góp ý</B>. Quản trị viên duyệt thì mục mới vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.</>,
       <>Bấm hình tròn có logo ở <B>góc dưới bên phải</B> để nhờ trợ lý AI viết tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu. Hãy đọc lại nội dung AI viết trước khi đăng.</>,
-      <>Muốn <B>xóa tài khoản</B>: vào mục <B>Xóa tài khoản</B>, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được. Email và số điện thoại đã xóa không đăng ký lại được trong 90 ngày.</>,
+      <>Muốn <B>xóa tài khoản</B>: vào mục <B>Xóa tài khoản</B>, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được.</>,
     ],
     links: [{ to: '/employer/feedback', label: 'Góp ý' }],
   },

@@ -97,7 +97,7 @@ export const GUIDE_STEPS: ContentSection[] = [
       "**Không đóng bất kỳ khoản tiền nào** để được nhận việc (phí giữ chỗ, đồng phục, đặt cọc), và không giao giấy tờ gốc cho nơi tuyển dụng.",
       "Ưu tiên công ty có nhãn **Đã xác minh**.",
       "Thấy tin có dấu hiệu lừa đảo, bấm **Báo xấu** ở cuối trang chi tiết tin, nêu lý do và gửi kèm ảnh chụp tin nhắn nếu có. Đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.",
-      "Muốn **xóa tài khoản**: vào mục **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm thì chưa xóa được. Email và số điện thoại đã xóa không đăng ký lại được trong 90 ngày."
+      "Muốn **xóa tài khoản**: vào mục **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm thì chưa xóa được."
     ]
   },
   {
@@ -214,7 +214,7 @@ export const EMPLOYER_GUIDE_STEPS: ContentSection[] = [
     "body": [
       "Chưa có ngành nghề hoặc địa điểm bạn cần, hoặc muốn nhắn điều gì cho quản trị viên? Vào **Tài khoản**, **Góp ý**. Quản trị viên duyệt thì mục mới vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.",
       "Bấm biểu tượng **ngôi sao** ở góc trên bên phải (hoặc mục **Trợ lý AI** trong Tài khoản) để nhờ trợ lý AI viết tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu. Hãy đọc lại nội dung AI viết trước khi đăng.",
-      "Muốn **xóa tài khoản**: vào **Tài khoản**, **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được. Email và số điện thoại đã xóa không đăng ký lại được trong 90 ngày."
+      "Muốn **xóa tài khoản**: vào **Tài khoản**, **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được."
     ]
   }
 ]
@@ -233,7 +233,7 @@ export const TERMS: ContentSection[] = [
     "title": "Tài khoản",
     "body": [
       "Tài khoản dùng được sau khi nhập mã xác thực gửi tới email. Bạn cam kết thông tin là thật và tự giữ bí mật mật khẩu.",
-      "Bạn tự xóa tài khoản được ở mục Xóa tài khoản, xác nhận bằng mã gửi về email, khi không còn việc dang dở (đang làm việc, tin đang hiển thị, chờ duyệt, chờ thanh toán). Thông tin cá nhân bị xóa (trừ email, chỉ quản trị viên xem được), đánh giá và giao dịch được giữ nhưng không ghi tên. Không khôi phục được. Email và số điện thoại đó không đăng ký lại được trong 90 ngày."
+      "Bạn tự xóa tài khoản được ở mục Xóa tài khoản, xác nhận bằng mã gửi về email, khi không còn việc dang dở (đang làm việc, tin đang hiển thị, chờ duyệt, chờ thanh toán). Thông tin cá nhân bị xóa (trừ email, chỉ quản trị viên xem được), đánh giá và giao dịch được giữ nhưng không ghi tên. Không khôi phục được. Bạn đăng ký lại được tài khoản mới ngay sau khi xóa."
     ]
   },
   {
@@ -337,7 +337,7 @@ export const PRIVACY: ContentSection[] = [
     "title": "Lưu trữ và bảo mật",
     "body": [
       "Kết nối mã hóa HTTPS, truy cập phân quyền theo vai trò. Trình duyệt chỉ lưu phiên đăng nhập và chế độ sáng / tối, không có cookie quảng cáo.",
-      "Khi xóa tài khoản, ViệcSV giữ lại địa chỉ email để quản trị viên đối chiếu khi cần, và mã băm một chiều của email, số điện thoại để chặn đăng ký lại trong 90 ngày."
+      "Khi xóa tài khoản, ViệcSV giữ lại địa chỉ email để quản trị viên đối chiếu khi cần."
     ]
   },
   {

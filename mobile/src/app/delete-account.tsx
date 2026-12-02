@@ -64,7 +64,7 @@ function Form() {
           <Text style={styles.title}>Khi tài khoản bị xóa</Text>
           <Text style={styles.line}>• Bạn không đăng nhập được nữa. Hồ sơ, CV, giấy tờ, ảnh đại diện, số điện thoại bị xóa.</Text>
           <Text style={styles.line}>• Đánh giá bạn đã viết, tin nhắn và giao dịch đã thanh toán vẫn được giữ nhưng không còn ghi tên bạn.</Text>
-          <Text style={styles.line}>• Email và số điện thoại này không đăng ký lại được trong 90 ngày.</Text>
+          <Text style={styles.line}>• Bạn có thể đăng ký lại tài khoản mới bằng email này ngay sau khi xóa.</Text>
           <Text style={styles.line}>• Việc xóa không khôi phục được.</Text>
         </View>
 
