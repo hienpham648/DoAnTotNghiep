@@ -9,12 +9,13 @@ import { colors } from '../../lib/theme'
 import { refreshUnread } from '../../lib/unread'
 import { useApi, useReloadOnFocus } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
+import AdminReports from '../../admin/Reports'
 
 /** Danh sách cuộc trò chuyện với nhà tuyển dụng (mỗi đơn ứng tuyển một cuộc). */
 export default function MessagesScreen() {
   const { user } = useAuth()
   if (!user) return <LoginPrompt title="Hãy đăng nhập để nhắn tin" />
-  if (user.role === 'admin') return <Center><Text style={{ color: colors.textMuted }}>Quản trị viên dùng trang web.</Text></Center>
+  if (user.role === 'admin') return <AdminReports />
   return <Conversations employer={user.role === 'employer'} />
 }
 

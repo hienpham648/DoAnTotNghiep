@@ -12,6 +12,7 @@ import { useApi, useReloadOnFocus } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
 import { reloadSaved, useSaved } from '../../lib/saved'
 import EmployerCandidates from '../../employer/Candidates'
+import AdminUsers from '../../admin/Users'
 
 const REASONS = [
   'Tôi đã nhận được việc khác',
@@ -23,6 +24,7 @@ const REASONS = [
 /** Nhà tuyển dụng thấy Tìm ứng viên, sinh viên thấy việc của mình. */
 export default function MineTab() {
   const { user } = useAuth()
+  if (user?.role === 'admin') return <AdminUsers />
   return user?.role === 'employer' ? <EmployerCandidates /> : <MineScreen />
 }
 

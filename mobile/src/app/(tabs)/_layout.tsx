@@ -54,6 +54,7 @@ export default function TabsLayout() {
   const { user } = useAuth()
   const student = user?.role === 'student'
   const employer = user?.role === 'employer'
+  const admin = user?.role === 'admin'
   const signedIn = student || employer
   const counts = useUnread(signedIn)
 
@@ -65,26 +66,36 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.brand600,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        headerRight: () => <HeaderActions student={signedIn} unread={counts.notif} />,
+        headerRight: () => (admin ? null : <HeaderActions student={signedIn} unread={counts.notif} />),
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      {employer ? (
+      {admin ? (
+        <Tabs.Screen name="index" options={{ title: 'Tổng quan quản trị', tabBarLabel: 'Tổng quan', tabBarIcon: icon('speedometer-outline') }} />
+      ) : employer ? (
         <Tabs.Screen name="index" options={{ title: 'Tổng quan', tabBarLabel: 'Tổng quan', tabBarIcon: icon('grid-outline') }} />
       ) : (
         <Tabs.Screen name="index" options={{ title: 'ViệcSV', tabBarLabel: 'Việc làm', tabBarIcon: icon('briefcase-outline') }} />
       )}
-      {employer ? (
+      {admin ? (
+        <Tabs.Screen name="near" options={{ title: 'Duyệt tin tuyển dụng', tabBarLabel: 'Duyệt tin', tabBarIcon: icon('checkmark-done-outline') }} />
+      ) : employer ? (
         <Tabs.Screen name="near" options={{ title: 'Tin tuyển dụng', tabBarLabel: 'Tin của tôi', tabBarIcon: icon('briefcase-outline') }} />
       ) : (
         <Tabs.Screen name="near" options={{ title: 'Việc làm quanh bạn', tabBarLabel: 'Quanh bạn', tabBarIcon: icon('location-outline') }} />
       )}
-      {employer ? (
+      {admin ? (
+        <Tabs.Screen name="mine" options={{ title: 'Người dùng', tabBarLabel: 'Người dùng', tabBarIcon: icon('people-outline') }} />
+      ) : employer ? (
         <Tabs.Screen name="mine" options={{ title: 'Tìm ứng viên', tabBarLabel: 'Ứng viên', tabBarIcon: icon('people-outline') }} />
       ) : (
         <Tabs.Screen name="mine" options={{ title: 'Việc của tôi', tabBarLabel: 'Của tôi', tabBarIcon: icon('document-text-outline') }} />
       )}
-      <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', tabBarLabel: 'Tin nhắn', tabBarBadge: counts.chat > 0 ? counts.chat : undefined, tabBarIcon: icon('chatbubble-ellipses-outline') }} />
+      {admin ? (
+        <Tabs.Screen name="messages" options={{ title: 'Báo cáo cần xử lý', tabBarLabel: 'Báo cáo', tabBarIcon: icon('flag-outline') }} />
+      ) : (
+        <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', tabBarLabel: 'Tin nhắn', tabBarBadge: counts.chat > 0 ? counts.chat : undefined, tabBarIcon: icon('chatbubble-ellipses-outline') }} />
+      )}
       <Tabs.Screen name="account" options={{ title: 'Tài khoản', tabBarLabel: 'Tài khoản', tabBarIcon: icon('person-outline') }} />
     </Tabs>
   )

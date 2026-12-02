@@ -14,6 +14,7 @@ import type { Job, Shift } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
 import EmployerHome from '../../employer/Home'
+import AdminHome from '../../admin/Home'
 
 const PAGE_SIZE = 10
 
@@ -37,6 +38,7 @@ function countActive(f: Filters) {
 /** Nhà tuyển dụng thấy Tổng quan, sinh viên và khách thấy danh sách việc làm. */
 export default function IndexTab() {
   const { user } = useAuth()
+  if (user?.role === 'admin') return <AdminHome />
   return user?.role === 'employer' ? <EmployerHome /> : <JobsScreen />
 }
 

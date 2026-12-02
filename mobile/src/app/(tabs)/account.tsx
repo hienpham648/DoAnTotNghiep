@@ -29,14 +29,23 @@ export default function AccountScreen() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
       <View style={styles.card}>
-        {user.id != null && <EditableAvatar id={user.id} role={user.role === 'employer' ? 'employer' : 'student'} />}
+        {user.id != null && user.role !== 'admin' && <EditableAvatar id={user.id} role={user.role === 'employer' ? 'employer' : 'student'} />}
         <View style={{ flex: 1 }}>
           <Text style={styles.name} numberOfLines={1}>{user.name}</Text>
           <Text style={styles.email} numberOfLines={1}>{user.email}</Text>
         </View>
       </View>
       {user.role === 'admin' ? (
-        <Text style={styles.note}>Ứng dụng này dành cho sinh viên và nhà tuyển dụng. Quản trị viên hãy dùng trang web viecsv.vercel.app.</Text>
+        <View style={styles.menu}>
+          <MenuRow icon="stats-chart-outline" label="Thống kê" onPress={() => router.push('/admin/stats')} />
+          <MenuRow icon="receipt-outline" label="Giao dịch và doanh thu" onPress={() => router.push('/admin/payments')} />
+          <MenuRow icon="chatbubbles-outline" label="Hỗ trợ người dùng" onPress={() => router.push('/admin/support')} />
+          <MenuRow icon="list-outline" label="Ngành nghề và thành phố" onPress={() => router.push('/admin/categories')} />
+          <MenuRow icon="bulb-outline" label="Góp ý của nhà tuyển dụng" onPress={() => router.push('/admin/feedback')} />
+          <MenuRow icon="star-half-outline" label="Đánh giá dịch vụ" onPress={() => router.push('/admin/ratings')} />
+          <MenuRow icon="person-remove-outline" label="Tài khoản đã xóa" onPress={() => router.push('/admin/deleted')} />
+          <MenuRow icon="key-outline" label="Đổi mật khẩu" onPress={() => router.push('/password')} />
+        </View>
       ) : user.role === 'employer' ? (
         <View style={styles.menu}>
           <MenuRow icon="business-outline" label="Hồ sơ doanh nghiệp" onPress={() => router.push('/employer/company')} />

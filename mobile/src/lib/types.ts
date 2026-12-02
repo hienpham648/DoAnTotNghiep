@@ -625,3 +625,196 @@ export interface Feedback {
   companyId: number
   companyName: string
 }
+
+// ---------------------------------------------------------------- Quản trị viên (dùng chung API với trang web)
+
+export type UserStatus = 'active' | 'locked' | 'unverified'
+export type ReportStatus = 'pending' | 'resolved' | 'dismissed'
+export type AdminPaymentStatus = 'pending' | 'paid' | 'cancelled' | 'expired'
+
+export interface AdminDashboard {
+  students: number
+  employers: number
+  openJobs: number
+  applications: number
+  pendingJobs: Job[]
+  applicationsByCategory: { name: string; count: number }[]
+  // Kèm mã số thuế (hoặc CCCD) và email đăng nhập, chỉ quản trị viên nhận được
+  companiesToVerify: { company: Company; taxCode: string | null; loginEmail: string | null }[]
+  awaitingPaymentJobs: number
+  // Null khi dịch vụ thanh toán tạm ngừng
+  paidPayments: number | null
+  revenue: number | null
+  passRevenue: number | null
+}
+
+export interface AdminUserRow {
+  id: number
+  name: string
+  email: string
+  role: Role
+  status: UserStatus
+  createdAt: string
+  lockReason: string | null
+  chatLocked: boolean
+  chatLockReason: string | null
+  deleted: boolean
+}
+
+export interface AdminReviewJob {
+  job: Job
+  description: string
+  requirements: string | null
+  benefits: string | null
+  edited: boolean
+  changes: { field: string; before: string | null; after: string | null }[]
+  imageCount: number
+  targetMajors: string | null
+}
+
+export interface AdminJobReport {
+  id: number
+  status: ReportStatus
+  reason: string
+  adminNote: string | null
+  createdAt: string
+  handledAt: string | null
+  // Máy chủ chỉ trả tóm tắt của tin (không có mức lương, địa điểm)
+  job: { id: number; title: string; companyId: number; companyName: string; status: JobStatus; rejectReason: string | null }
+  reporterName: string
+  reporterEmail: string | null
+  reportsOnJob: number
+  images: number
+}
+
+export interface AdminPaymentRow {
+  id: number
+  kind: string
+  jobId: number | null
+  jobTitle: string
+  companyId: number
+  companyName: string
+  tier: JobTier | null
+  amount: number
+  status: AdminPaymentStatus
+  description: string
+  orderCode: number
+  createdAt: string
+  paidAt: string | null
+  expiresAt: string
+}
+
+export interface AdminPaymentList {
+  items: AdminPaymentRow[]
+  revenue: number
+  paidCount: number
+  totalCount: number
+  passRevenue: number
+  passCount: number
+}
+
+/** Đánh giá nhìn từ phía quản trị viên (kèm báo cáo của người bị đánh giá). */
+export interface AdminReview {
+  id: number
+  direction: 'to_student' | 'to_employer'
+  rating: number
+  comment: string | null
+  createdAt: string
+  authorId: number | null
+  authorName: string | null
+  subjectId: number
+  subjectName: string
+  context: string
+  hidden: boolean
+  hiddenReason: string | null
+  reportState: 'pending' | 'removed' | 'kept' | null
+  reportReason: string | null
+  reportNote: string | null
+  reportedAt: string | null
+  reportImages: number
+  evidenceImages: number
+}
+
+export interface AdminCategoryRow { id: number; name: string; jobs: number }
+export interface AdminCityRow { id: number; name: string; jobs: number; profiles: number }
+
+/** Góp ý của nhà tuyển dụng nhìn từ phía quản trị viên. */
+export interface AdminFeedback {
+  id: number
+  kind: FeedbackKind
+  suggestedName: string | null
+  content: string
+  status: FeedbackStatus
+  adminNote: string | null
+  createdAt: string
+  handledAt: string | null
+  companyId: number
+  companyName: string
+}
+
+export interface AdminSupportThread {
+  id: number
+  userId: number
+  userName: string
+  email: string
+  role: Role
+  locked: boolean
+  lockReason: string | null
+  chatLocked: boolean
+  chatLockReason: string | null
+  lastMessage: string | null
+  lastFromAdmin: boolean
+  lastMessageAt: string | null
+  unread: number
+  createdAt: string
+}
+
+export interface AdminSupportMessage { id: number; mine: boolean; content: string; sentAt: string }
+
+export interface AdminServiceRatingRow {
+  id: number
+  service: ServiceKey
+  serviceLabel: string
+  refKey: string
+  rating: number
+  comment: string | null
+  createdAt: string
+  userRole: 'student' | 'employer'
+  userId: number
+  userName: string
+}
+
+export interface AdminServiceRatingOverview {
+  summary: { service: ServiceKey; label: string; count: number; average: number | null; low: number }[]
+  items: AdminServiceRatingRow[]
+}
+
+export interface AdminDeletionRow {
+  id: number
+  userId: number
+  role: 'student' | 'employer' | null
+  name: string | null
+  email: string | null
+  reason: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'done'
+  adminNote: string | null
+  createdAt: string
+  decidedAt: string | null
+  blockers: string[]
+}
+
+export interface AdminStatsTotals { jobs: number; applications: number; students: number; employers: number; payments: number; revenue: number; passRevenue: number }
+export interface AdminStats {
+  from: string
+  to: string
+  bucket: 'day' | 'month'
+  points: (AdminStatsTotals & { date: string })[]
+  totals: AdminStatsTotals
+  previous: AdminStatsTotals
+  byCategory: { name: string; jobs: number; applications: number }[]
+  jobsByCity: { name: string; count: number }[]
+  jobsByStatus: { name: string; count: number }[]
+  jobsByTier: { name: string; count: number }[]
+  applicationsByStatus: { name: string; count: number }[]
+  topCompanies: { id: number; name: string; jobs: number; applications: number; accepted: number }[]
+}

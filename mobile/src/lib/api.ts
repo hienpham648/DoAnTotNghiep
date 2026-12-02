@@ -4,7 +4,7 @@ import type {
   CvContent, CvDraft, DeletionStatus, MyServiceRating, ServiceKey, SupportMessage,
   AppNotification, Category, ChatMessage, JobInvite, ProfileViewer, ReviewBoard, Review, ReviewEngagement, ReviewSummary, Company, Conversation, CurrentUser, Dossier, DossierDoc, DossierFormat, DossierInfo, DossierKind,
   DossierPart, DossierSharePart, SharedDossier, ShareView, Job, JobDetail, Applicant, ApplicationStage, ApplicationStatus, CandidateDetail, CandidateSearch, CompanyProfile, EmployerDashboard, EmployerStats,
-  Feedback, FeedbackKind, JobCreateBody, JobEdit, MyJob, PaymentInfo, PaymentRow, Pricing, JobMatch, JobPage, JobPrefs, MyApplication, RecommendationResult, Role, StudentProfile,
+  Feedback, FeedbackKind, JobCreateBody, AdminReview, AdminCategoryRow, AdminCityRow, AdminFeedback, AdminSupportThread, AdminSupportMessage, AdminServiceRatingOverview, AdminDeletionRow, AdminStats, FeedbackStatus, AdminDashboard, AdminUserRow, AdminReviewJob, AdminJobReport, AdminPaymentList, AdminPaymentStatus, ReportStatus, JobStatus, JobEdit, MyJob, PaymentInfo, PaymentRow, Pricing, JobMatch, JobPage, JobPrefs, MyApplication, RecommendationResult, Role, StudentProfile,
 } from './types'
 
 // Địa chỉ gốc của API. Mặc định là máy chủ thật; muốn thử với backend khác thì đặt EXPO_PUBLIC_API_URL khi chạy.
@@ -457,4 +457,47 @@ export const employerApi = {
     request<unknown>(`/employer/applications/${applicationId}/interview-invite`, { method: 'POST', body: { subject, content } }),
   review: (applicationId: number, decision: Extract<ApplicationStatus, 'accepted' | 'rejected'>, feedback?: string) =>
     request<Applicant>(`/employer/applications/${applicationId}/review`, { method: 'POST', body: { decision, feedback } }),
+}
+
+/** Quản trị viên: dùng chung các đường /admin với trang web. */
+export const adminApi = {
+  dashboard: () => request<AdminDashboard>('/admin/dashboard'),
+  users: (role: Role | undefined, q: string, status: string, page: number, size: number) =>
+    request<AdminUserRow[]>('/admin/users', { params: { role, q: q || undefined, status: status || undefined, page, size } }),
+  lockUser: (id: number, reason?: string) => request<void>(`/admin/users/${id}/lock`, { method: 'POST', body: { reason } }),
+  unlockUser: (id: number) => request<void>(`/admin/users/${id}/unlock`, { method: 'POST' }),
+  lockChat: (id: number, reason?: string) => request<void>(`/admin/users/${id}/chat-lock`, { method: 'POST', body: { reason } }),
+  unlockChat: (id: number) => request<void>(`/admin/users/${id}/chat-unlock`, { method: 'POST' }),
+  jobs: (status: JobStatus, page: number, size: number) => request<AdminReviewJob[]>('/admin/jobs', { params: { status, page, size } }),
+  approveJob: (id: number) => request<Job>(`/admin/jobs/${id}/approve`, { method: 'POST' }),
+  rejectJob: (id: number, reason: string) => request<Job>(`/admin/jobs/${id}/reject`, { method: 'POST', body: { reason } }),
+  removeJob: (id: number, reason: string) => request<Job>(`/admin/jobs/${id}/remove`, { method: 'POST', body: { reason } }),
+  verifyCompany: (id: number) => request<Company>(`/admin/companies/${id}/verify`, { method: 'POST' }),
+  rejectCompany: (id: number, reason: string) => request<Company>(`/admin/companies/${id}/reject`, { method: 'POST', body: { reason } }),
+  reports: (status: ReportStatus) => request<AdminJobReport[]>('/admin/reports', { params: { status } }),
+  removeReportedJob: (id: number, note?: string) => request<void>(`/admin/reports/${id}/remove-job`, { method: 'POST', body: { note } }),
+  dismissReport: (id: number, note?: string) => request<void>(`/admin/reports/${id}/dismiss`, { method: 'POST', body: { note } }),
+  reviews: (state: 'pending' | 'removed' | 'kept') => request<AdminReview[]>('/admin/reviews', { params: { state } }),
+  keepReview: (id: number, reason?: string) => request<AdminReview>(`/admin/reviews/${id}/keep`, { method: 'POST', body: { reason } }),
+  hideReview: (id: number, reason?: string) => request<AdminReview>(`/admin/reviews/${id}/hide`, { method: 'POST', body: { reason } }),
+  payments: (status?: AdminPaymentStatus) => request<AdminPaymentList>('/admin/payments', { params: { status } }),
+  stats: (from: string, to: string) => request<AdminStats>('/admin/stats', { params: { from, to } }),
+  categories: () => request<AdminCategoryRow[]>('/admin/categories'),
+  createCategory: (name: string) => request<AdminCategoryRow>('/admin/categories', { method: 'POST', body: { name } }),
+  renameCategory: (id: number, name: string) => request<AdminCategoryRow>(`/admin/categories/${id}`, { method: 'PUT', body: { name } }),
+  deleteCategory: (id: number) => request<void>(`/admin/categories/${id}`, { method: 'DELETE' }),
+  cities: () => request<AdminCityRow[]>('/admin/cities'),
+  createCity: (name: string) => request<AdminCityRow>('/admin/cities', { method: 'POST', body: { name } }),
+  renameCity: (id: number, name: string) => request<AdminCityRow>(`/admin/cities/${id}`, { method: 'PUT', body: { name } }),
+  deleteCity: (id: number) => request<void>(`/admin/cities/${id}`, { method: 'DELETE' }),
+  feedback: (status: FeedbackStatus) => request<AdminFeedback[]>('/admin/feedback', { params: { status } }),
+  acceptFeedback: (id: number, body: { name?: string; note?: string }) => request<AdminFeedback>(`/admin/feedback/${id}/accept`, { method: 'POST', body }),
+  declineFeedback: (id: number, note?: string) => request<AdminFeedback>(`/admin/feedback/${id}/decline`, { method: 'POST', body: { note } }),
+  deletedAccounts: () => request<AdminDeletionRow[]>('/admin/deletion-requests'),
+  serviceRatings: (service?: ServiceKey) => request<AdminServiceRatingOverview>('/admin/service-ratings', { params: { service } }),
+  supportThreads: () => request<AdminSupportThread[]>('/admin/support/threads'),
+  supportThread: (id: number | string) => request<AdminSupportThread>(`/admin/support/threads/${id}`),
+  supportOpen: (userId: number) => request<AdminSupportThread>(`/admin/support/users/${userId}`, { method: 'POST' }),
+  supportMessages: (id: number | string, after = 0) => request<AdminSupportMessage[]>(`/admin/support/threads/${id}/messages`, { params: { after } }),
+  supportSend: (id: number | string, content: string) => request<AdminSupportMessage>(`/admin/support/threads/${id}/messages`, { method: 'POST', body: { content } }),
 }

@@ -16,7 +16,6 @@ export default function PasswordScreen() {
   const [done, setDone] = useState(false)
 
   if (!user) return <LoginPrompt />
-  if (user.role === 'admin') return <Center><Text style={{ color: colors.textMuted }}>Quản trị viên dùng trang web.</Text></Center>
 
   async function submit() {
     setError('')

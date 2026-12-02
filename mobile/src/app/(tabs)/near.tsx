@@ -15,6 +15,7 @@ import type { Recommendation, Shift } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { useAuth } from '../../lib/useAuth'
 import EmployerJobs from '../../employer/Jobs'
+import AdminJobs from '../../admin/Jobs'
 
 const RADII = [0.5, 1, 2, 5, 10, 20]
 
@@ -29,6 +30,7 @@ function radiusLabel(r: number) {
 /** Nhà tuyển dụng thấy Tin tuyển dụng của mình, sinh viên và khách thấy việc làm quanh bạn. */
 export default function NearTab() {
   const { user } = useAuth()
+  if (user?.role === 'admin') return <AdminJobs />
   return user?.role === 'employer' ? <EmployerJobs /> : <NearScreen />
 }
 

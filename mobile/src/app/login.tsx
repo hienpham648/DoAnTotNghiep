@@ -9,7 +9,7 @@ import { errorMessage } from '../lib/api'
 
 /** Đăng nhập. Ứng dụng dành cho sinh viên và nhà tuyển dụng, quản trị viên dùng trang web. */
 export default function LoginScreen() {
-  const { login, logout } = useAuth()
+  const { login } = useAuth()
   const { notice } = useLocalSearchParams<{ notice?: string }>()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,12 +24,7 @@ export default function LoginScreen() {
     setError('')
     setBusy(true)
     try {
-      const user = await login(email.trim(), password)
-      if (user.role === 'admin') {
-        await logout()
-        setError('Ứng dụng này dành cho sinh viên và nhà tuyển dụng. Quản trị viên vui lòng dùng trang web.')
-        return
-      }
+      await login(email.trim(), password)
       router.back()
     } catch (e) {
       setError(errorMessage(e))

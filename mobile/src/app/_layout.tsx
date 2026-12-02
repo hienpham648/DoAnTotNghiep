@@ -71,6 +71,14 @@ export default function RootLayout() {
         <Stack.Screen name="employer/payments" options={{ title: 'Lịch sử thanh toán' }} />
         <Stack.Screen name="employer/stats" options={{ title: 'Theo dõi tuyển dụng' }} />
         <Stack.Screen name="employer/feedback" options={{ title: 'Góp ý' }} />
+        <Stack.Screen name="admin/payments" options={{ title: 'Giao dịch và doanh thu' }} />
+        <Stack.Screen name="admin/stats" options={{ title: 'Thống kê' }} />
+        <Stack.Screen name="admin/categories" options={{ title: 'Ngành nghề và thành phố' }} />
+        <Stack.Screen name="admin/feedback" options={{ title: 'Góp ý của nhà tuyển dụng' }} />
+        <Stack.Screen name="admin/ratings" options={{ title: 'Đánh giá dịch vụ' }} />
+        <Stack.Screen name="admin/deleted" options={{ title: 'Tài khoản đã xóa' }} />
+        <Stack.Screen name="admin/support/index" options={{ title: 'Hỗ trợ người dùng' }} />
+        <Stack.Screen name="admin/support/[id]" options={{ title: 'Hỗ trợ' }} />
         <Stack.Screen name="locked" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>
       </SafeAreaInsetsContext.Provider>
