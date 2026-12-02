@@ -66,10 +66,12 @@ class WorkDoneAnnouncerTest {
 
     @Test
     void boQuetBaoNhungLanQuaHanVaBoQuaLanChuaDenHan() {
+        // sweep() dùng giờ thật, nên mốc thời gian của bài này cũng tính từ giờ thật (mốc cố định sẽ hỏng khi ngày trôi qua)
+        Instant realNow = Instant.now();
         Work late = work();
-        late.confirmDone(false, now.minus(Duration.ofDays(9)));
+        late.confirmDone(false, realNow.minus(Duration.ofDays(9)));
         Work early = work();
-        early.confirmDone(true, now.minus(Duration.ofDays(1)));
+        early.confirmDone(true, realNow.minus(Duration.ofDays(1)));
         when(works.findUnannounced()).thenReturn(List.of(late, early));
         announcer.sweep();
         verify(publisher, times(1)).publish(eq(Topics.REVIEW_WORK_DONE), eq("77"), any());
