@@ -12,99 +12,101 @@ export const GUIDE_STEPS: ContentSection[] = [
     "id": "dang-ky",
     "title": "Đăng ký tài khoản",
     "body": [
-      "Bấm **Tạo tài khoản mới** ở màn hình đăng nhập, nhập họ tên, email, số điện thoại và mật khẩu.",
-      "ViệcSV gửi một mã xác thực (OTP) tới email của bạn. Nhập mã để kích hoạt tài khoản. Chưa thấy thư thì xem mục Thư rác hoặc bấm gửi lại sau 60 giây.",
-      "Quên mật khẩu: ở trang đăng nhập bấm **Quên mật khẩu?**, nhập email, nhập mã nhận được rồi đặt mật khẩu mới."
+      "Ở màn hình đăng nhập, bấm **Tạo tài khoản mới** rồi nhập họ tên, email, số điện thoại và mật khẩu. Nếu bạn có email trường (đuôi .edu.vn), hãy dùng email đó để được gắn huy hiệu **Sinh viên**.",
+      "ViệcSV gửi mã xác thực (OTP) đến email của bạn. Nhập mã để kích hoạt tài khoản. Nếu chưa thấy thư, hãy xem mục Thư rác hoặc đợi 60 giây rồi bấm gửi lại.",
+      "Khi quên mật khẩu, bạn bấm **Quên mật khẩu?** ở trang đăng nhập, nhập email, điền mã nhận được rồi đặt mật khẩu mới."
     ]
   },
   {
     "id": "ho-so",
     "title": "Hoàn thiện hồ sơ",
     "body": [
-      "Vào **Tài khoản**, **Hồ sơ của tôi** và điền đủ năm mục bắt buộc: **số điện thoại, trường, ngành học, năm học, thành phố đang ở**. Thiếu một mục là chưa ứng tuyển được.",
-      "Giới thiệu bản thân, kỹ năng, ngày sinh không bắt buộc nhưng giúp nhà tuyển dụng hiểu bạn hơn.",
-      "Tải **CV dạng PDF** (tối đa 5 MB). Tin nào ghi \"Yêu cầu CV\" thì phải có CV trong hồ sơ mới ứng tuyển được.",
-      "Chưa có CV? Vào mục **Tạo CV**: nội dung được điền sẵn từ hồ sơ, bạn bổ sung mục tiêu, kinh nghiệm, hoạt động, chứng chỉ, chọn một trong 3 mẫu (cổ điển, hiện đại, có ảnh), xem trước ngay bên cạnh, rồi bấm **Dùng làm CV của tôi** để ứng tuyển bằng CV này hoặc tải file PDF về máy.",
-      "Hồ sơ đủ năm mục bắt buộc thì nhà tuyển dụng đã xác minh **tìm thấy hồ sơ của bạn** ở mục Tìm ứng viên (xem được số điện thoại, email, CV) và có thể **mời bạn ứng tuyển**. Bạn nhận thông báo, email và xem lời mời ở mục **Lời mời và lượt xem hồ sơ**. Không muốn thì tắt ô **Cho phép nhà tuyển dụng tìm thấy hồ sơ** ở đầu trang Hồ sơ.",
-      "Cuối trang Hồ sơ có phần **Hồ sơ giấy tờ** (không bắt buộc): bổ sung lý lịch, thêm ảnh **văn bằng, chứng chỉ**, **CCCD**, **giấy khám sức khỏe**. Khi nơi tuyển yêu cầu hồ sơ giấy, bấm **Xuất hồ sơ**, chọn phần cần đưa vào rồi tải về dạng một file PDF gộp, nhiều file riêng (file nén), hoặc Word để tự sửa sơ yếu lý lịch. Mặc định phần này **chỉ mình bạn xem được**. Khi đã được nhận, nhà tuyển dụng có thể gửi yêu cầu xem giấy tờ trong **Tin nhắn**: bạn chọn phần cho xem hoặc từ chối, quyền xem hết hạn sau 7 ngày và bạn **thu hồi** được bất cứ lúc nào. Giấy tờ chưa có lúc đó thì thêm sau rồi bấm **Cho xem thêm**, thời hạn 7 ngày tính lại.",
-      "Khi đăng ký, bạn được gán ngẫu nhiên một hình đại diện có sẵn. Muốn dùng ảnh của riêng mình thì tải lên ở đây (JPG, PNG hoặc WebP)."
+      "Vào **Tài khoản**, chọn **Hồ sơ của tôi** và điền các mục bắt buộc: **số điện thoại, ngày sinh, thành phố đang ở, giới thiệu bản thân** và **kỹ năng**. Tài khoản dùng email trường điền thêm **trường, ngành học, năm học**. Tài khoản khác chọn **Đã tốt nghiệp** (điền thêm trường, ngành học, năm tốt nghiệp) hoặc **Tự do**. Hồ sơ còn thiếu mục nào thì chưa ứng tuyển được.",
+      "Bạn có thể tải lên **CV dạng PDF** (tối đa 5 MB). Những tin ghi \"Yêu cầu CV\" chỉ nhận hồ sơ đã có CV.",
+      "Chưa có CV thì vào mục **Tạo CV**. Thông tin trong hồ sơ được điền sẵn, bạn bổ sung mục tiêu, kinh nghiệm, hoạt động, chứng chỉ, chọn một trong 3 mẫu (cổ điển, hiện đại, có ảnh) và xem trước. Khi vừa ý, bấm **Dùng làm CV của tôi** để ứng tuyển bằng CV này, hoặc tải file PDF về máy.",
+      "Bạn tự quyết định có cho nhà tuyển dụng tìm thấy mình hay không bằng ô **Cho phép nhà tuyển dụng tìm thấy hồ sơ**. Khi bật, nhà tuyển dụng đã xác minh có thể thấy hồ sơ của bạn ở mục Tìm ứng viên, xem số điện thoại, email, CV và **mời bạn ứng tuyển**. Lời mời được báo qua thông báo, email và nằm ở mục **Lời mời và lượt xem hồ sơ**.",
+      "Phần **Hồ sơ giấy tờ** trong Tài khoản là không bắt buộc. Tại đây bạn bổ sung lý lịch, thêm ảnh **văn bằng, chứng chỉ**, **CCCD**, **giấy khám sức khỏe**. Khi cần nộp hồ sơ giấy, bấm **Xuất hồ sơ**, chọn những phần muốn đưa vào rồi tải về dạng một file PDF gộp, nhiều file riêng trong một file nén, hoặc file Word để tự sửa sơ yếu lý lịch.",
+      "Giấy tờ mặc định **chỉ mình bạn xem được**. Khi đã được nhận, nhà tuyển dụng có thể gửi yêu cầu xem trong **Tin nhắn**. Bạn chọn phần được xem hoặc từ chối, quyền xem hết hạn sau 7 ngày và bạn có thể **thu hồi** bất cứ lúc nào. Nếu bổ sung giấy tờ sau đó, bấm **Cho xem thêm**, thời hạn 7 ngày được tính lại.",
+      "Khi đăng ký, bạn được gán ngẫu nhiên một hình đại diện có sẵn. Bạn có thể thay bằng ảnh của mình ngay trong trang hồ sơ (JPG, PNG hoặc WebP)."
     ]
   },
   {
     "id": "tim-viec",
     "title": "Tìm việc phù hợp",
     "body": [
-      "Vào **Việc làm → Tìm việc làm**, hoặc gõ từ khóa ở ô tìm kiếm trên trang chủ.",
-      "Lọc theo **khu vực, ngành nghề, hình thức** (bán thời gian hoặc thời vụ), **yêu cầu CV**, loại tin, cách trả lương (theo giờ, ca, tháng) và mức lương. Mỗi tin có dòng **ước tính thu nhập mỗi tuần** để bạn so sánh nhanh.",
+      "Vào tab **Việc làm**, hoặc gõ từ khóa vào ô tìm kiếm ở trang chủ.",
+      "Bạn có thể lọc theo **khu vực, ngành nghề, hình thức** (bán thời gian hoặc thời vụ), **yêu cầu CV**, loại tin, cách trả lương (theo giờ, ca, tháng) và mức lương. Mỗi tin có dòng **ước tính thu nhập mỗi tuần** để bạn so sánh nhanh.",
       "Tin **Tuyển gấp** và **Nổi bật** được xếp trước tin thường.",
-      "Bấm biểu tượng trái tim để lưu tin, xem lại ở **Việc làm đã lưu**.",
-      "Mục **Việc làm quanh bạn** gợi ý việc hợp với ngành học, kỹ năng của bạn, ca bạn chọn ở **Tùy chỉnh gợi ý** và khoảng cách từ vị trí bạn chọn. Mỗi tin có % phù hợp và lý do. Tin không hợp thì bấm **Không quan tâm**. Trang chi tiết tin cũng ghi bạn phù hợp bao nhiêu và còn thiếu gì."
+      "Bấm biểu tượng trái tim để lưu tin và xem lại ở tab **Của tôi**, mục **Đã lưu**.",
+      "Mục **Việc làm quanh bạn** gợi ý việc dựa trên ngành học, kỹ năng, ca làm bạn chọn ở **Tùy chỉnh gợi ý** và khoảng cách đến vị trí của bạn. Mỗi tin có phần trăm phù hợp kèm lý do. Tin không hợp thì bấm **Không quan tâm**. Trang chi tiết tin cũng cho biết bạn phù hợp đến đâu và còn thiếu gì."
     ]
   },
   {
     "id": "viec-gan-toi",
     "title": "Tìm việc gần chỗ bạn",
     "body": [
-      "Đăng nhập tài khoản sinh viên, vào **Việc làm quanh bạn**, cho phép trình duyệt dùng vị trí hiện tại hoặc tự chọn một điểm trên bản đồ (ví dụ cổng trường).",
-      "Chọn bán kính từ 500 m đến 20 km. Bản đồ tô ghim theo mức phù hợp (xanh, vàng, xám), danh sách bên dưới xếp theo **Phù hợp nhất** hoặc **Gần nhất**. Nhiều việc ở cùng một địa điểm được gom thành một ghim có ghi số việc.",
-      "Trong trang chi tiết tin có bản đồ và nút **Chỉ đường** mở Google Maps."
+      "Đăng nhập tài khoản sinh viên, vào **Việc làm quanh bạn** rồi cho phép ứng dụng dùng vị trí hiện tại. Bạn cũng có thể tự chọn một điểm trên bản đồ, ví dụ cổng trường.",
+      "Chọn bán kính từ 500 m đến 20 km. Ghim trên bản đồ đổi màu theo mức phù hợp: xanh từ 70%, cam từ 50%, xám dưới 50%. Danh sách bên dưới xếp theo **Phù hợp nhất** hoặc **Gần nhất**. Nhiều việc cùng một địa điểm được gom thành một ghim có ghi số việc.",
+      "Trang chi tiết tin có bản đồ nơi làm việc và nút **Chỉ đường** mở Google Maps."
     ]
   },
   {
     "id": "ung-tuyen",
     "title": "Ứng tuyển",
     "body": [
-      "Mở tin, đọc kỹ mô tả, yêu cầu, ca làm và hạn nộp rồi bấm **Ứng tuyển ngay**. Bạn có thể kèm một lời nhắn cho nhà tuyển dụng.",
-      "CV đang có trong hồ sơ được gửi kèm tự động. Sau này bạn đổi CV thì hồ sơ đã nộp vẫn giữ bản CV lúc nộp.",
-      "Mỗi tin chỉ ứng tuyển một lần. Tin đã tuyển đủ người hoặc quá hạn thì không nhận thêm hồ sơ."
+      "Mở tin, đọc kỹ mô tả, yêu cầu, ca làm và hạn nộp rồi bấm **Ứng tuyển ngay**. Bạn có thể gửi kèm một lời nhắn cho nhà tuyển dụng.",
+      "CV đang có trong hồ sơ được gửi kèm tự động. Sau này bạn đổi CV, những hồ sơ đã nộp vẫn giữ bản CV tại thời điểm nộp.",
+      "Bạn không thể nộp hai hồ sơ cùng lúc cho một tin. Tin đã tuyển đủ người hoặc quá hạn thì không nhận thêm hồ sơ."
     ]
   },
   {
     "id": "theo-doi",
     "title": "Theo dõi hồ sơ và phỏng vấn",
     "body": [
-      "Vào tab **Của tôi**, mục **Đã ứng tuyển** để xem trạng thái từng hồ sơ: **đã ứng tuyển**, **nhà tuyển dụng đã xem**, **đã được xem xét**, **đã phỏng vấn**, rồi **được nhận** hoặc **chưa phù hợp**, kèm phản hồi của nhà tuyển dụng nếu có. Mỗi lần trạng thái đổi, bạn nhận thông báo ở cái chuông.",
-      "Đổi ý khi hồ sơ chưa có kết quả thì bấm **Rút hồ sơ** và chọn lý do. Nhà tuyển dụng được báo kèm lý do. Rút rồi vẫn ứng tuyển lại tin đó được một lần, nhưng hồ sơ nộp lại thì không rút được nữa.",
-      "Mục **Lời mời và lượt xem hồ sơ** (trong Tài khoản) cho biết công ty nào đã mở hồ sơ của bạn và xem lúc nào.",
-      "Lời mời phỏng vấn được nhà tuyển dụng gửi tới **email** của bạn (ghi thời gian, địa điểm), kèm số điện thoại và email của công ty. Hãy kiểm tra hộp thư, cả mục Thư rác, và trả lời trực tiếp nhà tuyển dụng.",
-      "Được nhận thì hãy chú ý **email**, **điện thoại** và **tin nhắn trên ViệcSV**: nhà tuyển dụng sẽ liên hệ trao đổi lịch làm việc. Thông tin liên hệ của nhà tuyển dụng hiện ngay trong hồ sơ được nhận.",
-      "Khi có kết quả, bạn nhận thông báo ở **cái chuông** ở đầu màn hình và một **email**. Không muốn nhận email thì tắt ở ô \"Gửi email khi có việc quan trọng\" ngay trong cái chuông."
+      "Vào tab **Của tôi**, mục **Đã ứng tuyển** để theo dõi từng hồ sơ. Trạng thái lần lượt là **Đã ứng tuyển**, **Nhà tuyển dụng đã xem**, **Đã được xem xét**, **Đã phỏng vấn**, cuối cùng là **Được nhận** hoặc **Chưa phù hợp**, kèm phản hồi của nhà tuyển dụng nếu có.",
+      "Khi hồ sơ chưa có kết quả mà bạn đổi ý, bấm **Rút hồ sơ** và chọn lý do. Nhà tuyển dụng được báo kèm lý do đó. Sau khi rút, bạn được ứng tuyển lại tin này một lần, và hồ sơ nộp lại thì không rút được nữa.",
+      "Mục **Lời mời và lượt xem hồ sơ** trong Tài khoản cho biết công ty nào đã mở hồ sơ của bạn và vào lúc nào.",
+      "Lời mời phỏng vấn được gửi đến **email** của bạn, ghi rõ thời gian, địa điểm, số điện thoại và email của công ty. Hãy kiểm tra cả mục Thư rác và trả lời trực tiếp cho nhà tuyển dụng.",
+      "Mỗi khi trạng thái thay đổi, bạn nhận thông báo ở **biểu tượng chuông**. Những việc quan trọng còn được gửi qua **email**. Nếu không muốn nhận email, hãy tắt ô \"Gửi email khi có việc quan trọng\" ngay trong phần thông báo.",
+      "Khi được nhận, thông tin liên hệ của nhà tuyển dụng hiện ngay trong hồ sơ. Bạn nhớ theo dõi **email**, **điện thoại** và **tin nhắn trên ViệcSV** để thống nhất lịch làm việc."
     ]
   },
   {
     "id": "nhan-tin",
     "title": "Nhắn tin với nhà tuyển dụng",
     "body": [
-      "Sau khi nộp hồ sơ vào một tin, bạn nhắn được cho nhà tuyển dụng của tin đó để hỏi thêm về công việc.",
-      "Mọi cuộc trò chuyện nằm ở tab **Tin nhắn**. Có tin mới thì tab hiện số chưa đọc."
+      "Sau khi nộp hồ sơ vào một tin, bạn có thể nhắn cho nhà tuyển dụng của tin đó để hỏi thêm về công việc.",
+      "Mọi cuộc trò chuyện nằm ở tab **Tin nhắn**. Khi có tin mới, tab này hiện số chưa đọc."
     ]
   },
   {
     "id": "danh-gia",
     "title": "Đánh giá sau khi làm việc",
     "body": [
-      "Hai bên đánh giá nhau sau khi làm việc. Nhà tuyển dụng đánh giá bạn (đúng giờ, thái độ), đánh giá hiện ở mục **Đánh giá**, tab **Đánh giá về bạn**. Bạn đánh giá nhà tuyển dụng (trả lương đúng hẹn, công việc đúng mô tả). Đánh giá nhà tuyển dụng hiện công khai ở trang công ty, không ghi tên bạn.",
-      "Khi đã làm xong hoặc đã nghỉ việc, vào tab **Chờ đánh giá** và bấm **Đã làm xong**. Nhà tuyển dụng cũng phải bấm, bên nào bấm trước thì bên kia có 7 ngày để bấm theo, quá hạn hệ thống tự xác nhận. Làm bao lâu cũng được, không có hạn. Sau khi hai bên đã xác nhận, mỗi bên có **7 ngày** để đánh giá. Đánh giá **ẩn** tới khi cả hai cùng đánh giá xong, hết 7 ngày thì hiện đánh giá của bên đã viết.",
-      "Chấm 1-2 sao thì phải nêu lý do (tối thiểu 30 ký tự) và **gửi kèm ảnh minh chứng** (tối đa 3 ảnh), chấm từ 3 sao thì không cần ảnh. Gửi rồi không sửa được.",
-      "Dưới mỗi đánh giá về mình, bạn viết được một **phản hồi**. Đánh giá từ 3 sao trở xuống mà không đúng sự thật thì bấm **Báo cáo sai sự thật**, tường thuật lại sự việc và gửi kèm tối đa 3 ảnh minh chứng. Quản trị viên xem xét rồi gỡ hoặc giữ lại đánh giá.",
-      "Các dịch vụ của ViệcSV (gợi ý việc làm, trợ lý AI) đều có nút **Đánh giá dịch vụ**. Chấm 1-2 sao thì nêu lý do để chúng tôi cải thiện."
+      "Khi đã làm xong hoặc đã nghỉ việc, bạn vào mục **Đánh giá**, tab **Chờ đánh giá** và bấm **Đã làm xong**. Nhà tuyển dụng cũng cần xác nhận. Bên nào bấm trước thì bên kia có 7 ngày để bấm theo, quá thời gian đó hệ thống tự xác nhận. Công việc kéo dài bao lâu cũng được.",
+      "Sau khi hai bên đã xác nhận, mỗi bên có **7 ngày** để đánh giá. Bạn chấm nhà tuyển dụng về việc trả lương đúng hẹn và công việc đúng mô tả, nhà tuyển dụng chấm bạn về đúng giờ và thái độ. Đánh giá được **giấu** cho đến khi cả hai cùng gửi, hết 7 ngày thì đánh giá của bên đã viết sẽ hiện ra.",
+      "Chấm 1-2 sao cần nêu lý do (tối thiểu 30 ký tự) và **gửi kèm ảnh minh chứng** (tối đa 3 ảnh). Đánh giá đã gửi thì không sửa được.",
+      "Đánh giá về bạn nằm ở tab **Đánh giá về bạn**. Đánh giá bạn viết cho nhà tuyển dụng hiện công khai ở trang công ty và không ghi tên bạn.",
+      "Bạn có thể viết **phản hồi** dưới mỗi đánh giá về mình. Với đánh giá từ 3 sao trở xuống mà không đúng sự thật, bấm **Báo cáo sai sự thật**, kể lại sự việc và gửi tối đa 3 ảnh minh chứng. Quản trị viên sẽ xem xét rồi gỡ hoặc giữ lại đánh giá.",
+      "Bạn cũng có thể góp ý về gợi ý việc làm và trợ lý AI bằng nút **Đánh giá dịch vụ**. Nếu chấm 1-2 sao, hãy cho biết lý do để ViệcSV cải thiện."
     ]
   },
   {
     "id": "an-toan",
     "title": "Giữ an toàn khi tìm việc",
     "body": [
-      "**Không đóng bất kỳ khoản tiền nào** để được nhận việc (phí giữ chỗ, đồng phục, đặt cọc), và không giao giấy tờ gốc cho nơi tuyển dụng.",
-      "Ưu tiên công ty có nhãn **Đã xác minh**.",
-      "Thấy tin có dấu hiệu lừa đảo, bấm **Báo xấu** ở cuối trang chi tiết tin, nêu lý do và gửi kèm ảnh chụp tin nhắn nếu có. Đây là cách báo cho quản trị viên. Nhà tuyển dụng không biết ai báo.",
-      "Muốn **xóa tài khoản**: vào mục **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm thì chưa xóa được."
+      "**Không đóng bất kỳ khoản tiền nào** để được nhận việc, kể cả phí giữ chỗ, tiền đồng phục hay tiền đặt cọc. Không giao giấy tờ gốc cho nơi tuyển dụng.",
+      "Ưu tiên những công ty có nhãn **Đã xác minh**.",
+      "Gặp tin có dấu hiệu lừa đảo, bấm **Báo xấu** ở cuối trang chi tiết tin, nêu lý do và gửi kèm ảnh chụp tin nhắn nếu có. Báo cáo được gửi đến quản trị viên, nhà tuyển dụng không biết ai đã báo.",
+      "Khi không còn nhu cầu sử dụng, bạn vào mục **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email. Tài khoản đang có công việc chưa hoàn thành thì chưa xóa được."
     ]
   },
   {
     "id": "ho-tro",
     "title": "Trợ lý AI",
     "body": [
-      "Bấm biểu tượng **ngôi sao** ở góc trên bên phải (hoặc mục **Trợ lý AI** trong Tài khoản) để hỏi trợ lý AI, ví dụ \"tìm việc phục vụ buổi tối\" hay \"hồ sơ của tôi còn thiếu gì\". Mỗi ngày hỏi được 40 câu. AI có thể trả lời sai nên hãy kiểm tra lại thông tin quan trọng."
+      "Bấm biểu tượng **ngôi sao** ở góc trên bên phải, hoặc chọn **Trợ lý AI** trong Tài khoản, để hỏi trợ lý AI, ví dụ \"tìm việc phục vụ buổi tối\" hay \"hồ sơ của tôi còn thiếu gì\".",
+      "Mỗi ngày bạn hỏi được 40 câu. AI vẫn có thể trả lời sai, vì vậy hãy kiểm tra lại những thông tin quan trọng."
     ]
   }
 ]
@@ -114,79 +116,80 @@ export const EMPLOYER_GUIDE_STEPS: ContentSection[] = [
     "id": "dang-ky",
     "title": "Đăng ký tài khoản",
     "body": [
-      "Bấm **Tạo tài khoản mới** ở màn hình đăng nhập, chọn **Nhà tuyển dụng**, nhập tên doanh nghiệp hoặc cửa hàng, email, số điện thoại và mật khẩu.",
-      "Nhập mã xác thực (OTP) được gửi tới email để kích hoạt tài khoản."
+      "Ở màn hình đăng nhập, bấm **Tạo tài khoản mới**, chọn vai trò **Nhà tuyển dụng** rồi nhập tên doanh nghiệp hoặc cửa hàng, email, số điện thoại và mật khẩu.",
+      "Nhập mã xác thực (OTP) được gửi đến email để kích hoạt tài khoản."
     ]
   },
   {
     "id": "xac-minh",
-    "title": "Điền hồ sơ doanh nghiệp và chờ xác minh",
+    "title": "Hoàn thiện hồ sơ doanh nghiệp và chờ xác minh",
     "body": [
-      "Vào tab **Tài khoản**, **Hồ sơ doanh nghiệp** và điền các mục bắt buộc: **thành phố, địa chỉ, người phụ trách, số điện thoại** và **mã số thuế**.",
-      "Mã số thuế nhận ba dạng: 10 số của công ty, 10 số kèm 3 số chi nhánh (ví dụ 0312345678-001), hoặc số CCCD 12 số của chủ cửa hàng.",
-      "Điền đủ thì hồ sơ được gửi cho quản trị viên **xác minh**. Trong lúc chờ, các mục Tin tuyển dụng, Ứng viên đã chốt và Tin nhắn tạm khóa. Dải thông báo ở trang **Tổng quan** cho biết hồ sơ đang ở bước nào hoặc bị từ chối vì sao.",
-      "Đã xác minh mà đổi tên doanh nghiệp hoặc mã số thuế thì phải chờ xác minh lại."
+      "Vào tab **Tài khoản**, chọn **Hồ sơ doanh nghiệp** và điền các mục bắt buộc: **mã số thuế, địa chỉ, thành phố, người phụ trách** và **số điện thoại**.",
+      "Ô mã số thuế chấp nhận mã 10 số của công ty, mã 10 số kèm 3 số chi nhánh (ví dụ 0312345678-001), hoặc số CCCD 12 số của chủ cửa hàng.",
+      "Khi đã điền đủ, hồ sơ được gửi cho quản trị viên **xác minh**. Trong thời gian chờ, các chức năng tuyển dụng như đăng tin, tìm ứng viên và tin nhắn tạm khóa. Dải thông báo ở trang **Tổng quan** cho biết hồ sơ đang ở bước nào, nếu bị từ chối thì có kèm lý do.",
+      "Doanh nghiệp đã xác minh mà đổi tên hoặc mã số thuế sẽ cần được xác minh lại."
     ]
   },
   {
     "id": "dang-tin",
     "title": "Đăng tin tuyển dụng",
     "body": [
-      "Vào tab **Tin tuyển dụng**, bấm **Đăng tin mới**. Điền tên vị trí, ngành nghề, mức lương, ca làm, **số giờ mỗi ca** (khi trả lương theo giờ), **số buổi mỗi tuần**, số lượng cần tuyển, hạn nộp, mô tả, yêu cầu và quyền lợi. Form tự tính ước tính thu nhập mỗi tuần để sinh viên dễ so sánh.",
-      "Chọn **hình thức**: bán thời gian (làm lâu dài theo ca) hoặc thời vụ (làm ngắn hạn theo đợt).",
-      "Chọn **hồ sơ ứng tuyển**: không cần CV hoặc yêu cầu CV.",
-      "Ghim vị trí làm việc trên bản đồ để tin xuất hiện khi sinh viên tìm \"Việc gần tôi\"."
+      "Vào tab **Tin của tôi** và bấm **Đăng tin mới**. Điền vị trí, ngành nghề, số lượng cần tuyển, mức lương, ca làm, **số giờ mỗi ca** (khi trả lương theo giờ), **số buổi mỗi tuần**, hạn nộp, mô tả, yêu cầu và quyền lợi. Hệ thống tự ước tính thu nhập mỗi tuần để sinh viên dễ so sánh.",
+      "Chọn **hình thức** bán thời gian (làm lâu dài theo ca) hoặc thời vụ (làm ngắn hạn theo đợt).",
+      "Chọn **hồ sơ ứng tuyển**: yêu cầu CV hoặc không cần CV.",
+      "Ghim vị trí làm việc trên bản đồ để tin xuất hiện trong mục **Việc làm quanh bạn** của sinh viên ở gần.",
+      "Bạn có thể ghi thêm **ngành học phù hợp**. Sinh viên đúng ngành được gợi ý tin của bạn trước và được xếp cao ở mục Tìm ứng viên."
     ]
   },
   {
     "id": "phi",
     "title": "Loại tin, phí và thanh toán",
     "body": [
-      "Phí đăng tin tính theo **thời gian tin hiển thị** và **dung lượng ảnh**: phí = đơn giá mỗi ngày × số ngày hiển thị + phí ảnh. Đơn giá mỗi ngày: **tin thường 1.000 đ**, **tin nổi bật 1.500 đ**, **tin tuyển gấp 2.000 đ**. Số ngày hiển thị tính từ lúc thanh toán tới hết hạn nộp hồ sơ (tối đa 90 ngày). Phí thấp nhất 2.000 đ.",
-      "Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên, mỗi ảnh tính 1.000 đ cho mỗi 100 KB, làm tròn lên (ảnh dưới 100 KB tính 1.000 đ). Không đăng ảnh thì không mất phí ảnh. Trang đăng tin hiện **phí dự kiến** ngay khi bạn chọn hạn nộp, loại tin và ảnh.",
-      "Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, rồi tới nổi bật, rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.",
+      "Có ba loại tin với đơn giá mỗi ngày hiển thị: **tin thường 1.000 đ**, **tin nổi bật 1.500 đ**, **tin tuyển gấp 2.000 đ**. Khi sinh viên tìm việc, tin tuyển gấp xếp trên cùng, kế đến là tin nổi bật rồi tin thường. Hai loại trả phí cao còn có mục riêng trên trang chủ.",
+      "Tổng phí gồm đơn giá mỗi ngày nhân với số ngày hiển thị, cộng thêm phí ảnh. Số ngày hiển thị tính từ lúc thanh toán đến hết hạn nộp hồ sơ, tối đa 90 ngày. Phí thấp nhất là 2.000 đ.",
+      "Mỗi tin đính kèm được tối đa 5 ảnh. Ảnh được tự thu nhỏ khi tải lên và tính 1.000 đ cho mỗi 100 KB, làm tròn lên. Không đăng ảnh thì không mất phí ảnh. Trang đăng tin hiện **phí dự kiến** ngay khi bạn chọn hạn nộp, loại tin và ảnh.",
       "Mỗi tài khoản được **miễn phí tin thường đầu tiên** nếu tin hiển thị tối đa 7 ngày và không đăng ảnh.",
-      "Bạn có thể ghi **ngành học phù hợp** cho tin. Sinh viên đang học đúng ngành đó được gợi ý tin của bạn trước, và bạn thấy họ ở đầu mục Tìm ứng viên.",
-      "Quy trình: đăng tin → quản trị viên duyệt nội dung → tin chuyển sang **Chờ thanh toán** → bạn quét mã QR chuyển khoản → tin hiển thị. Duyệt trước, thu sau, nên tin bị từ chối thì bạn chưa mất tiền.",
-      "Xem lại mọi giao dịch ở **Lịch sử thanh toán** (trong Tài khoản). Giao dịch đang chờ thì bấm \"Thanh toán tiếp\" để mở lại mã QR."
+      "Tin được quản trị viên duyệt nội dung trước. Tin có phí sau đó chuyển sang **Chờ thanh toán**, bạn quét mã QR chuyển khoản và tin hiển thị. Tin miễn phí hiển thị ngay khi được duyệt. Tin bị từ chối thì bạn không mất tiền.",
+      "Mọi giao dịch được lưu ở **Lịch sử thanh toán** trong Tài khoản. Với giao dịch đang chờ, bấm **Thanh toán tiếp** để mở lại mã QR."
     ]
   },
   {
     "id": "quan-ly-tin",
     "title": "Sửa và đóng tin",
     "body": [
-      "Tin còn chờ duyệt, bị từ chối hoặc chờ thanh toán thì bấm **Sửa** ở tab Tin tuyển dụng để chỉnh nội dung, sửa xong tin quay về chờ duyệt. **Tin đã thanh toán thì không sửa được nữa**, muốn đổi nội dung thì đóng tin và đăng tin mới.",
-      "Tin vi phạm điều khoản sẽ bị quản trị viên đóng hẳn, phí đã thanh toán không được hoàn lại.",
-      "Tuyển đủ hoặc không cần nữa thì bấm **Đóng tin**. Tin quá hạn nộp hiện nhãn \"Hết hạn\" và không còn hiển thị cho sinh viên."
+      "Tin đang chờ duyệt, bị từ chối hoặc chờ thanh toán thì bấm **Sửa** ở tab **Tin của tôi**. Tin sửa xong quay về trạng thái chờ duyệt. **Tin đã thanh toán thì không sửa được**, nếu muốn đổi nội dung bạn đóng tin cũ và đăng tin mới.",
+      "Khi đã tuyển đủ hoặc không còn nhu cầu, bấm **Đóng tin**. Tin quá hạn nộp được gắn nhãn \"Hết hạn\" và không còn hiển thị cho sinh viên.",
+      "Tin vi phạm điều khoản sẽ bị quản trị viên gỡ, phí đã thanh toán không được hoàn lại."
     ]
   },
   {
     "id": "ung-vien",
     "title": "Xem và duyệt hồ sơ ứng viên",
     "body": [
-      "Có hồ sơ mới thì bạn nhận thông báo ở biểu tượng chuông trên đầu màn hình. Bấm **Ứng viên** ở tin tương ứng để xem danh sách.",
-      "Mỗi hồ sơ có thông tin học vấn, giới thiệu, kỹ năng, lời nhắn, CV (nếu có) và điểm đánh giá từ các nhà tuyển dụng trước. Bạn mở danh sách là ứng viên được báo \"nhà tuyển dụng đã xem hồ sơ\".",
-      "Gắn trạng thái cho từng hồ sơ: **Đã xem xét**, **Đã phỏng vấn**, rồi **Tuyển dụng** hoặc **Từ chối** (có thể kèm phản hồi). Danh sách lọc được theo trạng thái. Ứng viên được báo mỗi lần trạng thái đổi.",
-      "Muốn phỏng vấn thì bấm **Gửi email mời phỏng vấn**: ViệcSV điền sẵn một mẫu thư, bạn ghi thời gian, địa điểm rồi gửi. Thư tới email của ứng viên kèm thông tin liên hệ của doanh nghiệp để ứng viên trả lời bạn.",
-      "Hệ thống không cho tuyển quá số lượng cần tuyển. Tuyển đủ thì tin tự ngừng nhận hồ sơ."
+      "Có hồ sơ mới, bạn nhận thông báo ở **biểu tượng chuông**. Bấm **Ứng viên** ở tin tương ứng để xem danh sách.",
+      "Mỗi hồ sơ gồm học vấn, giới thiệu, kỹ năng, lời nhắn, CV (nếu có) và điểm đánh giá từ những nơi ứng viên từng làm. Khi bạn mở danh sách, ứng viên được báo là hồ sơ đã được xem.",
+      "Cập nhật trạng thái theo tiến trình: **Đã xem xét**, **Đã phỏng vấn**, rồi **Tuyển dụng** hoặc **Từ chối**, có thể kèm lời phản hồi. Ứng viên được thông báo mỗi lần trạng thái thay đổi.",
+      "Muốn hẹn phỏng vấn, bấm **Gửi email mời phỏng vấn**. Thư mẫu được soạn sẵn, bạn điền thời gian, địa điểm rồi gửi. Thư kèm thông tin liên hệ của doanh nghiệp để ứng viên trả lời.",
+      "Khi đã tuyển đủ số lượng, tin tự ngừng nhận hồ sơ."
     ]
   },
   {
     "id": "tim-ung-vien",
     "title": "Tìm ứng viên và mời ứng tuyển",
     "body": [
-      "Mục **Tìm ứng viên** (miễn phí, cần doanh nghiệp đã xác minh) liệt kê sinh viên đã điền đủ hồ sơ và cho phép nhà tuyển dụng tìm thấy.",
-      "Chọn một tin ở ô **Phù hợp với tin** để xếp ứng viên theo mức phù hợp: hợp ngành học, kỹ năng (AI so theo nghĩa), cùng thành phố, muốn làm ca của tin.",
-      "Danh sách chỉ hiện ngành học, năm học, thành phố, kỹ năng, ca muốn làm và tên viết tắt. Bấm **Mở hồ sơ** để thấy họ tên, ảnh, trường, đánh giá, số điện thoại, email, CV. Mỗi ngày xem được tối đa 5 hồ sơ mới (mở lại hồ sơ đã xem trong ngày không tính). Cần xem thêm thì bấm **Mở khóa 24 giờ** và thanh toán 10.000 đ qua mã QR: trong 24 giờ kể từ lúc thanh toán, bạn xem không giới hạn. Hết 24 giờ thì quay về 5 hồ sơ mỗi ngày.",
-      "Ở hồ sơ, chọn một tin đang tuyển và bấm **Gửi lời mời**: ứng viên nhận thông báo và email có liên kết tới tin. Ứng viên ứng tuyển thì hồ sơ hiện ở trang Ứng viên của tin như bình thường."
+      "Mục **Tìm ứng viên** dành cho doanh nghiệp đã xác minh, gồm những sinh viên đã hoàn thiện hồ sơ và đồng ý cho nhà tuyển dụng tìm thấy.",
+      "Chọn một tin ở ô **Phù hợp với tin** để xếp ứng viên theo mức phù hợp, dựa trên ngành học, kỹ năng (AI so theo nghĩa), thành phố và ca muốn làm.",
+      "Danh sách chỉ hiện tên viết tắt cùng ngành học, năm học, thành phố, kỹ năng và ca muốn làm. Bấm **Mở hồ sơ** để xem họ tên, ảnh, trường, đánh giá, số điện thoại, email và CV.",
+      "Mỗi ngày bạn được mở miễn phí 5 hồ sơ mới, xem lại hồ sơ đã mở trong ngày không tính thêm. Cần xem nhiều hơn thì bấm **Mở khóa 24 giờ** và thanh toán 10.000 đ qua mã QR để xem không giới hạn trong 24 giờ.",
+      "Gặp ứng viên phù hợp, chọn một tin đang tuyển và bấm **Gửi lời mời**. Ứng viên nhận thông báo và email có liên kết đến tin."
     ]
   },
   {
     "id": "nhan-tin",
     "title": "Nhắn tin với ứng viên",
     "body": [
-      "Sinh viên đã nộp hồ sơ vào tin của bạn có thể nhắn tin cho bạn. Bạn trả lời ở mục **Tin nhắn**.",
-      "Bấm **Nhận** một hồ sơ thì bạn cũng chủ động nhắn được cho sinh viên đó để hẹn lịch, trao đổi công việc.",
+      "Sinh viên đã nộp hồ sơ có thể nhắn tin cho bạn, bạn trả lời ở tab **Tin nhắn**.",
+      "Sau khi bấm **Tuyển dụng**, bạn có thể chủ động nhắn cho ứng viên để hẹn lịch và trao đổi công việc.",
       "Tab **Tin nhắn** hiện số tin chưa đọc."
     ]
   },
@@ -194,27 +197,29 @@ export const EMPLOYER_GUIDE_STEPS: ContentSection[] = [
     "id": "theo-doi",
     "title": "Theo dõi quá trình tuyển dụng",
     "body": [
-      "Mục **Theo dõi tuyển dụng** (trong Tài khoản) cho biết số tin đang tuyển, lượt xem, số hồ sơ nhận được và số hồ sơ còn chờ xử lý, kèm biểu đồ hồ sơ trong 30 ngày gần nhất.",
-      "Bảng \"Tiến độ từng tin\" cho thấy tin nào đã nhận được bao nhiêu trên số cần tuyển và còn mấy ngày hết hạn."
+      "Mục **Theo dõi tuyển dụng** trong Tài khoản tổng hợp số tin đang tuyển, lượt xem, số hồ sơ đã nhận và số hồ sơ chờ xử lý, kèm biểu đồ hồ sơ trong 30 ngày gần nhất.",
+      "Bảng tiến độ cho biết mỗi tin đã tuyển được bao nhiêu người trên số cần tuyển và còn bao lâu thì hết hạn."
     ]
   },
   {
     "id": "danh-gia",
     "title": "Xác nhận làm xong và đánh giá",
     "body": [
-      "Khi sinh viên đã làm xong hoặc nghỉ việc, vào **Tài khoản**, **Đánh giá** và bấm **Đã làm xong**. Sinh viên cũng phải bấm, bên nào bấm trước thì bên kia có 7 ngày để bấm theo, quá hạn hệ thống tự xác nhận. Làm bao lâu cũng được, không có hạn. Bấm rồi không rút lại.",
-      "Đánh giá gồm số sao chung, hai tiêu chí (đúng giờ, thái độ) và nhận xét. Chấm 1-2 sao phải nêu lý do tối thiểu 30 ký tự và gửi kèm ảnh minh chứng (tối đa 3 ảnh, sinh viên đó, các nhà tuyển dụng và quản trị viên xem được). Sau khi hai bên đã xác nhận, mỗi bên có 7 ngày để đánh giá, gửi rồi không sửa được. Đánh giá ẩn tới khi cả hai cùng đánh giá xong, hết 7 ngày thì hiện đánh giá của bên đã viết.",
-      "Sinh viên cũng đánh giá bạn (trả lương đúng hẹn, công việc đúng mô tả), hiện công khai ở trang công ty của bạn, không ghi tên sinh viên. Sinh viên chấm 1-2 sao cũng phải gửi kèm ảnh minh chứng, ảnh hiện công khai cùng đánh giá. Bạn viết được một **phản hồi** dưới mỗi đánh giá về mình, và **báo cáo** đánh giá từ 3 sao trở xuống nếu sai sự thật. Quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại đánh giá.",
-      "Phí đăng tin, gói mở khóa xem hồ sơ và trợ lý AI đều có nút **Đánh giá dịch vụ**. Chấm 1-2 sao thì nêu lý do để chúng tôi cải thiện."
+      "Khi sinh viên đã làm xong hoặc nghỉ việc, vào **Tài khoản**, chọn **Đánh giá** và bấm **Đã làm xong**. Sinh viên cũng cần xác nhận. Bên nào bấm trước thì bên kia có 7 ngày để bấm theo, quá thời gian đó hệ thống tự xác nhận. Đã bấm thì không rút lại được.",
+      "Sau khi hai bên xác nhận, mỗi bên có 7 ngày để đánh giá. Bạn chấm số sao chung, hai tiêu chí đúng giờ, thái độ và viết nhận xét. Đánh giá được giấu cho đến khi cả hai cùng gửi, hết 7 ngày thì đánh giá của bên đã viết sẽ hiện ra. Đã gửi thì không sửa được.",
+      "Chấm 1-2 sao cần nêu lý do (tối thiểu 30 ký tự) và gửi kèm tối đa 3 ảnh minh chứng. Ảnh này chỉ sinh viên được đánh giá, các nhà tuyển dụng và quản trị viên xem được.",
+      "Sinh viên cũng đánh giá bạn về việc trả lương đúng hẹn và công việc đúng mô tả. Đánh giá này hiện công khai ở trang công ty, không ghi tên sinh viên. Nếu sinh viên chấm 1-2 sao, ảnh minh chứng của họ cũng hiện công khai.",
+      "Bạn có thể viết **phản hồi** dưới đánh giá về mình. Với đánh giá từ 3 sao trở xuống mà không đúng sự thật, bạn **báo cáo** để quản trị viên xem minh chứng của hai bên rồi gỡ hoặc giữ lại.",
+      "Phí đăng tin, gói mở khóa xem hồ sơ và trợ lý AI đều có nút **Đánh giá dịch vụ** để bạn góp ý cho ViệcSV."
     ]
   },
   {
     "id": "ho-tro",
     "title": "Góp ý và trợ lý AI",
     "body": [
-      "Chưa có ngành nghề hoặc địa điểm bạn cần, hoặc muốn nhắn điều gì cho quản trị viên? Vào **Tài khoản**, **Góp ý**. Quản trị viên duyệt thì mục mới vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.",
-      "Bấm biểu tượng **ngôi sao** ở góc trên bên phải (hoặc mục **Trợ lý AI** trong Tài khoản) để nhờ trợ lý AI viết tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu. Hãy đọc lại nội dung AI viết trước khi đăng.",
-      "Muốn **xóa tài khoản**: vào **Tài khoản**, **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email là xóa ngay. Còn công việc đang làm, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được."
+      "Nếu thiếu ngành nghề, địa điểm bạn cần, hoặc muốn nhắn điều gì đến quản trị viên, hãy vào **Tài khoản**, chọn **Góp ý**. Đề xuất được tiếp nhận sẽ vào danh mục ngay. Mỗi tài khoản có tối đa 5 góp ý đang chờ.",
+      "Bấm biểu tượng **ngôi sao** ở góc trên bên phải, hoặc chọn **Trợ lý AI** trong Tài khoản, để nhờ trợ lý AI soạn tin tuyển dụng hoặc giải đáp cách dùng. Mỗi ngày hỏi được 40 câu. Hãy đọc lại nội dung AI viết trước khi đăng.",
+      "Khi muốn **xóa tài khoản**, vào **Tài khoản**, chọn **Xóa tài khoản**, nêu lý do rồi nhập mã gửi về email. Tài khoản còn công việc chưa hoàn thành, hoặc còn tin đang hiển thị, chờ duyệt, chờ thanh toán thì chưa xóa được."
     ]
   }
 ]
