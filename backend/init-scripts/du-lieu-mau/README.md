@@ -26,3 +26,15 @@ Xóa: `xoa_du_lieu_mau.sql` (không đụng tài khoản thật), rồi xóa th�
 Ảnh minh chứng cho các đánh giá mẫu 1-2 sao và đánh giá bị báo cáo (ảnh tin nhắn, bảng chấm công, biên lai giả lập trong `anh-minh-chung/`, tạo bằng `anh-minh-chung/tao_anh.cjs`): chạy `python gan_anh_minh_chung.py` sau khi nạp dữ liệu mẫu. Script chép ảnh vào `backend/uploads` và ghi khóa ảnh vào `review.reviews`, chạy lại nhiều lần được.
 
 Đánh giá dịch vụ mẫu (mục Phản hồi dịch vụ của quản trị viên): chạy `python tao_danh_gia_dich_vu.py` khi hệ thống đang bật. Script dùng nhà tuyển dụng mẫu 1101-1110 (phí đăng tin theo giao dịch đã thanh toán, trợ lý AI) và sinh viên mẫu 1001-1030 (gợi ý việc làm, trợ lý AI), gọi đúng API, có cả đánh giá thấp kèm lý do, rồi rải ngày trong 30 ngày gần nhất. Chạy lại thì xóa đánh giá cũ của tài khoản mẫu rồi tạo lại.
+
+## Dữ liệu thêm (02/12/2026)
+
+Bộ thứ hai bổ sung cho trang Việc làm và Tìm ứng viên: 90 sinh viên (38 email trường, 25 Đã tốt nghiệp, 27 Tự do), 67 nhà tuyển dụng đã xác minh, 107 tin tuyển dụng
+(93 đang tuyển, 7 chờ duyệt, 5 đã đóng, 2 bị từ chối), 47 giao dịch phí đăng tin. Tên người, tên đơn vị, mã số thuế đều tự bịa. Mã: sinh viên 2001-2090, nhà tuyển dụng 2101-2167, tin 2001-2299.
+Nhà tuyển dụng email `@viecsv.test`, sinh viên email trường hoặc email cá nhân, mật khẩu chung `tram0147x`, đã tắt gửi thư. Danh sách: `them_tai_khoan.tsv`.
+
+1. `python tao_them_du_lieu.py` sinh `them_1_tai_khoan.sql`, `them_2_tin.sql`, `them_xoa.sql` (cố định nhờ seed ngẫu nhiên).
+2. Chạy `them_1_tai_khoan.sql`, khởi động lại identity-service, chờ recruitment có đủ bản sao tài khoản mã 2001-2199.
+3. Chạy `them_2_tin.sql`.
+
+Xóa: `them_xoa.sql` (chỉ động tới mã 2001-2199 và tin 2001-2299).
