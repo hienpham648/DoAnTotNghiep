@@ -56,7 +56,7 @@ export default function AssistantWidget() {
   }, [messages, waiting, open])
 
   // Trang nhắn tin đã có ô nhập ở đúng góc này nên ẩn nút trợ lý để không che
-  const hidden = /\/messages$/.test(pathname)
+  const hidden = /\/messages(\/|$)/.test(pathname)
   if (!usable || !available || hidden) return null
 
   async function ask(text: string) {
