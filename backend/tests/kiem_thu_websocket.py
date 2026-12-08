@@ -20,6 +20,7 @@ import time
 
 import websocket
 
+from db_dich_vu import database_cua
 from kiem_thu_doc import GATEWAY, call, token
 
 PSQL = r'Z:\AppLaptop\PostgreSQL\bin\psql.exe'
@@ -41,7 +42,7 @@ def sql(statement):
     for line in open(r'Z:\DoAnTotNghiep\backend\local.properties', encoding='utf-8'):
         if line.startswith('spring.datasource.password='):
             env['PGPASSWORD'] = line.split('=', 1)[1].strip()
-    r = subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-t', '-A', '-c', statement],
+    r = subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-t', '-A', '-c', statement],
                        env=env, capture_output=True, text=True, encoding='utf-8')
     return r.stdout.strip()
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chạy TRÊN MÁY CHỦ: tạo 7 tài khoản database riêng (mỗi dịch vụ một tài khoản, chỉ có quyền trong schema của mình),
+# Chạy TRÊN MÁY CHỦ: tạo 7 tài khoản database riêng (mỗi dịch vụ một tài khoản, chỉ vào được database viecsv_<dịch vụ> của mình),
 # ghi tên và mật khẩu vào .env, rồi nhắc tạo lại các dịch vụ để dùng tài khoản mới.
 #   bash deploy/tao_tai_khoan_database.sh
 # Chạy lại được: mật khẩu đã có trong .env thì giữ nguyên, chưa có mới sinh. Cần chạy lại sau mỗi lần nạp database
@@ -26,8 +26,8 @@ done
 chmod 600 .env
 
 $DC up -d postgres >/dev/null
-until $DC exec -T postgres pg_isready -U postgres -d viecsv >/dev/null 2>&1; do sleep 2; done
-$DC exec -T postgres psql -U postgres -d viecsv "${ARGS[@]}" -f - < backend/init-scripts/microservice/43_tai_khoan_database_rieng.sql
+until $DC exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do sleep 2; done
+$DC exec -T postgres psql -U postgres -d postgres "${ARGS[@]}" -f - < backend/init-scripts/microservice/tai-khoan-database.sql
 echo
 echo "Đã tạo tài khoản database riêng cho: $SERVICES"
 echo "Tạo lại các dịch vụ để dùng tài khoản mới:"

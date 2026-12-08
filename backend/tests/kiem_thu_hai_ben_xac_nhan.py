@@ -12,6 +12,8 @@ import sys
 import urllib.error
 import urllib.request
 
+from db_dich_vu import database_cua
+
 GATEWAY = os.environ.get('VIECSV_GATEWAY', 'http://localhost:8080')
 PSQL = r'Z:\AppLaptop\PostgreSQL\bin\psql.exe'
 PASSWORD = 'tram0147x'
@@ -33,7 +35,7 @@ def db_password():
 
 def sql(statement):
     env = dict(os.environ, PGPASSWORD=db_password(), PGCLIENTENCODING='UTF8')
-    out = subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-At', '-c', statement],
+    out = subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-At', '-c', statement],
                          capture_output=True, text=True, encoding='utf-8', env=env)
     if out.returncode != 0:
         raise SystemExit(out.stderr)

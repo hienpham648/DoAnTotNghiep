@@ -15,6 +15,7 @@ import time
 
 from datetime import date, timedelta
 
+from db_dich_vu import database_cua
 from kiem_thu_doc import call, check, token
 
 # Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
@@ -47,7 +48,7 @@ def sql(statement):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_tam.sql')
     with open(path, 'w', encoding='utf-8') as f:
         f.write("set client_encoding to 'UTF8';\n" + statement + ';\n')
-    subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-q', '-f', path], env=env, capture_output=True)
+    subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-q', '-f', path], env=env, capture_output=True)
     os.remove(path)
 
 

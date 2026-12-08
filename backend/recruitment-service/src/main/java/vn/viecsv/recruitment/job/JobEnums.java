@@ -1,7 +1,7 @@
 package vn.viecsv.recruitment.job;
 
 /**
- * Các kiểu liệt kê của phần tuyển dụng, khớp với ENUM trong backend/init-scripts/microservice/schema.sql.
+ * Các kiểu liệt kê của phần tuyển dụng, khớp với ENUM trong backend/init-scripts/microservice/database/recruitment.sql.
  * Tên hằng viết thường để trùng đúng giá trị lưu trong database.
  */
 public final class JobEnums {

@@ -1,0 +1,1180 @@
+-- Database viecsv_identity của identity-service (16 bảng). Chỉ dịch vụ này được đọc, ghi.
+-- Dựng cả bảy database: psql -U postgres -d postgres -f ../tao-database.sql
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: identity; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA identity;
+
+--
+-- Name: SCHEMA identity; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON SCHEMA identity IS 'standard public schema';
+
+--
+-- Name: company_size; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.company_size AS ENUM (
+    '1-9',
+    '10-49',
+    '50-199',
+    '200+'
+);
+
+--
+-- Name: gender; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.gender AS ENUM (
+    'male',
+    'female',
+    'other'
+);
+
+--
+-- Name: otp_purpose; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.otp_purpose AS ENUM (
+    'verify_email',
+    'reset_password',
+    'delete_account'
+);
+
+--
+-- Name: user_role; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.user_role AS ENUM (
+    'student',
+    'employer',
+    'admin'
+);
+
+--
+-- Name: user_status; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.user_status AS ENUM (
+    'unverified',
+    'active',
+    'locked'
+);
+
+--
+-- Name: verification_status; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.verification_status AS ENUM (
+    'pending',
+    'verified',
+    'rejected'
+);
+
+--
+-- Name: work_shift; Type: TYPE; Schema: identity; Owner: -
+--
+
+CREATE TYPE identity.work_shift AS ENUM (
+    'morning',
+    'afternoon',
+    'evening',
+    'night'
+);
+
+--
+-- Name: set_updated_at(); Type: FUNCTION; Schema: identity; Owner: -
+--
+
+CREATE FUNCTION identity.set_updated_at() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: account_deletion_requests; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.account_deletion_requests (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    reason character varying(500) NOT NULL,
+    status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    admin_note character varying(500),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    decided_at timestamp with time zone,
+    decided_by bigint,
+    done_at timestamp with time zone,
+    CONSTRAINT account_deletion_requests_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('approved'::character varying)::text, ('rejected'::character varying)::text, ('cancelled'::character varying)::text, ('done'::character varying)::text])))
+);
+
+--
+-- Name: account_deletion_requests_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+CREATE SEQUENCE identity.account_deletion_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: account_deletion_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: identity; Owner: -
+--
+
+ALTER SEQUENCE identity.account_deletion_requests_id_seq OWNED BY identity.account_deletion_requests.id;
+
+--
+-- Name: admin_profiles; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.admin_profiles (
+    user_id bigint NOT NULL,
+    role identity.user_role DEFAULT 'admin'::identity.user_role NOT NULL,
+    full_name character varying(100) NOT NULL,
+    phone character varying(20),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_admin_role CHECK ((role = 'admin'::identity.user_role))
+);
+
+--
+-- Name: TABLE admin_profiles; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.admin_profiles IS 'Hồ sơ quản trị viên';
+
+--
+-- Name: cities; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.cities (
+    id integer NOT NULL,
+    name character varying(100) NOT NULL,
+    sort_order smallint DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: TABLE cities; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.cities IS 'Danh mục thành phố / tỉnh dùng cho tin tuyển dụng và hồ sơ';
+
+--
+-- Name: COLUMN cities.sort_order; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.cities.sort_order IS 'Thứ tự hiển thị trong ô chọn';
+
+--
+-- Name: cities_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+ALTER TABLE identity.cities ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME identity.cities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: companies; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.companies (
+    user_id bigint NOT NULL,
+    role identity.user_role DEFAULT 'employer'::identity.user_role NOT NULL,
+    company_name character varying(200) NOT NULL,
+    tax_code character varying(20),
+    industry character varying(100),
+    company_size identity.company_size,
+    contact_name character varying(100),
+    phone character varying(20),
+    website character varying(255),
+    address character varying(255),
+    city character varying(100),
+    description text,
+    logo_url character varying(500),
+    verification_status identity.verification_status DEFAULT 'pending'::identity.verification_status NOT NULL,
+    verified_at timestamp with time zone,
+    verified_by bigint,
+    reject_reason character varying(500),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    contact_email character varying(255),
+    CONSTRAINT chk_company_rejected CHECK (((verification_status <> 'rejected'::identity.verification_status) OR (reject_reason IS NOT NULL))),
+    CONSTRAINT chk_company_role CHECK ((role = 'employer'::identity.user_role)),
+    CONSTRAINT chk_company_verified CHECK (((verification_status <> 'verified'::identity.verification_status) OR (verified_at IS NOT NULL)))
+);
+
+--
+-- Name: TABLE companies; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.companies IS 'Hồ sơ nhà tuyển dụng';
+
+--
+-- Name: COLUMN companies.tax_code; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.tax_code IS 'Mã số thuế, dùng khi xác minh';
+
+--
+-- Name: COLUMN companies.contact_name; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.contact_name IS 'Người phụ trách tuyển dụng';
+
+--
+-- Name: COLUMN companies.verification_status; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.verification_status IS 'Quản trị viên xác minh trước khi được đăng tin';
+
+--
+-- Name: COLUMN companies.verified_by; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.verified_by IS 'Quản trị viên đã xác minh';
+
+--
+-- Name: COLUMN companies.contact_email; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.companies.contact_email IS 'Email liên hệ tuyển dụng hiển thị công khai, có thể khác email đăng nhập';
+
+--
+-- Name: cv_drafts; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.cv_drafts (
+    student_id bigint NOT NULL,
+    template character varying(20) DEFAULT 'classic'::character varying NOT NULL,
+    content jsonb NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT cv_drafts_template_check CHECK (((template)::text = ANY (ARRAY[('classic'::character varying)::text, ('modern'::character varying)::text, ('photo'::character varying)::text])))
+);
+
+--
+-- Name: deleted_accounts; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.deleted_accounts (
+    id bigint NOT NULL,
+    email_hash character(64) NOT NULL,
+    phone_hash character(64),
+    deleted_at timestamp with time zone NOT NULL
+);
+
+--
+-- Name: deleted_accounts_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+CREATE SEQUENCE identity.deleted_accounts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: deleted_accounts_id_seq; Type: SEQUENCE OWNED BY; Schema: identity; Owner: -
+--
+
+ALTER SEQUENCE identity.deleted_accounts_id_seq OWNED BY identity.deleted_accounts.id;
+
+--
+-- Name: dossier_shares; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.dossier_shares (
+    id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    company_id bigint NOT NULL,
+    requested_parts character varying(60) NOT NULL,
+    granted_parts character varying(60),
+    status character varying(10) DEFAULT 'requested'::character varying NOT NULL,
+    requested_at timestamp with time zone DEFAULT now() NOT NULL,
+    responded_at timestamp with time zone,
+    expires_at timestamp with time zone,
+    viewed_at timestamp with time zone,
+    CONSTRAINT dossier_shares_status_check CHECK (((status)::text = ANY (ARRAY[('requested'::character varying)::text, ('granted'::character varying)::text, ('declined'::character varying)::text, ('revoked'::character varying)::text])))
+);
+
+--
+-- Name: TABLE dossier_shares; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.dossier_shares IS 'Quyền nhà tuyển dụng xem hồ sơ giấy tờ của sinh viên: mỗi cặp một dòng, yêu cầu mới ghi đè yêu cầu cũ';
+
+--
+-- Name: dossier_shares_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+CREATE SEQUENCE identity.dossier_shares_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: dossier_shares_id_seq; Type: SEQUENCE OWNED BY; Schema: identity; Owner: -
+--
+
+ALTER SEQUENCE identity.dossier_shares_id_seq OWNED BY identity.dossier_shares.id;
+
+--
+-- Name: email_otps; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.email_otps (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    purpose identity.otp_purpose NOT NULL,
+    code_hash character varying(255) NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    attempts smallint DEFAULT 0 NOT NULL,
+    used_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_otp_attempts CHECK (((attempts >= 0) AND (attempts <= 5))),
+    CONSTRAINT chk_otp_expiry CHECK ((expires_at > created_at))
+);
+
+--
+-- Name: TABLE email_otps; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.email_otps IS 'Mã OTP gửi qua email (xác thực email, đặt lại mật khẩu)';
+
+--
+-- Name: COLUMN email_otps.code_hash; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.email_otps.code_hash IS 'Mã OTP đã băm bằng BCrypt, không lưu mã gốc';
+
+--
+-- Name: COLUMN email_otps.attempts; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.email_otps.attempts IS 'Số lần nhập sai, tối đa 5 thì mã bị vô hiệu';
+
+--
+-- Name: COLUMN email_otps.used_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.email_otps.used_at IS 'Thời điểm dùng mã; khác NULL nghĩa là mã đã dùng, không dùng lại được';
+
+--
+-- Name: email_otps_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+ALTER TABLE identity.email_otps ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME identity.email_otps_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: refresh_tokens; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.refresh_tokens (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    token_hash character(64) NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    revoked_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_refresh_expiry CHECK ((expires_at > created_at))
+);
+
+--
+-- Name: TABLE refresh_tokens; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.refresh_tokens IS 'Phiên đăng nhập (refresh token), mỗi thiết bị một dòng';
+
+--
+-- Name: COLUMN refresh_tokens.token_hash; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.refresh_tokens.token_hash IS 'SHA-256 (dạng hex) của refresh token, không lưu token gốc';
+
+--
+-- Name: COLUMN refresh_tokens.revoked_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.refresh_tokens.revoked_at IS 'Thời điểm thu hồi (đăng xuất, đổi token); khác NULL là không dùng được nữa';
+
+--
+-- Name: refresh_tokens_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+ALTER TABLE identity.refresh_tokens ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME identity.refresh_tokens_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: skills; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.skills (
+    id integer NOT NULL,
+    name character varying(100) NOT NULL
+);
+
+--
+-- Name: TABLE skills; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.skills IS 'Danh mục kỹ năng';
+
+--
+-- Name: skills_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+ALTER TABLE identity.skills ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME identity.skills_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: student_availabilities; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.student_availabilities (
+    student_id bigint NOT NULL,
+    day_of_week smallint NOT NULL,
+    shift identity.work_shift NOT NULL,
+    CONSTRAINT chk_sa_day CHECK (((day_of_week >= 1) AND (day_of_week <= 7)))
+);
+
+--
+-- Name: TABLE student_availabilities; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_availabilities IS 'Lịch rảnh của sinh viên';
+
+--
+-- Name: COLUMN student_availabilities.day_of_week; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_availabilities.day_of_week IS '1 = Thứ Hai ... 7 = Chủ nhật';
+
+--
+-- Name: COLUMN student_availabilities.shift; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_availabilities.shift IS 'morning: sáng, afternoon: chiều, evening: tối, night: đêm';
+
+--
+-- Name: student_documents; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.student_documents (
+    id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    kind character varying(12) NOT NULL,
+    title character varying(150),
+    issuer character varying(150),
+    issued_year smallint,
+    file_key character varying(300) NOT NULL,
+    file_name character varying(150) NOT NULL,
+    content_type character varying(20) NOT NULL,
+    size_bytes integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT student_documents_kind_check CHECK (((kind)::text = ANY (ARRAY[('degree'::character varying)::text, ('id_front'::character varying)::text, ('id_back'::character varying)::text, ('health'::character varying)::text])))
+);
+
+--
+-- Name: TABLE student_documents; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_documents IS 'Giấy tờ sinh viên tải lên: văn bằng (nhiều), CCCD hai mặt, giấy khám sức khỏe (mỗi loại một)';
+
+--
+-- Name: student_documents_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+CREATE SEQUENCE identity.student_documents_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: student_documents_id_seq; Type: SEQUENCE OWNED BY; Schema: identity; Owner: -
+--
+
+ALTER SEQUENCE identity.student_documents_id_seq OWNED BY identity.student_documents.id;
+
+--
+-- Name: student_dossiers; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.student_dossiers (
+    student_id bigint NOT NULL,
+    gender character varying(10),
+    ethnicity character varying(50),
+    hometown character varying(200),
+    current_address character varying(250),
+    permanent_address character varying(250),
+    id_number character varying(20),
+    emergency_name character varying(100),
+    emergency_phone character varying(20),
+    health_exam_date date,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: TABLE student_dossiers; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_dossiers IS 'Lý lịch bổ sung của sinh viên (chỉ chính chủ xem)';
+
+--
+-- Name: student_profiles; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.student_profiles (
+    user_id bigint NOT NULL,
+    role identity.user_role DEFAULT 'student'::identity.user_role NOT NULL,
+    full_name character varying(100) NOT NULL,
+    phone character varying(20),
+    date_of_birth date,
+    gender identity.gender,
+    school character varying(200),
+    major character varying(150),
+    study_year smallint,
+    city character varying(100),
+    bio text,
+    avatar_url character varying(500),
+    cv_url character varying(500),
+    cv_file_name character varying(255),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    cv_uploaded_at timestamp with time zone,
+    searchable boolean DEFAULT true NOT NULL,
+    profile_kind character varying(10),
+    graduation_year smallint,
+    CONSTRAINT chk_student_role CHECK ((role = 'student'::identity.user_role)),
+    CONSTRAINT chk_student_year CHECK (((study_year >= 1) AND (study_year <= 7)))
+);
+
+--
+-- Name: TABLE student_profiles; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_profiles IS 'Hồ sơ sinh viên';
+
+--
+-- Name: COLUMN student_profiles.phone; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.phone IS 'Chỉ để nhà tuyển dụng liên hệ, không dùng đăng nhập';
+
+--
+-- Name: COLUMN student_profiles.study_year; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.study_year IS 'Sinh viên năm mấy';
+
+--
+-- Name: COLUMN student_profiles.cv_url; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.cv_url IS 'Khóa file CV hiện tại trong kho lưu trữ';
+
+--
+-- Name: COLUMN student_profiles.cv_file_name; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.cv_file_name IS 'Tên file gốc sinh viên tải lên, để hiển thị';
+
+--
+-- Name: COLUMN student_profiles.cv_uploaded_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.student_profiles.cv_uploaded_at IS 'Thời điểm tải CV hiện tại lên';
+
+--
+-- Name: student_skills; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.student_skills (
+    student_id bigint NOT NULL,
+    skill_id integer NOT NULL
+);
+
+--
+-- Name: TABLE student_skills; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.student_skills IS 'Kỹ năng của sinh viên';
+
+--
+-- Name: users; Type: TABLE; Schema: identity; Owner: -
+--
+
+CREATE TABLE identity.users (
+    id bigint NOT NULL,
+    email character varying(255) NOT NULL,
+    password_hash character varying(255) NOT NULL,
+    role identity.user_role NOT NULL,
+    status identity.user_status DEFAULT 'unverified'::identity.user_status NOT NULL,
+    email_verified_at timestamp with time zone,
+    last_login_at timestamp with time zone,
+    locked_at timestamp with time zone,
+    locked_by bigint,
+    lock_reason character varying(500),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    chat_locked_at timestamp with time zone,
+    chat_locked_by bigint,
+    chat_lock_reason character varying(500),
+    avatar_key character varying(255),
+    avatar_type character varying(30),
+    default_avatar smallint,
+    terms_accepted_at timestamp with time zone,
+    terms_version character varying(20),
+    deleted_at timestamp with time zone,
+    deleted_email character varying(255),
+    CONSTRAINT chk_users_email_lower CHECK (((email)::text = lower((email)::text))),
+    CONSTRAINT chk_users_locked CHECK (((status <> 'locked'::identity.user_status) OR (locked_at IS NOT NULL)))
+);
+
+--
+-- Name: TABLE users; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON TABLE identity.users IS 'Tài khoản người dùng';
+
+--
+-- Name: COLUMN users.password_hash; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.password_hash IS 'Mật khẩu đã băm bằng bcrypt, không lưu mật khẩu gốc';
+
+--
+-- Name: COLUMN users.status; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.status IS 'unverified: chưa xác thực email; locked: bị quản trị viên khóa';
+
+--
+-- Name: COLUMN users.locked_by; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.locked_by IS 'Quản trị viên thực hiện khóa';
+
+--
+-- Name: COLUMN users.chat_locked_at; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.chat_locked_at IS 'Thời điểm bị khóa nhắn tin với quản trị viên (NULL = không bị khóa)';
+
+--
+-- Name: COLUMN users.chat_locked_by; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.chat_locked_by IS 'Quản trị viên khóa tin nhắn';
+
+--
+-- Name: COLUMN users.chat_lock_reason; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.chat_lock_reason IS 'Lý do khóa tin nhắn';
+
+--
+-- Name: COLUMN users.avatar_key; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.avatar_key IS 'Khóa file ảnh đại diện trong kho lưu file; NULL là dùng hình mặc định';
+
+--
+-- Name: COLUMN users.deleted_email; Type: COMMENT; Schema: identity; Owner: -
+--
+
+COMMENT ON COLUMN identity.users.deleted_email IS 'Email trước khi xóa tài khoản, chỉ quản trị viên xem được';
+
+--
+-- Name: users_id_seq; Type: SEQUENCE; Schema: identity; Owner: -
+--
+
+ALTER TABLE identity.users ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME identity.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: account_deletion_requests id; Type: DEFAULT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.account_deletion_requests ALTER COLUMN id SET DEFAULT nextval('identity.account_deletion_requests_id_seq'::regclass);
+
+--
+-- Name: deleted_accounts id; Type: DEFAULT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.deleted_accounts ALTER COLUMN id SET DEFAULT nextval('identity.deleted_accounts_id_seq'::regclass);
+
+--
+-- Name: dossier_shares id; Type: DEFAULT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.dossier_shares ALTER COLUMN id SET DEFAULT nextval('identity.dossier_shares_id_seq'::regclass);
+
+--
+-- Name: student_documents id; Type: DEFAULT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_documents ALTER COLUMN id SET DEFAULT nextval('identity.student_documents_id_seq'::regclass);
+
+--
+-- Name: account_deletion_requests account_deletion_requests_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.account_deletion_requests
+    ADD CONSTRAINT account_deletion_requests_pkey PRIMARY KEY (id);
+
+--
+-- Name: admin_profiles admin_profiles_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.admin_profiles
+    ADD CONSTRAINT admin_profiles_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: cities cities_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.cities
+    ADD CONSTRAINT cities_pkey PRIMARY KEY (id);
+
+--
+-- Name: companies companies_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.companies
+    ADD CONSTRAINT companies_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: cv_drafts cv_drafts_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.cv_drafts
+    ADD CONSTRAINT cv_drafts_pkey PRIMARY KEY (student_id);
+
+--
+-- Name: deleted_accounts deleted_accounts_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.deleted_accounts
+    ADD CONSTRAINT deleted_accounts_pkey PRIMARY KEY (id);
+
+--
+-- Name: dossier_shares dossier_shares_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.dossier_shares
+    ADD CONSTRAINT dossier_shares_pkey PRIMARY KEY (id);
+
+--
+-- Name: email_otps email_otps_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.email_otps
+    ADD CONSTRAINT email_otps_pkey PRIMARY KEY (id);
+
+--
+-- Name: refresh_tokens refresh_tokens_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.refresh_tokens
+    ADD CONSTRAINT refresh_tokens_pkey PRIMARY KEY (id);
+
+--
+-- Name: skills skills_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.skills
+    ADD CONSTRAINT skills_pkey PRIMARY KEY (id);
+
+--
+-- Name: student_availabilities student_availabilities_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_availabilities
+    ADD CONSTRAINT student_availabilities_pkey PRIMARY KEY (student_id, day_of_week, shift);
+
+--
+-- Name: student_documents student_documents_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_documents
+    ADD CONSTRAINT student_documents_pkey PRIMARY KEY (id);
+
+--
+-- Name: student_dossiers student_dossiers_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_dossiers
+    ADD CONSTRAINT student_dossiers_pkey PRIMARY KEY (student_id);
+
+--
+-- Name: student_profiles student_profiles_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_profiles
+    ADD CONSTRAINT student_profiles_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: student_skills student_skills_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_skills
+    ADD CONSTRAINT student_skills_pkey PRIMARY KEY (student_id, skill_id);
+
+--
+-- Name: cities uq_cities_name; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.cities
+    ADD CONSTRAINT uq_cities_name UNIQUE (name);
+
+--
+-- Name: companies uq_companies_tax_code; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.companies
+    ADD CONSTRAINT uq_companies_tax_code UNIQUE (tax_code);
+
+--
+-- Name: dossier_shares uq_dossier_shares_pair; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.dossier_shares
+    ADD CONSTRAINT uq_dossier_shares_pair UNIQUE (student_id, company_id);
+
+--
+-- Name: refresh_tokens uq_refresh_tokens_hash; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.refresh_tokens
+    ADD CONSTRAINT uq_refresh_tokens_hash UNIQUE (token_hash);
+
+--
+-- Name: users uq_users_email; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.users
+    ADD CONSTRAINT uq_users_email UNIQUE (email);
+
+--
+-- Name: users uq_users_id_role; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.users
+    ADD CONSTRAINT uq_users_id_role UNIQUE (id, role);
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+--
+-- Name: idx_companies_city; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_companies_city ON identity.companies USING btree (city);
+
+--
+-- Name: idx_companies_verification; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_companies_verification ON identity.companies USING btree (verification_status);
+
+--
+-- Name: idx_deleted_accounts_email; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_deleted_accounts_email ON identity.deleted_accounts USING btree (email_hash);
+
+--
+-- Name: idx_deleted_accounts_phone; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_deleted_accounts_phone ON identity.deleted_accounts USING btree (phone_hash);
+
+--
+-- Name: idx_deletion_requests_status; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_deletion_requests_status ON identity.account_deletion_requests USING btree (status, created_at);
+
+--
+-- Name: idx_deletion_requests_user; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_deletion_requests_user ON identity.account_deletion_requests USING btree (user_id);
+
+--
+-- Name: idx_dossier_shares_company; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_dossier_shares_company ON identity.dossier_shares USING btree (company_id);
+
+--
+-- Name: idx_email_otps_user_purpose; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_email_otps_user_purpose ON identity.email_otps USING btree (user_id, purpose, created_at DESC);
+
+--
+-- Name: idx_refresh_tokens_user; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_refresh_tokens_user ON identity.refresh_tokens USING btree (user_id);
+
+--
+-- Name: idx_student_documents_student; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_student_documents_student ON identity.student_documents USING btree (student_id);
+
+--
+-- Name: idx_student_skills_skill; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_student_skills_skill ON identity.student_skills USING btree (skill_id);
+
+--
+-- Name: idx_users_role_status; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE INDEX idx_users_role_status ON identity.users USING btree (role, status);
+
+--
+-- Name: uq_skills_name; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_skills_name ON identity.skills USING btree (lower((name)::text));
+
+--
+-- Name: uq_student_documents_single; Type: INDEX; Schema: identity; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_student_documents_single ON identity.student_documents USING btree (student_id, kind) WHERE ((kind)::text <> 'degree'::text);
+
+--
+-- Name: admin_profiles trg_admin_profiles_updated_at; Type: TRIGGER; Schema: identity; Owner: -
+--
+
+CREATE TRIGGER trg_admin_profiles_updated_at BEFORE UPDATE ON identity.admin_profiles FOR EACH ROW EXECUTE FUNCTION identity.set_updated_at();
+
+--
+-- Name: companies trg_companies_updated_at; Type: TRIGGER; Schema: identity; Owner: -
+--
+
+CREATE TRIGGER trg_companies_updated_at BEFORE UPDATE ON identity.companies FOR EACH ROW EXECUTE FUNCTION identity.set_updated_at();
+
+--
+-- Name: student_profiles trg_student_profiles_updated_at; Type: TRIGGER; Schema: identity; Owner: -
+--
+
+CREATE TRIGGER trg_student_profiles_updated_at BEFORE UPDATE ON identity.student_profiles FOR EACH ROW EXECUTE FUNCTION identity.set_updated_at();
+
+--
+-- Name: users trg_users_updated_at; Type: TRIGGER; Schema: identity; Owner: -
+--
+
+CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON identity.users FOR EACH ROW EXECUTE FUNCTION identity.set_updated_at();
+
+--
+-- Name: account_deletion_requests account_deletion_requests_user_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.account_deletion_requests
+    ADD CONSTRAINT account_deletion_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES identity.users(id);
+
+--
+-- Name: companies companies_verified_by_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.companies
+    ADD CONSTRAINT companies_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES identity.users(id) ON DELETE SET NULL;
+
+--
+-- Name: cv_drafts cv_drafts_student_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.cv_drafts
+    ADD CONSTRAINT cv_drafts_student_id_fkey FOREIGN KEY (student_id) REFERENCES identity.users(id) ON DELETE CASCADE;
+
+--
+-- Name: dossier_shares dossier_shares_company_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.dossier_shares
+    ADD CONSTRAINT dossier_shares_company_id_fkey FOREIGN KEY (company_id) REFERENCES identity.companies(user_id) ON DELETE CASCADE;
+
+--
+-- Name: dossier_shares dossier_shares_student_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.dossier_shares
+    ADD CONSTRAINT dossier_shares_student_id_fkey FOREIGN KEY (student_id) REFERENCES identity.student_profiles(user_id) ON DELETE CASCADE;
+
+--
+-- Name: email_otps email_otps_user_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.email_otps
+    ADD CONSTRAINT email_otps_user_id_fkey FOREIGN KEY (user_id) REFERENCES identity.users(id) ON DELETE CASCADE;
+
+--
+-- Name: admin_profiles fk_admin_user; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.admin_profiles
+    ADD CONSTRAINT fk_admin_user FOREIGN KEY (user_id, role) REFERENCES identity.users(id, role) ON DELETE CASCADE;
+
+--
+-- Name: companies fk_companies_city; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.companies
+    ADD CONSTRAINT fk_companies_city FOREIGN KEY (city) REFERENCES identity.cities(name) ON UPDATE CASCADE;
+
+--
+-- Name: companies fk_company_user; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.companies
+    ADD CONSTRAINT fk_company_user FOREIGN KEY (user_id, role) REFERENCES identity.users(id, role) ON DELETE CASCADE;
+
+--
+-- Name: student_profiles fk_student_profiles_city; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_profiles
+    ADD CONSTRAINT fk_student_profiles_city FOREIGN KEY (city) REFERENCES identity.cities(name) ON UPDATE CASCADE;
+
+--
+-- Name: student_profiles fk_student_user; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_profiles
+    ADD CONSTRAINT fk_student_user FOREIGN KEY (user_id, role) REFERENCES identity.users(id, role) ON DELETE CASCADE;
+
+--
+-- Name: refresh_tokens refresh_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.refresh_tokens
+    ADD CONSTRAINT refresh_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES identity.users(id) ON DELETE CASCADE;
+
+--
+-- Name: student_availabilities student_availabilities_student_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_availabilities
+    ADD CONSTRAINT student_availabilities_student_id_fkey FOREIGN KEY (student_id) REFERENCES identity.student_profiles(user_id) ON DELETE CASCADE;
+
+--
+-- Name: student_documents student_documents_student_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_documents
+    ADD CONSTRAINT student_documents_student_id_fkey FOREIGN KEY (student_id) REFERENCES identity.student_profiles(user_id) ON DELETE CASCADE;
+
+--
+-- Name: student_dossiers student_dossiers_student_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_dossiers
+    ADD CONSTRAINT student_dossiers_student_id_fkey FOREIGN KEY (student_id) REFERENCES identity.student_profiles(user_id) ON DELETE CASCADE;
+
+--
+-- Name: student_skills student_skills_skill_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_skills
+    ADD CONSTRAINT student_skills_skill_id_fkey FOREIGN KEY (skill_id) REFERENCES identity.skills(id) ON DELETE CASCADE;
+
+--
+-- Name: student_skills student_skills_student_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.student_skills
+    ADD CONSTRAINT student_skills_student_id_fkey FOREIGN KEY (student_id) REFERENCES identity.student_profiles(user_id) ON DELETE CASCADE;
+
+--
+-- Name: users users_chat_locked_by_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.users
+    ADD CONSTRAINT users_chat_locked_by_fkey FOREIGN KEY (chat_locked_by) REFERENCES identity.users(id) ON DELETE SET NULL;
+
+--
+-- Name: users users_locked_by_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+--
+
+ALTER TABLE ONLY identity.users
+    ADD CONSTRAINT users_locked_by_fkey FOREIGN KEY (locked_by) REFERENCES identity.users(id) ON DELETE SET NULL;
+
+--
+--
+
+-- Dữ liệu danh mục ban đầu
+INSERT INTO identity.cities (id, name, sort_order, created_at) VALUES (1, 'Hà Nội', 1, '2026-09-27 01:59:01.725696+07');
+INSERT INTO identity.cities (id, name, sort_order, created_at) VALUES (2, 'TP. Hồ Chí Minh', 2, '2026-09-27 01:59:01.725696+07');
+INSERT INTO identity.cities (id, name, sort_order, created_at) VALUES (3, 'Đà Nẵng', 3, '2026-09-27 01:59:01.725696+07');
+SELECT pg_catalog.setval('identity.cities_id_seq', 13, true);

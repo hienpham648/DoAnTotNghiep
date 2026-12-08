@@ -17,9 +17,9 @@ x-java: &java
 
 # Biến chung của các dịch vụ Java
 x-env: &env
-  DB_URL: jdbc:postgresql://postgres:5432/viecsv
+  # Mỗi dịch vụ một database riêng (viecsv_<dịch vụ>): DB_URL, DB_USERNAME, DB_PASSWORD đặt ở từng dịch vụ bên dưới.
   # Mặc định mọi dịch vụ dùng tài khoản postgres (chạy thử). Triển khai thật: chạy deploy/tao_tai_khoan_database.sh để mỗi dịch vụ có tài khoản riêng
-  # (DB_USER_<DỊCH VỤ>, DB_PASSWORD_<DỊCH VỤ> trong .env), chỉ có quyền trong schema của chính nó; ở từng dịch vụ bên dưới ghi đè hai biến này.
+  # (DB_USER_<DỊCH VỤ>, DB_PASSWORD_<DỊCH VỤ> trong .env), chỉ kết nối được vào database của chính nó; ở từng dịch vụ bên dưới ghi đè hai biến này.
   DB_USERNAME: postgres
   DB_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env}
   REDIS_HOST: redis
@@ -41,7 +41,6 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: viecsv
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       TZ: Asia/Ho_Chi_Minh
@@ -49,7 +48,7 @@ services:
       - postgres-data:/var/lib/postgresql
       - ./deploy/backups:/backups
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d viecsv"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       retries: 20
 
@@ -96,7 +95,7 @@ services:
     <<: *java
     build: { context: ./backend, args: { SERVICE: identity-service } }
     image: viecsv/identity-service
-    environment: { <<: *env, DB_USERNAME: "${DB_USER_IDENTITY:-postgres}", DB_PASSWORD: "${DB_PASSWORD_IDENTITY:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx300m }
+    environment: { <<: *env, DB_URL: "jdbc:postgresql://postgres:5432/viecsv_identity", DB_USERNAME: "${DB_USER_IDENTITY:-postgres}", DB_PASSWORD: "${DB_PASSWORD_IDENTITY:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx300m }
     volumes: [./deploy/uploads:/data/uploads]
 
   recruitment-service:
@@ -105,6 +104,7 @@ services:
     image: viecsv/recruitment-service
     environment:
       <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/viecsv_recruitment
       DB_USERNAME: "${DB_USER_RECRUITMENT:-postgres}"
       DB_PASSWORD: "${DB_PASSWORD_RECRUITMENT:-${DB_PASSWORD}}"
       JAVA_OPTS: -Xmx300m
@@ -115,7 +115,7 @@ services:
     <<: *java
     build: { context: ./backend, args: { SERVICE: chat-service } }
     image: viecsv/chat-service
-    environment: { <<: *env, DB_USERNAME: "${DB_USER_CHAT:-postgres}", DB_PASSWORD: "${DB_PASSWORD_CHAT:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
+    environment: { <<: *env, DB_URL: "jdbc:postgresql://postgres:5432/viecsv_chat", DB_USERNAME: "${DB_USER_CHAT:-postgres}", DB_PASSWORD: "${DB_PASSWORD_CHAT:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
 
   notification-service:
     <<: *java
@@ -123,6 +123,7 @@ services:
     image: viecsv/notification-service
     environment:
       <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/viecsv_notification
       DB_USERNAME: "${DB_USER_NOTIFICATION:-postgres}"
       DB_PASSWORD: "${DB_PASSWORD_NOTIFICATION:-${DB_PASSWORD}}"
       JAVA_OPTS: -Xmx256m
@@ -135,6 +136,7 @@ services:
     image: viecsv/payment-service
     environment:
       <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/viecsv_payment
       DB_USERNAME: "${DB_USER_PAYMENT:-postgres}"
       DB_PASSWORD: "${DB_PASSWORD_PAYMENT:-${DB_PASSWORD}}"
       JAVA_OPTS: -Xmx256m
@@ -146,14 +148,14 @@ services:
     <<: *java
     build: { context: ./backend, args: { SERVICE: review-service } }
     image: viecsv/review-service
-    environment: { <<: *env, DB_USERNAME: "${DB_USER_REVIEW:-postgres}", DB_PASSWORD: "${DB_PASSWORD_REVIEW:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
+    environment: { <<: *env, DB_URL: "jdbc:postgresql://postgres:5432/viecsv_review", DB_USERNAME: "${DB_USER_REVIEW:-postgres}", DB_PASSWORD: "${DB_PASSWORD_REVIEW:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
     volumes: [./deploy/uploads:/data/uploads]
 
   moderation-service:
     <<: *java
     build: { context: ./backend, args: { SERVICE: moderation-service } }
     image: viecsv/moderation-service
-    environment: { <<: *env, DB_USERNAME: "${DB_USER_MODERATION:-postgres}", DB_PASSWORD: "${DB_PASSWORD_MODERATION:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
+    environment: { <<: *env, DB_URL: "jdbc:postgresql://postgres:5432/viecsv_moderation", DB_USERNAME: "${DB_USER_MODERATION:-postgres}", DB_PASSWORD: "${DB_PASSWORD_MODERATION:-${DB_PASSWORD}}", JAVA_OPTS: -Xmx256m }
 
   assistant-service:
     <<: *java

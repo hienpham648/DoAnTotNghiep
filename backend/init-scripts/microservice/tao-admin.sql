@@ -1,5 +1,5 @@
 -- =====================================================================
--- Tạo tài khoản quản trị viên (chạy tay một lần, trên database microservice đã có schema identity)
+-- Tạo tài khoản quản trị viên (chạy tay một lần, trên database viecsv_identity của identity-service)
 --
 -- Trang đăng ký không cho tạo quản trị viên. Cách làm:
 --   1. Đăng ký một tài khoản bình thường trên web (sinh viên) bằng email muốn làm admin, nhập mã OTP.

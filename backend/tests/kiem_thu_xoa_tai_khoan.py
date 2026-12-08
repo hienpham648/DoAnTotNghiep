@@ -10,6 +10,7 @@ import random
 import subprocess
 import sys
 
+from db_dich_vu import database_cua
 from kiem_thu_doc import call, token
 
 PSQL = r"Z:/AppLaptop/PostgreSQL/bin/psql.exe"
@@ -19,7 +20,7 @@ def sql(statement):
     here = os.path.dirname(os.path.abspath(__file__))
     pw = next(ln.split('=', 1)[1].strip() for ln in open(os.path.join(here, '..', 'local.properties'), encoding='utf-8')
               if ln.startswith('spring.datasource.password='))
-    out = subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-At', '-c', statement], capture_output=True, text=True,
+    out = subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-At', '-c', statement], capture_output=True, text=True,
                          encoding='utf-8', env=dict(os.environ, PGPASSWORD=pw, PGCLIENTENCODING='UTF8'))
     if out.returncode != 0:
         raise SystemExit(out.stderr)

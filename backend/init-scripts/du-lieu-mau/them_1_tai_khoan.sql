@@ -1,4 +1,5 @@
 -- Dữ liệu thêm phần 1: tài khoản và hồ sơ (sinh bởi tao_them_du_lieu.py). Chạy xong khởi động lại identity-service.
+\connect viecsv_identity
 SET client_encoding TO 'UTF8';
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

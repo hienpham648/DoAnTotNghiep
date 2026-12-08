@@ -36,7 +36,8 @@ def password():
 
 def sql(statement):
     env = dict(os.environ, PGPASSWORD=password(), PGCLIENTENCODING='UTF8')
-    subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-v', 'ON_ERROR_STOP=1', '-c', statement], env=env, check=True)
+    database = 'viecsv_' + statement.split()[1].split('.')[0]  # update <dịch vụ>.<bảng>: mỗi dịch vụ một database
+    subprocess.run([PSQL, '-U', 'postgres', '-d', database, '-v', 'ON_ERROR_STOP=1', '-c', statement], env=env, check=True)
 
 
 def main():

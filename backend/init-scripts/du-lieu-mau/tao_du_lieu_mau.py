@@ -13,6 +13,7 @@ Email đuôi @viecsv.test (không gửi được thư thật), mật khẩu chun
 """
 import os
 import random
+import re
 from datetime import datetime, timedelta, timezone
 
 random.seed(2026)
@@ -441,10 +442,29 @@ if target:
     target['comment'] = 'Thái độ không tốt với khách, cãi lại quản lý trước mặt khách hàng, không nên tuyển.'
     target['report'] = 'Đánh giá không đúng sự thật: em không hề cãi quản lý, buổi đó quản lý tự ý đổi ca của em mà không báo trước.'
 
+def theo_database(lenh):
+    """Mỗi dịch vụ một database: gom câu lệnh theo dịch vụ, mỗi database một giao dịch riêng (chạy bằng psql)."""
+    nhom = {}
+    for cau in lenh:
+        dich_vu = re.search(r'\b(identity|recruitment|chat|notification|payment|review|moderation)\.', cau).group(1)
+        nhom.setdefault(dich_vu, []).append(cau)
+    ra = []
+    for dich_vu, ds in nhom.items():
+        ra += [f'\\connect viecsv_{dich_vu}', "SET client_encoding TO 'UTF8';", 'BEGIN;', *ds, 'COMMIT;']
+    return ra
+
+
+def dat_ngay_tao(bang, ds):
+    """Bản sao tài khoản bên recruitment lấy ngày tạo là lúc được chép sang: đặt lại theo ngày đăng ký."""
+    return (f'UPDATE recruitment.{bang} r SET created_at = v.created_at::timestamptz FROM (VALUES '
+            + ', '.join(f"({x['id']}, {q(x['created'])})" for x in ds)
+            + ') v(id, created_at) WHERE v.id = r.user_id;')
+
+
 # ---------------------------------------------------------------- xuất SQL phần 1: tài khoản
 
 out = ['-- Dữ liệu mẫu phần 1: tài khoản và hồ sơ (sinh bởi tao_du_lieu_mau.py). Chạy xong khởi động lại identity-service.',
-       "SET client_encoding TO 'UTF8';", 'BEGIN;', 'CREATE EXTENSION IF NOT EXISTS pgcrypto;',
+       '\\connect viecsv_identity', "SET client_encoding TO 'UTF8';", 'BEGIN;', 'CREATE EXTENSION IF NOT EXISTS pgcrypto;',
        f"CREATE TEMP TABLE mau_mk AS SELECT crypt({q(PASSWORD)}, gen_salt('bf', 10)) AS h;"]
 for s in students:
     out.append('INSERT INTO identity.users (id, email, password_hash, role, status, email_verified_at, created_at, updated_at, default_avatar) '
@@ -468,14 +488,10 @@ open(os.path.join(HERE, 'mau_1_tai_khoan.sql'), 'w', encoding='utf-8', newline='
 
 # ---------------------------------------------------------------- xuất SQL phần 2: dữ liệu nghiệp vụ
 
-out = ['-- Dữ liệu mẫu phần 2: tin, đơn ứng tuyển, đánh giá, thanh toán, báo xấu, góp ý, tin nhắn (sinh bởi tao_du_lieu_mau.py).',
-       '-- Chạy sau khi các dịch vụ đã có bản sao tài khoản mẫu (khởi động lại identity-service sau phần 1).',
-       "SET client_encoding TO 'UTF8';", 'BEGIN;']
-# Bản sao tài khoản lấy ngày tạo là lúc được chép sang; đặt lại theo ngày đăng ký (thống kê người dùng mới đọc bảng này)
-out.append('UPDATE recruitment.student_profiles r SET created_at = u.created_at FROM identity.users u '
-           'WHERE u.id = r.user_id AND r.user_id BETWEEN 1001 AND 1199;')
-out.append('UPDATE recruitment.companies r SET created_at = u.created_at FROM identity.users u '
-           'WHERE u.id = r.user_id AND r.user_id BETWEEN 1001 AND 1199;')
+dau = ['-- Dữ liệu mẫu phần 2: tin, đơn ứng tuyển, đánh giá, thanh toán, báo xấu, góp ý, tin nhắn (sinh bởi tao_du_lieu_mau.py).',
+       '-- Chạy sau khi các dịch vụ đã có bản sao tài khoản mẫu (khởi động lại identity-service sau phần 1).']
+# Ngày đăng ký của bản sao (thống kê người dùng mới đọc bảng này)
+out = [dat_ngay_tao('student_profiles', students), dat_ngay_tao('companies', companies)]
 cat_id = lambda name: f"(SELECT id FROM recruitment.categories WHERE name = {q(name)})"
 for j in jobs:
     out.append('INSERT INTO recruitment.jobs (id, company_id, category_id, title, description, requirements, benefits, city, address, '
@@ -603,8 +619,7 @@ for n, a in enumerate(conv_apps):
 for uid in [s['id'] for s in students] + [c['id'] for c in companies]:
     out.append(f'INSERT INTO notification.email_settings (user_id, enabled, updated_at) VALUES ({uid}, FALSE, now()) '
                'ON CONFLICT (user_id) DO UPDATE SET enabled = FALSE;')
-out.append('COMMIT;')
-open(os.path.join(HERE, 'mau_2_du_lieu.sql'), 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+open(os.path.join(HERE, 'mau_2_du_lieu.sql'), 'w', encoding='utf-8', newline='\n').write('\n'.join(dau + theo_database(out)) + '\n')
 
 # danh sách tài khoản (để in ra cho người dùng) và sinh viên cần tạo CV
 with open(os.path.join(HERE, 'mau_tai_khoan.tsv'), 'w', encoding='utf-8', newline='\n') as f:

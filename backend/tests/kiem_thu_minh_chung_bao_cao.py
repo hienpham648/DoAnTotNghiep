@@ -17,6 +17,7 @@ import urllib.request
 import uuid
 import zlib
 
+from db_dich_vu import database_cua
 from kiem_thu_doc import GATEWAY, call, token
 
 PSQL = r'Z:\AppLaptop\PostgreSQL\bin\psql.exe'
@@ -78,7 +79,7 @@ def sql(statement):
     for line in open(r'Z:\DoAnTotNghiep\backend\local.properties', encoding='utf-8'):
         if line.startswith('spring.datasource.password'):
             env['PGPASSWORD'] = line.split('=', 1)[1].strip()
-    subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-q', '-c', statement], env=env, check=True)
+    subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-q', '-c', statement], env=env, check=True)
 
 
 review_id, subject, subject_role, author, author_role, admin, other = sys.argv[1:8]

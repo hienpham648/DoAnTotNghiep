@@ -9,6 +9,7 @@ Chạy khi hệ thống đang bật: python tao_danh_gia_dich_vu.py   (chạy l�
 """
 import os
 import random
+import re
 import subprocess
 import sys
 from datetime import date, timedelta
@@ -32,7 +33,8 @@ def password():
 
 def sql(q):
     env = dict(os.environ, PGPASSWORD=password(), PGCLIENTENCODING='UTF8')
-    out = subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-t', '-A', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-c', q],
+    database = 'viecsv_' + re.search(r'\b(moderation|payment)\.', q).group(1)
+    out = subprocess.run([PSQL, '-U', 'postgres', '-d', database, '-t', '-A', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-c', q],
                          env=env, capture_output=True, text=True, encoding='utf-8', check=True)
     return [line.split('|') for line in out.stdout.strip().splitlines() if line]
 

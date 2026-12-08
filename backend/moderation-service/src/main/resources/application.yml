@@ -6,8 +6,8 @@ spring:
   config:
     import: optional:file:../local.properties,optional:file:./local.properties
   datasource:
-    # Mỗi dịch vụ một schema trong database viecsv; dịch vụ này chỉ đọc ghi schema moderation
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv}?currentSchema=moderation
+    # Database riêng của moderation-service (viecsv_moderation), không dịch vụ nào khác truy cập. Bảng nằm trong schema moderation
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv_moderation}?currentSchema=moderation
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
     hikari:

@@ -6,8 +6,8 @@ spring:
   config:
     import: optional:file:../local.properties,optional:file:./local.properties
   datasource:
-    # Mỗi dịch vụ một schema trong database viecsv; dịch vụ này chỉ đọc ghi schema recruitment
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv}?currentSchema=recruitment
+    # Database riêng của recruitment-service (viecsv_recruitment), không dịch vụ nào khác truy cập. Bảng nằm trong schema recruitment
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv_recruitment}?currentSchema=recruitment
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
     hikari:

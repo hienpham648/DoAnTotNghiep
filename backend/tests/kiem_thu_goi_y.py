@@ -16,6 +16,7 @@ import time
 
 from datetime import date, timedelta
 
+from db_dich_vu import database_cua
 from kiem_thu_doc import call, check, token
 
 # Tin hiển thị tối đa 90 ngày, tin miễn phí tối đa 7 ngày: hạn nộp tính từ hôm nay
@@ -45,7 +46,7 @@ def psql(statement):
     for line in open(r'Z:\DoAnTotNghiep\backend\local.properties', encoding='utf-8'):
         if line.startswith('spring.datasource.password='):
             env['PGPASSWORD'] = line.split('=', 1)[1].strip()
-    out = subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-At', '-c', statement], env=env,
+    out = subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-At', '-c', statement], env=env,
                          capture_output=True, text=True, encoding='utf-8')
     return out.stdout.strip()
 

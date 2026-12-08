@@ -6,8 +6,8 @@ spring:
   config:
     import: optional:file:../local.properties,optional:file:./local.properties
   datasource:
-    # Mỗi dịch vụ một schema trong database viecsv; dịch vụ này chỉ đọc ghi schema review
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv}?currentSchema=review
+    # Database riêng của review-service (viecsv_review), không dịch vụ nào khác truy cập. Bảng nằm trong schema review
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/viecsv_review}?currentSchema=review
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
     hikari:

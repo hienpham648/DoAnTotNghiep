@@ -25,7 +25,7 @@ def psql(sql):
     for line in open(os.path.join(HERE, '..', '..', 'services', 'local.properties'), encoding='utf-8'):
         if line.startswith('spring.datasource.password='):
             env['PGPASSWORD'] = line.split('=', 1)[1].strip()
-    return subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-At', '-c', sql], env=env, capture_output=True,
+    return subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv_recruitment', '-At', '-c', sql], env=env, capture_output=True,
                           text=True, encoding='utf-8').stdout.strip()
 
 

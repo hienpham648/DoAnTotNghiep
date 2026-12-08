@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 
+from db_dich_vu import database_cua
 from kiem_thu_doc import call, check, token
 from datetime import date as _date, timedelta as _td
 
@@ -45,7 +46,7 @@ def sql(statement):
         if 'password' in line and '=' in line:
             env['PGPASSWORD'] = line.split('=', 1)[1].strip()
             break
-    subprocess.run([PSQL, '-U', 'postgres', '-d', 'viecsv', '-q', '-c', statement], env=env, check=True)
+    subprocess.run([PSQL, '-U', 'postgres', '-d', database_cua(statement), '-q', '-c', statement], env=env, check=True)
 
 
 def wait_note(label, tok, kind, text, seconds=15):
