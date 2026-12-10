@@ -1,4 +1,4 @@
--- Database viecsv_moderation của moderation-service (5 bảng). Chỉ dịch vụ này được đọc, ghi.
+-- Database viecsv_moderation của moderation-service (6 bảng). Chỉ dịch vụ này được đọc, ghi.
 -- Dựng cả bảy database: psql -U postgres -d postgres -f ../tao-database.sql
 
 SET statement_timeout = 0;
@@ -240,3 +240,13 @@ ALTER TABLE ONLY moderation.job_reports
 
 --
 --
+
+-- Sự kiện chờ gửi lên Kafka, ghi cùng transaction với thay đổi dữ liệu (mẫu Transactional Outbox)
+CREATE TABLE moderation.outbox_event (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id   uuid        NOT NULL,
+    topic      text        NOT NULL,
+    event_key  text        NOT NULL,
+    payload    text        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);

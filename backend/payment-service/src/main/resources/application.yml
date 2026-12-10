@@ -37,6 +37,9 @@ server:
   port: ${SERVER_PORT:8085}
 
 app:
+  outbox:
+    # Dịch vụ này có phát sự kiện: chạy bộ chuyển từ bảng outbox_event lên Kafka (xem OutboxRelay)
+    enabled: true
   # Địa chỉ trang web, để cổng thanh toán đưa người dùng quay lại sau khi trả tiền
   web-url: ${WEB_URL:http://localhost:5173}
   payment:

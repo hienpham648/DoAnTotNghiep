@@ -46,6 +46,9 @@ server:
   port: ${SERVER_PORT:8087}
 
 app:
+  outbox:
+    # Dịch vụ này có phát sự kiện: chạy bộ chuyển từ bảng outbox_event lên Kafka (xem OutboxRelay)
+    enabled: true
   storage:
     # Nơi lưu file: local = thư mục trên máy (mặc định, dùng khi phát triển), s3 = Amazon S3 (khi triển khai thật)
     type: ${STORAGE_TYPE:local}

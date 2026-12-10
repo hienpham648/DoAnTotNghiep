@@ -1,4 +1,4 @@
--- Database viecsv_identity của identity-service (16 bảng). Chỉ dịch vụ này được đọc, ghi.
+-- Database viecsv_identity của identity-service (17 bảng). Chỉ dịch vụ này được đọc, ghi.
 -- Dựng cả bảy database: psql -U postgres -d postgres -f ../tao-database.sql
 
 SET statement_timeout = 0;
@@ -1178,3 +1178,13 @@ INSERT INTO identity.cities (id, name, sort_order, created_at) VALUES (1, 'Hà N
 INSERT INTO identity.cities (id, name, sort_order, created_at) VALUES (2, 'TP. Hồ Chí Minh', 2, '2026-09-27 01:59:01.725696+07');
 INSERT INTO identity.cities (id, name, sort_order, created_at) VALUES (3, 'Đà Nẵng', 3, '2026-09-27 01:59:01.725696+07');
 SELECT pg_catalog.setval('identity.cities_id_seq', 13, true);
+
+-- Sự kiện chờ gửi lên Kafka, ghi cùng transaction với thay đổi dữ liệu (mẫu Transactional Outbox)
+CREATE TABLE identity.outbox_event (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id   uuid        NOT NULL,
+    topic      text        NOT NULL,
+    event_key  text        NOT NULL,
+    payload    text        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);

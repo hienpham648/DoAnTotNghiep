@@ -1,4 +1,4 @@
--- Database viecsv_notification của notification-service (3 bảng). Chỉ dịch vụ này được đọc, ghi.
+-- Database viecsv_notification của notification-service (4 bảng). Chỉ dịch vụ này được đọc, ghi.
 -- Dựng cả bảy database: psql -U postgres -d postgres -f ../tao-database.sql
 
 SET statement_timeout = 0;
@@ -139,3 +139,9 @@ ALTER TABLE ONLY notification.email_settings
 
 --
 --
+
+-- Mã những sự kiện đã xử lý, để sự kiện gửi lại không tạo thông báo, email lần nữa
+CREATE TABLE notification.processed_event (
+    event_id     uuid        PRIMARY KEY,
+    processed_at timestamptz NOT NULL DEFAULT now()
+);

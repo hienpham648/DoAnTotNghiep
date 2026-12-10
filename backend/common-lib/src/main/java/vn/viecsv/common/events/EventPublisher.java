@@ -1,59 +1,41 @@
 package vn.viecsv.common.events;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
+import java.util.UUID;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Phát sự kiện lên Kafka (nội dung dạng JSON).
+ * Phát sự kiện theo mẫu Transactional Outbox.
  *
- * Đang trong transaction thì chỉ phát SAU KHI transaction ghi database thành công: thao tác bị hủy (rollback)
- * thì không có sự kiện nào được phát. Kafka tạm ngừng thì thao tác của người dùng vẫn thành công,
- * sự kiện được thử gửi lại trong 2 phút rồi ghi lỗi vào log.
+ * Sự kiện không gửi thẳng lên Kafka mà được ghi vào bảng outbox_event trong database của dịch vụ, cùng transaction
+ * với thay đổi dữ liệu: hoặc cả hai được ghi, hoặc không có gì. {@link OutboxRelay} đọc bảng này, gửi lên Kafka và
+ * chỉ xóa dòng khi Kafka xác nhận đã nhận. Kafka ngừng hay dịch vụ sập giữa chừng thì sự kiện vẫn nằm trong bảng,
+ * được gửi tiếp khi hoạt động lại.
+ *
+ * Gọi trong transaction được ghi (không phải readOnly).
  */
 @Component
 public class EventPublisher {
 
-    private static final Logger log = LoggerFactory.getLogger(EventPublisher.class);
-
-    private final KafkaTemplate<String, String> kafka;
+    private final JdbcTemplate jdbc;
     private final JsonMapper json;
+    private final ObjectProvider<OutboxRelay> relay;
 
-    public EventPublisher(KafkaTemplate<String, String> kafka, JsonMapper json) {
-        this.kafka = kafka;
+    public EventPublisher(JdbcTemplate jdbc, JsonMapper json, ObjectProvider<OutboxRelay> relay) {
+        this.jdbc = jdbc;
         this.json = json;
+        this.relay = relay;
     }
 
     /**
      * @param key sự kiện cùng key luôn tới bên nhận theo đúng thứ tự phát (ví dụ: mã người dùng)
      */
     public void publish(String topic, String key, Object event) {
-        String payload = json.writeValueAsString(event);
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    send(topic, key, payload);
-                }
-            });
-        } else {
-            send(topic, key, payload);
-        }
-    }
-
-    private void send(String topic, String key, String payload) {
-        try {
-            kafka.send(topic, key, payload).whenComplete((result, ex) -> {
-                if (ex != null) {
-                    log.error("Không gửi được sự kiện lên topic {} (key {}): {}", topic, key, ex.getMessage());
-                }
-            });
-        } catch (RuntimeException e) {
-            log.error("Không gửi được sự kiện lên topic {} (key {}): {}", topic, key, e.getMessage());
-        }
+        jdbc.update("insert into outbox_event (event_id, topic, event_key, payload) values (?, ?, ?, ?)",
+                UUID.randomUUID(), topic, key, json.writeValueAsString(event));
+        relay.ifAvailable(OutboxRelay::wakeAfterCommit);
     }
 }

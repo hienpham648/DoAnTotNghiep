@@ -35,7 +35,7 @@ public class StartupSync implements ApplicationRunner {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional // ghi sự kiện vào outbox nên không được readOnly
     public void run(ApplicationArguments args) {
         var all = users.findAll();
         try {

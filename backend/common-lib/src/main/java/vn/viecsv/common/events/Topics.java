@@ -8,6 +8,11 @@ public final class Topics {
     private Topics() {
     }
 
+    /** Hàng đợi lỗi của một topic: nơi cất sự kiện bên nhận xử lý mãi không được (xem KafkaErrorConfig). */
+    public static String deadLetter(String topic) {
+        return topic + ".dlt";
+    }
+
     /** identity phát; chat, notification nhận: tài khoản được tạo, đổi tên, khóa, mở khóa. */
     public static final String IDENTITY_USER = "identity.user";
     /** identity phát; recruitment, chat nhận: hồ sơ sinh viên thay đổi. */
