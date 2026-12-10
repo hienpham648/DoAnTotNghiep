@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +41,7 @@ import vn.viecsv.payment.recruitment.RecruitmentClient.PassBilling;
  *
  * Tiền về thì phát sự kiện payment.paid lên Kafka: recruitment-service nhận và cho tin hiển thị,
  * notification-service báo cho nhà tuyển dụng. Dịch vụ này không sửa trực tiếp dữ liệu của dịch vụ khác.
+ * Nếu sự kiện đó mất trên đường thì lần bấm Thanh toán tiếp theo phát lại, không tạo mã mới.
  */
 @Service
 public class PaymentService {
@@ -48,6 +50,8 @@ public class PaymentService {
 
     /** Mã QR có hiệu lực 15 phút */
     private static final Duration LINK_TTL = Duration.ofMinutes(15);
+    /** Thời hạn gói mở khóa xem hồ sơ, trùng với CandidatePasses.LENGTH bên recruitment-service */
+    private static final Duration PASS_LENGTH = Duration.ofHours(24);
 
     private final PaymentRepository payments;
     private final RecruitmentClient recruitment;
@@ -89,6 +93,16 @@ public class PaymentService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng.");
         }
         Instant now = Instant.now();
+
+        // Đã trả tiền mà tin vẫn "chờ thanh toán": sự kiện payment.paid mất trên đường (Kafka ngừng, bên nhận lỗi).
+        // Phát lại để recruitment-service cho tin hiển thị, không tạo mã mới kẻo trả tiền hai lần
+        if ("awaiting_payment".equals(job.status())) {
+            Optional<Payment> paid = payments.findByJobIdAndStatus(jobId, PaymentStatus.paid).stream().findFirst();
+            if (paid.isPresent()) {
+                republish(paid.get());
+                return PaymentInfo.from(paid.get());
+            }
+        }
 
         for (Payment old : payments.findByJobIdAndStatus(jobId, PaymentStatus.pending)) {
             // Có thể người dùng đã chuyển khoản nhưng hệ thống chưa kịp ghi nhận: hỏi cổng thanh toán trước
@@ -151,6 +165,15 @@ public class PaymentService {
             }
             throw new ApiException(HttpStatus.BAD_REQUEST, "Bạn đang được xem không giới hạn hồ sơ, chưa cần thanh toán thêm.",
                     "PASS_ACTIVE");
+        }
+        // Đã trả tiền trong 24 giờ qua mà chưa có gói: sự kiện payment.paid mất trên đường. Phát lại, không bán thêm
+        List<Payment> unrecorded = payments
+                .findByCompanyIdAndKindAndStatus(companyId, Payment.Kind.candidate_pass, PaymentStatus.paid).stream()
+                .filter(p -> p.getPaidAt().isAfter(now.minus(PASS_LENGTH)))
+                .toList();
+        if (!unrecorded.isEmpty()) {
+            unrecorded.forEach(this::republish);
+            return PaymentInfo.from(unrecorded.get(0));
         }
         for (Payment old : pending) {
             sync(old);
@@ -336,9 +359,7 @@ public class PaymentService {
         payment.markPaid(now);
         log.info("Đã nhận {} đ ({}, tin {}, giao dịch {})", payment.getAmount(), payment.getKind(), payment.getJobId(),
                 payment.getId());
-        String key = payment.isCandidatePass() ? "company-" + payment.getCompanyId() : String.valueOf(payment.getJobId());
-        events.publish(Topics.PAYMENT_PAID, key, new PaymentEvent(payment.getId(), payment.getJobId(),
-                payment.getCompanyId(), payment.getAmount(), now, payment.getKind().name()));
+        publishPaid(payment);
         NotificationEvent note = payment.isCandidatePass()
                 ? new NotificationEvent("PaymentSucceeded", payment.getCompanyId(), false, "payment_success",
                         "Đã mở khóa xem hồ sơ ứng viên", "Bạn được xem không giới hạn hồ sơ ứng viên trong 24 giờ.",
@@ -347,5 +368,17 @@ public class PaymentService {
                         "Thanh toán thành công", "\"" + payment.getJobTitle() + "\" đang hiển thị công khai.",
                         "/jobs/" + payment.getJobId());
         events.publish(Topics.NOTIFICATION_REQUESTED, String.valueOf(payment.getCompanyId()), note);
+    }
+
+    /** Phát lại sự kiện của một giao dịch đã trả. Bên nhận bỏ qua sự kiện trùng nên phát bao nhiêu lần cũng an toàn. */
+    private void republish(Payment payment) {
+        log.warn("Giao dịch {} đã trả nhưng bên nhận chưa ghi nhận, phát lại sự kiện", payment.getId());
+        publishPaid(payment);
+    }
+
+    private void publishPaid(Payment payment) {
+        String key = payment.isCandidatePass() ? "company-" + payment.getCompanyId() : String.valueOf(payment.getJobId());
+        events.publish(Topics.PAYMENT_PAID, key, new PaymentEvent(payment.getId(), payment.getJobId(),
+                payment.getCompanyId(), payment.getAmount(), payment.getPaidAt(), payment.getKind().name()));
     }
 }
